@@ -1,15 +1,30 @@
 "use client";
 
-import { LogOut, ShieldAlert, Smartphone } from "lucide-react";
+import {
+  Bell,
+  ChevronRight,
+  FileText,
+  HelpCircle,
+  Lock,
+  LogOut,
+  Shield,
+  Ticket as TicketIcon,
+  User
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/auth-context";
-import { formatDateTime } from "@/lib/format";
-import { Button, Card, CardBody, Divider, ScreenHeader } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
+import { Reveal } from "@/components/motion";
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
   const router = useRouter();
+  const [notice, setNotice] = useState("");
+
   if (!user) return null;
+
   const initials = user.name
     .split(" ")
     .map((n) => n[0])
@@ -17,76 +32,181 @@ export default function ProfilePage() {
     .join("")
     .toUpperCase();
 
+  const pending = (label: string) =>
+    setNotice(`${label} isn’t available in this demo build yet.`);
+
   return (
-    <div className="space-y-4">
-      <ScreenHeader title="Profile" subtitle="Your account details." />
+    <div className="space-y-5 lg:space-y-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">
+            <span className="lg:hidden">Profile</span>
+            <span className="hidden lg:inline">Profile &amp; Settings</span>
+          </h1>
+          <p className="mt-1 hidden text-sm text-ink-muted lg:block">
+            Manage your OAU Seat account, security, and preferences.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href="/app/tickets" className="hidden lg:block">
+            <Button variant="secondary" pill>
+              Ticket History
+            </Button>
+          </Link>
+          <Button
+            variant="secondary"
+            pill
+            className="text-[11px] uppercase tracking-wide lg:hidden"
+            onClick={() => pending("Edit profile")}
+          >
+            Edit Profile
+          </Button>
+        </div>
+      </div>
 
-      <Card>
-        <CardBody className="flex items-center gap-3">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ink text-lg font-bold text-white">
-            {initials}
-          </span>
-          <div>
-            <p className="text-lg font-bold tracking-tight">{user.name}</p>
-            <p className="text-sm text-ink-muted">{user.email}</p>
+      {notice && (
+        <Alert tone="neutral">
+          {notice}{" "}
+          <button onClick={() => setNotice("")} className="font-semibold underline">
+            Dismiss
+          </button>
+        </Alert>
+      )}
+
+      <Reveal className="flex items-center gap-4 lg:rounded-2xl lg:border lg:border-line lg:bg-white lg:p-6">
+        <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-ink text-xl font-bold text-white lg:h-24 lg:w-24 lg:text-2xl">
+          {initials}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-2xl font-bold tracking-tight lg:text-3xl">{user.name}</p>
+            <span className="rounded bg-primary px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-white">
+              Student
+            </span>
           </div>
-        </CardBody>
-      </Card>
+          <p className="mt-1 truncate text-sm text-ink-muted">
+            {user.email}
+            {user.studentId ? ` • ${user.studentId}` : ""}
+          </p>
+        </div>
+        <Button pill className="hidden lg:inline-flex" onClick={() => pending("Edit profile")}>
+          Edit Profile
+        </Button>
+      </Reveal>
 
-      <Card>
-        <CardBody className="space-y-3">
-          <Row label="Role" value={<span className="capitalize">{user.role.toLowerCase()}</span>} />
-          <Divider />
-          <Row label="Matric number" value={user.studentId || "—"} />
-          <Divider />
-          <Row label="Member since" value={formatDateTime(user.createdAt)} />
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardBody className="flex items-start gap-3">
-          <Smartphone className="mt-0.5 h-5 w-5 text-ink-muted" />
-          <div>
-            <p className="text-sm font-semibold">Install OAU Seat</p>
-            <p className="text-xs text-ink-muted">
-              Add this app to your home screen from your browser menu for a native-like experience.
-            </p>
+      <Reveal delay={0.05} className="lg:hidden">
+        <Link
+          href="/app/tickets"
+          className="group flex items-center gap-4 rounded-2xl bg-surface-secondary p-5 transition-colors hover:bg-line/60"
+        >
+          <TicketIcon className="h-5 w-5 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-semibold">Ticket history</p>
+            <p className="text-sm text-ink-muted">Past trips &amp; wallet receipts</p>
           </div>
-        </CardBody>
-      </Card>
+          <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      </Reveal>
 
-      <Card>
-        <CardBody className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 text-ink-muted" />
-          <div>
-            <p className="text-sm font-semibold">Independent demonstration build</p>
-            <p className="text-xs text-ink-muted">
-              OAU Seat is not officially endorsed by Obafemi Awolowo University or its transport
-              operators. Demonstration data is labelled as such.
-            </p>
-          </div>
-        </CardBody>
-      </Card>
+      <Reveal delay={0.1}>
+        <SettingsGroup title="Account & Security">
+        <SettingRow
+          icon={User}
+          label="Personal information"
+          onClick={() => pending("Personal information")}
+        />
+        <SettingRow
+          icon={Lock}
+          label="Change password"
+          onClick={() => pending("Change password")}
+        />
+        <SettingRow
+          icon={Bell}
+          label="Notification preferences"
+          onClick={() => pending("Notification preferences")}
+          right={
+            <span className="hidden rounded-full bg-ink px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-white lg:inline-block">
+              Enabled
+            </span>
+          }
+        />
+        </SettingsGroup>
+      </Reveal>
 
-      <Button
-        variant="secondary"
-        fullWidth
-        onClick={() => {
-          logout();
-          router.replace("/login");
-        }}
-      >
-        <LogOut className="h-4 w-4" /> Log out
-      </Button>
+      <Reveal delay={0.15}>
+        <SettingsGroup title="Support & Legal">
+        <SettingRow
+          icon={HelpCircle}
+          label="Help and support"
+          onClick={() => pending("Help and support")}
+        />
+        <SettingRow
+          icon={Shield}
+          label="Privacy policy"
+          onClick={() => pending("Privacy policy")}
+        />
+        <SettingRow
+          icon={FileText}
+          label="Terms of service"
+          onClick={() => pending("Terms of service")}
+        />
+        </SettingsGroup>
+      </Reveal>
+
+      <Reveal delay={0.2}>
+        <Button
+          variant="dangerOutline"
+          pill
+          className="w-full lg:w-auto"
+          onClick={() => {
+            logout();
+            router.replace("/login");
+          }}
+        >
+          <LogOut className="h-4 w-4" /> Sign out
+        </Button>
+      </Reveal>
     </div>
   );
 }
 
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
+function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-ink-muted">{label}</span>
-      <span className="font-medium">{value}</span>
+    <div>
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted lg:hidden">
+        {title}
+      </p>
+      <div className="overflow-hidden rounded-2xl border border-line bg-white">
+        <div className="hidden border-b border-line bg-surface-muted px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted lg:block">
+          {title}
+        </div>
+        <div className="divide-y divide-line">{children}</div>
+      </div>
     </div>
+  );
+}
+
+function SettingRow({
+  icon: Icon,
+  label,
+  right,
+  onClick
+}: {
+  icon: typeof User;
+  label: string;
+  right?: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-surface-muted focus-ring"
+    >
+      <Icon className="h-4 w-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink" />
+      <span className="flex-1 text-sm font-medium">{label}</span>
+      {right}
+      <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5" />
+    </button>
   );
 }
