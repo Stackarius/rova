@@ -2,12 +2,18 @@
 
 import { Bus, Home, MapPin, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
 import type { Vehicle, VehicleStatus } from "@/lib/types";
 import { vehicleStatus } from "@/lib/status";
 import { timeAgo } from "@/lib/format";
-import { Alert, Badge, Card, CardBody, ScreenHeader, Select, Skeleton, Stat } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardBody, ScreenHeader, Select, Skeleton, Stat, Textarea } from "@/components/ui";
+
+const TransportScene = dynamic(
+  () => import("@/components/transport/TransportScene").then((module) => module.TransportScene),
+  { ssr: false }
+);
 
 const MANUAL_STATUSES: VehicleStatus[] = [
   "AT_HOME_STATION",
@@ -19,9 +25,48 @@ const MANUAL_STATUSES: VehicleStatus[] = [
 
 export default function FleetPage() {
   const { data, loading, error, reload } = useAsync(async () => {
-    const [overview, vehicles] = await Promise.all([api.fleet.overview(), api.vehicles.list()]);
-    return { overview, vehicles: vehicles.vehicles };
+    const [overview, vehicles, demand, deployments, stations] = await Promise.all([
+      api.fleet.overview(),
+      api.vehicles.list(),
+      api.demand.list(),
+      api.deployments.list(),
+      api.stations.list()
+    ]);
+    return {
+      overview,
+      vehicles: vehicles.vehicles,
+      demand: demand.stations,
+      deployments: deployments.deployments,
+      stations: stations.stations
+    };
   }, []);
+
+  const [selectedVehicleId, setSelectedVehicleId] = useState("");
+  const [destinationId, setDestinationId] = useState("");
+  const [dispatchReason, setDispatchReason] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [dispatchError, setDispatchError] = useState("");
+
+  async function proposeDispatch() {
+    if (!selectedVehicleId || !destinationId) return;
+    setCreating(true);
+    setDispatchError("");
+    try {
+      await api.deployments.create({
+        vehicleId: selectedVehicleId,
+        toStationId: destinationId,
+        reason: dispatchReason.trim() || "Demand-based fleet transfer"
+      });
+      setSelectedVehicleId("");
+      setDestinationId("");
+      setDispatchReason("");
+      reload();
+    } catch (err) {
+      setDispatchError(err instanceof ApiError ? err.message : "Could not propose dispatch.");
+    } finally {
+      setCreating(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -38,6 +83,82 @@ export default function FleetPage() {
           </button>
         }
       />
+
+      <Card>
+        <CardBody className="p-3 sm:p-4">
+          {loading ? (
+            <Skeleton className="h-[300px] w-full rounded-xl sm:h-[420px]" />
+          ) : (
+            <TransportScene
+              stations={data?.demand ?? []}
+              vehicles={data?.vehicles ?? []}
+              deployments={data?.deployments ?? []}
+              coordinatorMode
+              onSelectVehicle={(vehicle) => setSelectedVehicleId(vehicle.id)}
+            />
+          )}
+        </CardBody>
+      </Card>
+
+      <Card>
+        <CardBody>
+          <div className="grid gap-3 md:grid-cols-[1fr_1fr_1.4fr_auto] md:items-end">
+            <Select
+              label="Available bus"
+              name="dispatchVehicle"
+              value={selectedVehicleId}
+              onChange={(event) => setSelectedVehicleId(event.target.value)}
+            >
+              <option value="">Select a bus</option>
+              {(data?.vehicles ?? [])
+                .filter((vehicle) => !vehicle.activeDeploymentId && vehicle.status !== "OUT_OF_SERVICE")
+                .map((vehicle) => (
+                  <option key={vehicle.id} value={vehicle.id}>
+                    {vehicle.registrationNumber} · {vehicle.currentStationName}
+                  </option>
+                ))}
+            </Select>
+            <Select
+              label="Destination"
+              name="dispatchDestination"
+              value={destinationId}
+              onChange={(event) => setDestinationId(event.target.value)}
+            >
+              <option value="">Select station</option>
+              {(data?.stations ?? [])
+                .filter((station) => station.active)
+                .map((station) => (
+                  <option key={station.id} value={station.id}>
+                    {station.name}
+                  </option>
+                ))}
+            </Select>
+            <Textarea
+              label="Reason"
+              name="dispatchReason"
+              value={dispatchReason}
+              onChange={(event) => setDispatchReason(event.target.value)}
+              placeholder="Why this transfer is needed"
+              className="min-h-[44px] h-[44px] py-2.5"
+            />
+            <Button
+              onClick={proposeDispatch}
+              loading={creating}
+              disabled={!selectedVehicleId || !destinationId}
+              className="mb-0 h-11"
+            >
+              Propose dispatch
+            </Button>
+          </div>
+          {dispatchError && <p className="mt-3 text-xs text-danger">{dispatchError}</p>}
+          {selectedVehicleId && destinationId && (
+            <p className="mt-3 text-xs text-ink-muted">
+              Proposed transfer is not authorized until a coordinator approves and dispatches it in
+              Deployments.
+            </p>
+          )}
+        </CardBody>
+      </Card>
 
       {error && (
         <Alert tone="danger" title="Couldn’t load fleet">
