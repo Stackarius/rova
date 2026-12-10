@@ -2,6 +2,10 @@
 const apiProxyTarget = process.env.API_PROXY_TARGET || "http://127.0.0.1:8080";
 
 const nextConfig = {
+  // Keep dev and production output apart so a concurrent `next build`
+  // can never corrupt the running dev server (and vice versa).
+  distDir:
+    process.env.NEXT_DIST_DIR || (process.env.NODE_ENV === "development" ? ".next-dev" : ".next"),
   reactStrictMode: true,
   eslint: {
     ignoreDuringBuilds: true

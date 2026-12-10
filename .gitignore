@@ -4,6 +4,7 @@ node_modules/
 
 # next
 .next/
+.next-dev/
 out/
 next-env.d.ts
 
@@ -21,6 +22,7 @@ api/*.test
 
 # misc
 *.log
+*.tsbuildinfo
 .DS_Store
 Thumbs.db
 coverage/
