@@ -76,6 +76,7 @@ export interface Ticket {
   qrToken: string;
   ticketType?: string;
   issuedAt: string;
+  expiresAt: string;
   redeemedAt?: string | null;
   createdAt: string;
 }

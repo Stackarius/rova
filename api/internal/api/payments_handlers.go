@@ -183,11 +183,11 @@ func (s *Server) handleVerifyPayment(w http.ResponseWriter, r *http.Request) {
 	var t domain.Ticket
 	terr := s.pool.QueryRow(r.Context(),
 		`SELECT t.id, t.ticket_code, t.user_id, t.ticket_price_id, t.payment_id, t.price_kobo,
-		        t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.redeemed_at, t.created_at
+		        t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.expires_at, t.redeemed_at, t.created_at
 		 FROM tickets t JOIN ticket_prices tp ON tp.id = t.ticket_price_id
 		 WHERE t.payment_id=$1`, p.ID).Scan(
 		&t.ID, &t.TicketCode, &t.UserID, &t.TicketPriceID, &t.PaymentID, &t.PriceKobo,
-		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.RedeemedAt, &t.CreatedAt)
+		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.ExpiresAt, &t.RedeemedAt, &t.CreatedAt)
 	if terr == nil {
 		ticket = &t
 	} else if !errors.Is(terr, pgx.ErrNoRows) {
@@ -289,11 +289,11 @@ func (s *Server) completePayment(ctx context.Context, reference, ownerID string,
 	var existing domain.Ticket
 	err = tx.QueryRow(ctx,
 		`SELECT t.id, t.ticket_code, t.user_id, t.ticket_price_id, t.payment_id, t.price_kobo,
-		        t.currency, t.status, t.qr_token, t.issued_at, t.redeemed_at, t.created_at
+		        t.currency, t.status, t.qr_token, t.issued_at, t.expires_at, t.redeemed_at, t.created_at
 		 FROM tickets t WHERE t.payment_id=$1`, p.ID).Scan(
 		&existing.ID, &existing.TicketCode, &existing.UserID, &existing.TicketPriceID, &existing.PaymentID,
 		&existing.PriceKobo, &existing.Currency, &existing.Status, &existing.QRToken, &existing.IssuedAt,
-		&existing.RedeemedAt, &existing.CreatedAt)
+		&existing.ExpiresAt, &existing.RedeemedAt, &existing.CreatedAt)
 	if err == nil {
 		if err := tx.Commit(ctx); err != nil {
 			return p, nil, err
@@ -313,15 +313,16 @@ func (s *Server) completePayment(ctx context.Context, reference, ownerID string,
 		return p, nil, err
 	}
 	ticketCode := fmt.Sprintf("OAU-%s-%s", time.Now().Format("060102"), strings.ToUpper(codeRand))
+	expiresAt := time.Now().Add(s.cfg.TicketValidity)
 
 	var t domain.Ticket
 	err = tx.QueryRow(ctx,
-		`INSERT INTO tickets (ticket_code, user_id, ticket_price_id, payment_id, price_kobo, currency, status, qr_token)
-		 VALUES ($1,$2,$3,$4,$5,$6,'ACTIVE',$7)
-		 RETURNING id, ticket_code, user_id, ticket_price_id, payment_id, price_kobo, currency, status, qr_token, issued_at, redeemed_at, created_at`,
-		ticketCode, p.UserID, p.TicketPriceID, p.ID, p.AmountKobo, p.Currency, qrToken).
+		`INSERT INTO tickets (ticket_code, user_id, ticket_price_id, payment_id, price_kobo, currency, status, qr_token, expires_at)
+		 VALUES ($1,$2,$3,$4,$5,$6,'ACTIVE',$7,$8)
+		 RETURNING id, ticket_code, user_id, ticket_price_id, payment_id, price_kobo, currency, status, qr_token, issued_at, expires_at, redeemed_at, created_at`,
+		ticketCode, p.UserID, p.TicketPriceID, p.ID, p.AmountKobo, p.Currency, qrToken, expiresAt).
 		Scan(&t.ID, &t.TicketCode, &t.UserID, &t.TicketPriceID, &t.PaymentID, &t.PriceKobo,
-			&t.Currency, &t.Status, &t.QRToken, &t.IssuedAt, &t.RedeemedAt, &t.CreatedAt)
+			&t.Currency, &t.Status, &t.QRToken, &t.IssuedAt, &t.ExpiresAt, &t.RedeemedAt, &t.CreatedAt)
 	if err != nil {
 		return p, nil, err
 	}

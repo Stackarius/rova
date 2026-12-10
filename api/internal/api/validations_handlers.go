@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -87,12 +88,12 @@ func (s *Server) handleValidation(w http.ResponseWriter, r *http.Request, vt dom
 	var t domain.Ticket
 	err = tx.QueryRow(r.Context(),
 		`SELECT t.id, t.ticket_code, t.user_id, t.ticket_price_id, t.payment_id, t.price_kobo,
-		        t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.redeemed_at, t.created_at
+		        t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.expires_at, t.redeemed_at, t.created_at
 		 FROM tickets t JOIN ticket_prices tp ON tp.id=t.ticket_price_id
 		 WHERE t.qr_token=$1 OR t.ticket_code=$2
 		 FOR UPDATE`, token, code).Scan(
 		&t.ID, &t.TicketCode, &t.UserID, &t.TicketPriceID, &t.PaymentID, &t.PriceKobo,
-		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.RedeemedAt, &t.CreatedAt)
+		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.ExpiresAt, &t.RedeemedAt, &t.CreatedAt)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Record an unattributed failed scan for the operator's history.
@@ -106,6 +107,24 @@ func (s *Server) handleValidation(w http.ResponseWriter, r *http.Request, vt dom
 	}
 	if err != nil {
 		httpx.Error(w, err)
+		return
+	}
+
+	// An overdue ACTIVE ticket is expired; flip it and reject the scan.
+	if domain.IsTicketExpired(t.Status, t.ExpiresAt, time.Now()) {
+		if _, err := tx.Exec(r.Context(),
+			`UPDATE tickets SET status='EXPIRED', updated_at=now() WHERE id=$1`, t.ID); err != nil {
+			httpx.Error(w, err)
+			return
+		}
+		_, _ = tx.Exec(r.Context(),
+			`INSERT INTO ticket_validations (ticket_id, operator_id, vehicle_id, station_id, type, result, reason)
+			 VALUES ($1,$2,$3,$4,$5,'REJECTED','Ticket has expired')`,
+			t.ID, u.ID, req.VehicleID, req.StationID, vt)
+		_ = tx.Commit(r.Context())
+		apiErr := httpx.NewError(http.StatusConflict, "TICKET_REJECTED", "Ticket has expired.")
+		apiErr.Details = map[string]any{"ticketCode": t.TicketCode, "ticketStatus": string(domain.TicketExpired)}
+		httpx.Error(w, apiErr)
 		return
 	}
 

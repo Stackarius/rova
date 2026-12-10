@@ -162,6 +162,7 @@ type Ticket struct {
 	QRToken       string       `json:"qrToken"`
 	TicketType    string       `json:"ticketType,omitempty"`
 	IssuedAt      time.Time    `json:"issuedAt"`
+	ExpiresAt     time.Time    `json:"expiresAt"`
 	RedeemedAt    *time.Time   `json:"redeemedAt,omitempty"`
 	CreatedAt     time.Time    `json:"createdAt"`
 }

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -46,8 +47,10 @@ func (s *Server) handleListTickets(w http.ResponseWriter, r *http.Request) {
 	limit := queryInt(r, "limit", 50, 1, 200)
 
 	base := `SELECT t.id, t.ticket_code, t.user_id, t.ticket_price_id, t.payment_id, t.price_kobo,
-	                t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.redeemed_at, t.created_at
+	                t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.expires_at, t.redeemed_at, t.created_at
 	         FROM tickets t JOIN ticket_prices tp ON tp.id = t.ticket_price_id`
+
+	s.expireStaleTickets(r.Context(), u.ID, u.Role == domain.RoleAdmin)
 	args := []any{}
 	where := ""
 	if u.Role == domain.RoleAdmin {
@@ -89,13 +92,16 @@ func (s *Server) handleGetTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var t domain.Ticket
+	_, _ = s.pool.Exec(r.Context(),
+		`UPDATE tickets SET status='EXPIRED', updated_at=now()
+		 WHERE id=$1 AND status='ACTIVE' AND expires_at <= now()`, id)
 	err := s.pool.QueryRow(r.Context(),
 		`SELECT t.id, t.ticket_code, t.user_id, t.ticket_price_id, t.payment_id, t.price_kobo,
-		        t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.redeemed_at, t.created_at
+		        t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.expires_at, t.redeemed_at, t.created_at
 		 FROM tickets t JOIN ticket_prices tp ON tp.id = t.ticket_price_id
 		 WHERE t.id=$1`, id).Scan(
 		&t.ID, &t.TicketCode, &t.UserID, &t.TicketPriceID, &t.PaymentID, &t.PriceKobo,
-		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.RedeemedAt, &t.CreatedAt)
+		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.ExpiresAt, &t.RedeemedAt, &t.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, httpx.NotFound("ticket not found"))
 		return
@@ -113,7 +119,21 @@ func (s *Server) handleGetTicket(w http.ResponseWriter, r *http.Request) {
 
 func scanTicket(row pgx.Row, t *domain.Ticket) error {
 	return row.Scan(&t.ID, &t.TicketCode, &t.UserID, &t.TicketPriceID, &t.PaymentID, &t.PriceKobo,
-		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.RedeemedAt, &t.CreatedAt)
+		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.ExpiresAt, &t.RedeemedAt, &t.CreatedAt)
+}
+
+// expireStaleTickets lazily flips overdue ACTIVE tickets to EXPIRED so reads
+// reflect reality without needing a background worker.
+func (s *Server) expireStaleTickets(ctx context.Context, userID string, all bool) {
+	if all {
+		_, _ = s.pool.Exec(ctx,
+			`UPDATE tickets SET status='EXPIRED', updated_at=now()
+			 WHERE status='ACTIVE' AND expires_at <= now()`)
+		return
+	}
+	_, _ = s.pool.Exec(ctx,
+		`UPDATE tickets SET status='EXPIRED', updated_at=now()
+		 WHERE status='ACTIVE' AND expires_at <= now() AND user_id=$1`, userID)
 }
 
 func queryInt(r *http.Request, key string, def, min, max int) int {

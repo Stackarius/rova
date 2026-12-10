@@ -16,6 +16,7 @@ type Config struct {
 	CORSOrigins     []string
 	JWTSecret       string
 	JWTTTL          time.Duration
+	TicketValidity  time.Duration
 	PaymentProvider string
 	NovacBaseURL    string
 	NovacAPIKey     string
@@ -49,6 +50,12 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("JWT_TTL_HOURS must be a positive integer")
 	}
 	cfg.JWTTTL = time.Duration(hours) * time.Hour
+
+	validityHours, err := strconv.Atoi(envOr("TICKET_VALIDITY_HOURS", "24"))
+	if err != nil || validityHours <= 0 {
+		return nil, fmt.Errorf("TICKET_VALIDITY_HOURS must be a positive integer")
+	}
+	cfg.TicketValidity = time.Duration(validityHours) * time.Hour
 
 	return cfg, nil
 }

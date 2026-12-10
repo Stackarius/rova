@@ -1,6 +1,9 @@
 package domain
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 // NextTicketStatus validates an allowed ticket transition.
 func NextTicketStatus(from TicketStatus, validation ValidationType) (TicketStatus, error) {
@@ -24,4 +27,10 @@ func NextTicketStatus(from TicketStatus, validation ValidationType) (TicketStatu
 func CanValidateTicket(status TicketStatus, vt ValidationType) bool {
 	_, err := NextTicketStatus(status, vt)
 	return err == nil
+}
+
+// IsTicketExpired reports whether an ACTIVE ticket is past its expiry time.
+// In-use tickets may always be completed (drop-off) even after expiry.
+func IsTicketExpired(status TicketStatus, expiresAt, now time.Time) bool {
+	return status == TicketActive && !now.Before(expiresAt)
 }
