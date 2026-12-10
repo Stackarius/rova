@@ -1,0 +1,209 @@
+package httpx
+
+import (
+	"encoding/json"
+	"errors"
+	"log"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+)
+
+// APIError is a structured, client-safe error.
+type APIError struct {
+	Status  int
+	Code    string
+	Message string
+	Details any
+}
+
+func (e *APIError) Error() string { return e.Message }
+
+// NewError constructs an APIError.
+func NewError(status int, code, msg string) *APIError {
+	return &APIError{Status: status, Code: code, Message: msg}
+}
+
+// BadRequest is a convenience constructor.
+func BadRequest(msg string) *APIError { return NewError(http.StatusBadRequest, "BAD_REQUEST", msg) }
+
+// NotFound is a convenience constructor.
+func NotFound(msg string) *APIError { return NewError(http.StatusNotFound, "NOT_FOUND", msg) }
+
+// Conflict is a convenience constructor.
+func Conflict(msg string) *APIError { return NewError(http.StatusConflict, "CONFLICT", msg) }
+
+// Unauthorized is a convenience constructor.
+func Unauthorized(msg string) *APIError {
+	return NewError(http.StatusUnauthorized, "UNAUTHORIZED", msg)
+}
+
+// Forbidden is a convenience constructor.
+func Forbidden(msg string) *APIError { return NewError(http.StatusForbidden, "FORBIDDEN", msg) }
+
+// JSON writes a JSON response.
+func JSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(status)
+	if v == nil {
+		return
+	}
+	if err := json.NewEncoder(w).Encode(v); err != nil {
+		log.Printf("encode response: %v", err)
+	}
+}
+
+// Error writes a structured error response.
+func Error(w http.ResponseWriter, err error) {
+	var apiErr *APIError
+	if errors.As(err, &apiErr) {
+		body := map[string]any{
+			"error": map[string]any{"code": apiErr.Code, "message": apiErr.Message},
+		}
+		if apiErr.Details != nil {
+			body["error"].(map[string]any)["details"] = apiErr.Details
+		}
+		JSON(w, apiErr.Status, body)
+		return
+	}
+	log.Printf("unhandled error: %v", err)
+	JSON(w, http.StatusInternalServerError, map[string]any{
+		"error": map[string]any{"code": "INTERNAL", "message": "internal server error"},
+	})
+}
+
+// Decode reads a JSON body with a size limit.
+func Decode(r *http.Request, dst any) error {
+	defer r.Body.Close()
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		return BadRequest("invalid JSON body: " + err.Error())
+	}
+	return nil
+}
+
+// Middleware type alias.
+type Middleware func(http.Handler) http.Handler
+
+// Chain applies middleware in order (outermost first).
+func Chain(h http.Handler, mws ...Middleware) http.Handler {
+	for i := len(mws) - 1; i >= 0; i-- {
+		h = mws[i](h)
+	}
+	return h
+}
+
+// Recover catches panics.
+func Recover(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if rec := recover(); rec != nil {
+				log.Printf("panic: %v", rec)
+				JSON(w, http.StatusInternalServerError, map[string]any{
+					"error": map[string]any{"code": "INTERNAL", "message": "internal server error"},
+				})
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+// Logger logs request method, path, status, and duration.
+func Logger(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		sw := &statusWriter{ResponseWriter: w, status: 200}
+		next.ServeHTTP(sw, r)
+		log.Printf("%s %s -> %d (%s)", r.Method, r.URL.Path, sw.status, time.Since(start).Round(time.Millisecond))
+	})
+}
+
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (s *statusWriter) WriteHeader(code int) {
+	s.status = code
+	s.ResponseWriter.WriteHeader(code)
+}
+
+// CORS allows configured origins for the API.
+func CORS(allowed []string) Middleware {
+	set := make(map[string]bool, len(allowed))
+	for _, o := range allowed {
+		set[strings.TrimRight(o, "/")] = true
+	}
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			origin := strings.TrimRight(r.Header.Get("Origin"), "/")
+			if origin != "" && set[origin] {
+				w.Header().Set("Access-Control-Allow-Origin", origin)
+				w.Header().Set("Vary", "Origin")
+				w.Header().Set("Access-Control-Allow-Credentials", "true")
+				w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Authorization,Content-Type")
+				w.Header().Set("Access-Control-Max-Age", "600")
+			}
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// RateLimiter is a simple in-memory fixed-window limiter per key (IP).
+type RateLimiter struct {
+	mu      sync.Mutex
+	window  time.Duration
+	limit   int
+	buckets map[string]*bucket
+}
+
+type bucket struct {
+	count int
+	reset time.Time
+}
+
+// NewRateLimiter creates a limiter allowing `limit` requests per window per key.
+func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
+	return &RateLimiter{window: window, limit: limit, buckets: map[string]*bucket{}}
+}
+
+// Allow reports whether the key is within its limit.
+func (rl *RateLimiter) Allow(key string) bool {
+	rl.mu.Lock()
+	defer rl.mu.Unlock()
+	now := time.Now()
+	b, ok := rl.buckets[key]
+	if !ok || now.After(b.reset) {
+		rl.buckets[key] = &bucket{count: 1, reset: now.Add(rl.window)}
+		return true
+	}
+	if b.count >= rl.limit {
+		return false
+	}
+	b.count++
+	return true
+}
+
+// Middleware applies rate limiting keyed by client IP.
+func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ip := r.RemoteAddr
+		if i := strings.LastIndex(ip, ":"); i > 0 {
+			ip = ip[:i]
+		}
+		if !rl.Allow(ip + ":" + r.URL.Path) {
+			JSON(w, http.StatusTooManyRequests, map[string]any{
+				"error": map[string]any{"code": "RATE_LIMITED", "message": "too many requests, please slow down"},
+			})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}

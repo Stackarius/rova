@@ -1,0 +1,29 @@
+package api
+
+import (
+	"net/http"
+
+	"oauseat/api/internal/domain"
+	"oauseat/api/internal/httpx"
+)
+
+func (s *Server) handleListStations(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.pool.Query(r.Context(),
+		`SELECT id, name, code, description, active, created_at FROM stations ORDER BY name ASC`)
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	defer rows.Close()
+
+	stations := []domain.Station{}
+	for rows.Next() {
+		var st domain.Station
+		if err := rows.Scan(&st.ID, &st.Name, &st.Code, &st.Description, &st.Active, &st.CreatedAt); err != nil {
+			httpx.Error(w, err)
+			return
+		}
+		stations = append(stations, st)
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"stations": stations})
+}

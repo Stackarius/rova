@@ -1,0 +1,212 @@
+export type Role = "STUDENT" | "OPERATOR" | "COORDINATOR" | "ADMIN";
+
+export type TicketStatus = "ACTIVE" | "IN_USE" | "REDEEMED" | "CANCELLED" | "EXPIRED";
+export type PaymentStatus = "PENDING" | "SUCCESSFUL" | "FAILED" | "ABANDONED";
+export type VehicleStatus =
+  | "AT_HOME_STATION"
+  | "BOARDING"
+  | "FULL"
+  | "IN_TRANSIT"
+  | "TEMPORARILY_DEPLOYED"
+  | "RETURNING_HOME"
+  | "OUT_OF_SERVICE";
+export type DeploymentStatus =
+  | "PROPOSED"
+  | "APPROVED"
+  | "DISPATCHED"
+  | "SERVING"
+  | "RETURNING"
+  | "COMPLETED"
+  | "REJECTED"
+  | "CANCELLED";
+export type ValidationType = "BOARDING" | "DROPOFF";
+export type Freshness = "RECENT" | "AGING" | "STALE" | "NO_DATA";
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  studentId?: string;
+  createdAt: string;
+}
+
+export interface Station {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface TicketPrice {
+  id: string;
+  name: string;
+  description: string;
+  amountKobo: number;
+  currency: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface Payment {
+  id: string;
+  reference: string;
+  userId: string;
+  ticketPriceId: string;
+  amountKobo: number;
+  currency: string;
+  status: PaymentStatus;
+  provider: string;
+  providerReference?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Ticket {
+  id: string;
+  ticketCode: string;
+  userId: string;
+  ticketPriceId: string;
+  paymentId: string;
+  priceKobo: number;
+  currency: string;
+  status: TicketStatus;
+  qrToken: string;
+  ticketType?: string;
+  issuedAt: string;
+  redeemedAt?: string | null;
+  createdAt: string;
+}
+
+export interface CheckoutInfo {
+  providerReference?: string;
+  checkoutUrl?: string;
+  isMock: boolean;
+  fields?: Record<string, string>;
+}
+
+export interface QueueObservation {
+  id: string;
+  stationId: string;
+  stationName?: string;
+  queueSize: number;
+  source: Role;
+  reporterId?: string;
+  verificationStatus: string;
+  notes?: string;
+  observedAt: string;
+  createdAt: string;
+  freshness: Freshness;
+  ageMinutes: number;
+  isDemo: boolean;
+}
+
+export interface WaitEstimate {
+  available: boolean;
+  minMinutes: number;
+  maxMinutes: number;
+  pointMinutes: number;
+  throughputPerHour: number;
+  basis: string;
+  confidence: string;
+  insufficientData: boolean;
+}
+
+export interface StationDemand {
+  stationId: string;
+  stationName: string;
+  queueSize: number;
+  ageMinutes: number;
+  hasObservation: boolean;
+  availableBuses: number;
+  avgCapacity: number;
+  freshness: Freshness;
+  waitEstimate: WaitEstimate;
+}
+
+export interface Vehicle {
+  id: string;
+  registrationNumber: string;
+  capacity: number;
+  homeStationId: string;
+  homeStationName?: string;
+  currentStationId: string;
+  currentStationName?: string;
+  status: VehicleStatus;
+  activeDeploymentId?: string;
+  lastActivityAt?: string | null;
+  createdAt: string;
+}
+
+export interface Deployment {
+  id: string;
+  vehicleId: string;
+  vehicleRegistration?: string;
+  fromStationId: string;
+  fromStationName?: string;
+  toStationId: string;
+  toStationName?: string;
+  status: DeploymentStatus;
+  reason: string;
+  proposedBy: string;
+  approvedBy?: string;
+  dispatchedAt?: string | null;
+  arrivedAt?: string | null;
+  returningAt?: string | null;
+  completedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Recommendation {
+  id: string;
+  fromStationId: string;
+  fromStationName: string;
+  toStationId: string;
+  toStationName: string;
+  suggestedVehicleId?: string;
+  suggestedVehicleRegistration?: string;
+  reason: string;
+  confidence: "HIGH" | "MEDIUM" | "LOW";
+  warnings: string[];
+  receiverWaitMin: number;
+  donorWaitMin: number;
+  demandScore: number;
+}
+
+export interface ValidationRecord {
+  id: string;
+  ticketId: string;
+  ticketCode?: string;
+  operatorId: string;
+  vehicleId: string;
+  stationId: string;
+  type: ValidationType;
+  result: string;
+  reason?: string;
+  createdAt: string;
+}
+
+export interface ValidationResponse {
+  result: {
+    result: string;
+    message: string;
+    ticketCode?: string;
+    ticketStatus?: string;
+    ticketType?: string;
+    studentName?: string;
+  };
+}
+
+export interface AuditLog {
+  id: string;
+  actorId?: string;
+  actorName: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "oau-seat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OAU Seat - digital campus transport ticketing and fleet intelligence",
+  "scripts": {
+    "dev": "pnpm --filter @oau-seat/web dev",
+    "build": "pnpm --filter @oau-seat/web build",
+    "lint": "pnpm --filter @oau-seat/web lint"
+  },
+  "packageManager": "pnpm@10.17.1"
+}

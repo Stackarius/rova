@@ -1,0 +1,165 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"oauseat/api/internal/auth"
+	"oauseat/api/internal/config"
+	"oauseat/api/internal/domain"
+	"oauseat/api/internal/httpx"
+	"oauseat/api/internal/payments"
+)
+
+// Server holds shared dependencies for all HTTP handlers.
+type Server struct {
+	pool     *pgxpool.Pool
+	cfg      *config.Config
+	tokens   *auth.Manager
+	provider payments.Provider
+	limiter  *httpx.RateLimiter
+}
+
+// New constructs the API server.
+func New(pool *pgxpool.Pool, cfg *config.Config, provider payments.Provider) *Server {
+	return &Server{
+		pool:     pool,
+		cfg:      cfg,
+		tokens:   auth.NewManager(cfg.JWTSecret, cfg.JWTTTL),
+		provider: provider,
+		limiter:  httpx.NewRateLimiter(30, time.Minute),
+	}
+}
+
+func (s *Server) public(h http.HandlerFunc, mws ...httpx.Middleware) http.Handler {
+	var handler http.Handler = http.HandlerFunc(h)
+	return httpx.Chain(handler, mws...)
+}
+
+func (s *Server) auth(roles []domain.Role, h http.HandlerFunc) http.Handler {
+	var handler http.Handler = http.HandlerFunc(h)
+	handler = auth.RequireRole(roles...)(handler)
+	handler = s.tokens.Middleware(s.pool)(handler)
+	return httpx.Chain(handler)
+}
+
+// Routes builds the versioned HTTP router.
+func (s *Server) Routes() http.Handler {
+	mux := http.NewServeMux()
+	all := []domain.Role{domain.RoleStudent, domain.RoleOperator, domain.RoleCoordinator, domain.RoleAdmin}
+	student := []domain.Role{domain.RoleStudent}
+	operator := []domain.Role{domain.RoleOperator, domain.RoleAdmin}
+	coordinator := []domain.Role{domain.RoleCoordinator, domain.RoleAdmin}
+	staff := []domain.Role{domain.RoleOperator, domain.RoleCoordinator, domain.RoleAdmin}
+	admin := []domain.Role{domain.RoleAdmin}
+
+	mux.HandleFunc("GET /health", s.handleHealth)
+
+	// Auth
+	mux.Handle("POST /api/v1/auth/register", s.public(s.handleRegister, s.limiter.Middleware))
+	mux.Handle("POST /api/v1/auth/login", s.public(s.handleLogin, s.limiter.Middleware))
+	mux.Handle("GET /api/v1/auth/me", s.auth(all, s.handleMe))
+
+	// Reference data
+	mux.Handle("GET /api/v1/ticket-prices", s.auth(all, s.handleListTicketPrices))
+	mux.Handle("GET /api/v1/stations", s.auth(all, s.handleListStations))
+	mux.Handle("GET /api/v1/queue-observations", s.auth(all, s.handleListQueueObservations))
+	mux.Handle("POST /api/v1/queue-observations", s.auth(all, s.handleCreateQueueObservation))
+	mux.Handle("GET /api/v1/station-demand", s.auth(all, s.handleStationDemand))
+
+	// Tickets
+	mux.Handle("GET /api/v1/tickets", s.auth(all, s.handleListTickets))
+	mux.Handle("GET /api/v1/tickets/{id}", s.auth(all, s.handleGetTicket))
+
+	// Payments
+	mux.Handle("POST /api/v1/payments/initialize", s.auth(student, s.handleInitializePayment))
+	mux.Handle("GET /api/v1/payments/{reference}/verify", s.auth(all, s.handleVerifyPayment))
+	mux.Handle("POST /api/v1/payments/{reference}/mock-confirm", s.auth(student, s.handleMockConfirm))
+	mux.Handle("POST /api/v1/payments/webhook", s.public(s.handleWebhook))
+
+	// Operator validation
+	mux.Handle("POST /api/v1/validations/boarding", s.auth(operator, s.handleBoarding))
+	mux.Handle("POST /api/v1/validations/dropoff", s.auth(operator, s.handleDropoff))
+	mux.Handle("GET /api/v1/validations", s.auth(operator, s.handleListValidations))
+	mux.Handle("GET /api/v1/validations/lookup", s.auth(operator, s.handleLookupTicket))
+
+	// Fleet
+	mux.Handle("GET /api/v1/vehicles", s.auth(staff, s.handleListVehicles))
+	mux.Handle("PATCH /api/v1/vehicles/{id}/status", s.auth(coordinator, s.handleUpdateVehicleStatus))
+	mux.Handle("GET /api/v1/fleet/overview", s.auth(coordinator, s.handleFleetOverview))
+
+	// Allocation + deployments
+	mux.Handle("GET /api/v1/allocations/recommendations", s.auth(coordinator, s.handleRecommendations))
+	mux.Handle("GET /api/v1/deployments", s.auth(coordinator, s.handleListDeployments))
+	mux.Handle("POST /api/v1/deployments", s.auth(coordinator, s.handleCreateDeployment))
+	mux.Handle("GET /api/v1/deployments/{id}", s.auth(coordinator, s.handleGetDeployment))
+	mux.Handle("POST /api/v1/deployments/{id}/{action}", s.auth(coordinator, s.handleDeploymentAction))
+
+	// Admin
+	mux.Handle("GET /api/v1/admin/users", s.auth(admin, s.handleAdminListUsers))
+	mux.Handle("PATCH /api/v1/admin/users/{id}/role", s.auth(admin, s.handleAdminUpdateRole))
+	mux.Handle("POST /api/v1/admin/stations", s.auth(admin, s.handleAdminCreateStation))
+	mux.Handle("PATCH /api/v1/admin/stations/{id}", s.auth(admin, s.handleAdminUpdateStation))
+	mux.Handle("POST /api/v1/admin/ticket-prices", s.auth(admin, s.handleAdminCreatePrice))
+	mux.Handle("PATCH /api/v1/admin/ticket-prices/{id}", s.auth(admin, s.handleAdminUpdatePrice))
+	mux.Handle("POST /api/v1/admin/vehicles", s.auth(admin, s.handleAdminCreateVehicle))
+	mux.Handle("GET /api/v1/admin/audit-logs", s.auth(admin, s.handleAdminAuditLogs))
+	mux.Handle("GET /api/v1/admin/stats", s.auth(admin, s.handleAdminStats))
+
+	return httpx.Chain(mux,
+		httpx.Recover,
+		httpx.Logger,
+		httpx.CORS(s.cfg.CORSOrigins),
+	)
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+	defer cancel()
+	dbStatus := "ok"
+	if err := s.pool.Ping(ctx); err != nil {
+		dbStatus = "unavailable"
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{
+		"status":    "ok",
+		"service":   "oau-seat-api",
+		"database":  dbStatus,
+		"payment":   s.provider.Name(),
+		"timestamp": time.Now().UTC(),
+	})
+}
+
+// --- shared helpers ---
+
+func (s *Server) audit(ctx context.Context, actorID, action, entityType, entityID string, metadata map[string]any) {
+	if metadata == nil {
+		metadata = map[string]any{}
+	}
+	b, _ := json.Marshal(metadata)
+	var actor any
+	if actorID != "" {
+		actor = actorID
+	}
+	_, err := s.pool.Exec(ctx,
+		`INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, metadata) VALUES ($1,$2,$3,$4,$5)`,
+		actor, action, entityType, entityID, string(b))
+	if err != nil {
+		// Audit failures should not break the request, but must be visible in logs.
+		_ = err
+	}
+}
+
+func validUUID(id string) bool {
+	_, err := uuid.Parse(id)
+	return err == nil
+}
+
+func currentUser(r *http.Request) domain.User {
+	u, _ := auth.CurrentUser(r.Context())
+	return u
+}

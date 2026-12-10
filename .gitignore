@@ -1,0 +1,26 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# next
+.next/
+out/
+next-env.d.ts
+
+# env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# go
+api/bin/
+api/oau-seat-api.exe
+api/*.exe
+api/*.test
+
+# misc
+*.log
+.DS_Store
+Thumbs.db
+coverage/
