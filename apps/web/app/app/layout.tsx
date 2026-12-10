@@ -1,8 +1,7 @@
 "use client";
 
 import { Home, MapPin, Ticket, User } from "lucide-react";
-import { MobileShell } from "@/components/shell";
-import { RequireAuth } from "@/components/shell";
+import { RequireAuth, StudentShell } from "@/components/shell";
 import type { NavItem } from "@/components/nav";
 
 const nav: NavItem[] = [
@@ -15,9 +14,7 @@ const nav: NavItem[] = [
 export default function StudentLayout({ children }: { children: React.ReactNode }) {
   return (
     <RequireAuth roles={["STUDENT"]}>
-      <MobileShell nav={nav} title="OAU Seat" subtitle="Student">
-        {children}
-      </MobileShell>
+      <StudentShell nav={nav}>{children}</StudentShell>
     </RequireAuth>
   );
 }

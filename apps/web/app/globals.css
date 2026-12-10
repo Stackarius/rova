@@ -12,6 +12,12 @@ html {
   text-rendering: optimizeLegibility;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 body {
   @apply bg-surface text-ink antialiased;
   font-feature-settings: "ss01", "cv01";

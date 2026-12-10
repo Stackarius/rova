@@ -71,7 +71,13 @@ export function BottomNav({ items }: { items: NavItem[] }) {
   );
 }
 
-export function SideNav({ items }: { items: NavItem[] }) {
+export function SideNav({
+  items,
+  tone = "light"
+}: {
+  items: NavItem[];
+  tone?: "light" | "dark";
+}) {
   const pathname = usePathname();
   return (
     <nav className="space-y-1">
@@ -84,7 +90,13 @@ export function SideNav({ items }: { items: NavItem[] }) {
             href={item.href}
             className={clsx(
               "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
-              active ? "bg-ink text-white" : "text-ink-muted hover:bg-surface-secondary hover:text-ink"
+              tone === "dark"
+                ? active
+                  ? "bg-white/10 text-white"
+                  : "text-white/45 hover:bg-white/5 hover:text-white"
+                : active
+                  ? "bg-ink text-white"
+                  : "text-ink-muted hover:bg-surface-secondary hover:text-ink"
             )}
           >
             <Icon className="h-[18px] w-[18px]" />

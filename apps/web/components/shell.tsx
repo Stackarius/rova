@@ -1,12 +1,13 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { Bus, LogOut } from "lucide-react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAuth, roleHome } from "@/features/auth/auth-context";
 import type { Role } from "@/lib/types";
 import { BottomNav, LogoMark, SideNav, TopBar, type NavItem } from "@/components/nav";
-import { Spinner } from "@/components/ui";
+import { Spinner, cn } from "@/components/ui";
 
 function FullScreenLoader() {
   return (
@@ -66,6 +67,74 @@ function UserChip() {
       >
         <LogOut className="h-4 w-4" />
       </button>
+    </div>
+  );
+}
+
+export function StudentShell({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
+  const { user } = useAuth();
+  const pathname = usePathname();
+  const wide =
+    pathname === "/app" || pathname === "/app/stations" || pathname === "/app/profile";
+  const initials = (user?.name ?? "OAU Seat")
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
+  return (
+    <div className="min-h-[100dvh] bg-surface-secondary">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-ink px-4 py-5 lg:flex">
+        <Link href="/app" className="flex items-center gap-2.5 px-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 text-white">
+            <Bus className="h-4 w-4" />
+          </span>
+          <span className="text-sm font-bold tracking-tight text-white">OAU Seat</span>
+        </Link>
+
+        <div className="mt-8">
+          <SideNav items={nav} tone="dark" />
+        </div>
+
+        <div className="mt-auto space-y-4">
+          <div className="rounded-xl border border-white/10 p-3 text-[10px] leading-relaxed text-white/35">
+            <p className="font-semibold uppercase tracking-[0.14em] text-white/50">
+              Demonstration data
+            </p>
+            <p className="mt-1">Simulated campus telemetry</p>
+          </div>
+          <Link
+            href="/app/profile"
+            className="flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/5"
+          >
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-[11px] font-bold text-white">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-white">{user?.name}</p>
+              <p className="truncate text-[10px] text-white/35">
+                {user?.studentId || user?.role.toLowerCase()}
+              </p>
+            </div>
+          </Link>
+        </div>
+      </aside>
+
+      <div className="lg:pl-64">
+        <main
+          className={cn(
+            "mx-auto w-full px-4 pb-nav pt-[calc(var(--safe-top)+1rem)] lg:px-8 lg:pb-10 lg:pt-6",
+            wide ? "max-w-6xl" : "max-w-md"
+          )}
+        >
+          {children}
+        </main>
+      </div>
+
+      <div className="lg:hidden">
+        <BottomNav items={nav} />
+      </div>
     </div>
   );
 }

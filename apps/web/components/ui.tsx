@@ -11,7 +11,16 @@ export function cn(...inputs: Array<string | false | null | undefined>) {
 
 /* --------------------------------- Button -------------------------------- */
 
-type ButtonVariant = "primary" | "brand" | "secondary" | "ghost" | "danger" | "success";
+type ButtonVariant =
+  | "primary"
+  | "brand"
+  | "secondary"
+  | "ghost"
+  | "danger"
+  | "success"
+  | "inverse"
+  | "inverseOutline"
+  | "dangerOutline";
 type ButtonSize = "sm" | "md" | "lg";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -19,6 +28,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize;
   loading?: boolean;
   fullWidth?: boolean;
+  pill?: boolean;
 }
 
 const buttonVariants: Record<ButtonVariant, string> = {
@@ -27,7 +37,10 @@ const buttonVariants: Record<ButtonVariant, string> = {
   secondary: "bg-white text-ink border border-line hover:bg-surface-secondary active:bg-neutral-100",
   ghost: "bg-transparent text-ink hover:bg-surface-secondary",
   danger: "bg-danger text-white hover:bg-red-800",
-  success: "bg-success text-white hover:bg-green-800"
+  success: "bg-success text-white hover:bg-green-800",
+  inverse: "bg-white text-ink hover:bg-white/90 active:bg-white/80",
+  inverseOutline: "border border-white/25 bg-transparent text-white hover:bg-white/5 active:bg-white/10",
+  dangerOutline: "border border-danger bg-white text-danger hover:bg-red-50 active:bg-red-100"
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -37,7 +50,17 @@ const buttonSizes: Record<ButtonSize, string> = {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant = "primary", size = "md", loading, fullWidth, children, disabled, ...props },
+  {
+    className,
+    variant = "primary",
+    size = "md",
+    loading,
+    fullWidth,
+    pill,
+    children,
+    disabled,
+    ...props
+  },
   ref
 ) {
   return (
@@ -45,7 +68,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-ring disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 font-semibold transition-colors focus-ring disabled:cursor-not-allowed",
+        pill ? "rounded-full" : "rounded-xl",
         buttonVariants[variant],
         buttonSizes[size],
         size === "lg" && "h-[52px]",
