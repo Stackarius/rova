@@ -1,11 +1,11 @@
-# OAU Seat — Demo Runbook
+﻿# ROVA — Demo Runbook
 
 A tight, repeatable demo that shows the full value proposition:
 
 **Digital ticketing + operational visibility + intelligent fleet allocation.**
 
 > Everything below uses **demonstration data**. Bus registrations, stations, ticket prices, queue
-> sizes and the historical deployment are seeded examples, not live OAU data. OAU Seat is not
+> sizes and the historical deployment are seeded examples, not live OAU data. ROVA is not
 > officially endorsed by the university or its transport operators.
 
 ## Before you start
@@ -21,7 +21,7 @@ Use two browser windows (or your phone + laptop) so the student and operator rol
 ## Part A — Student buys a digital ticket (core)
 
 1. Open `http://localhost:3000`, log in as **Student**
-   (`student@oau-seat.demo` / `Student123!`).
+   (`student@rova.demo` / `Student123!`).
 2. Home shows the prominent **Buy ticket** action and current queue snapshot.
 3. Tap **Buy ticket** → choose a ticket type (prices are labelled demo) → **Continue to payment**.
 4. On the clearly-labelled **Demo payment** checkout, tap **Pay ₦… (Demo)**.
@@ -35,7 +35,7 @@ transaction**; the frontend cannot fake success. One payment yields exactly one 
 ## Part B — Operator validates boarding and drop-off
 
 1. In the second window, log in as **Operator**
-   (`operator@oau-seat.demo` / `Operator123!`).
+   (`operator@rova.demo` / `Operator123!`).
 2. Operator home → choose a **bus** and **station** → **Save assignment**.
 3. Tap **Open scanner**.
 4. With **Boarding** selected, scan the student's QR (or expand **Manual ticket entry** and paste
@@ -55,7 +55,7 @@ Talking points:
 
 ## Part C — Coordinator sees demand and manages a transfer
 
-1. Log in as **Coordinator** (`coordinator@oau-seat.demo` / `Coordinator123!`).
+1. Log in as **Coordinator** (`coordinator@rova.demo` / `Coordinator123!`).
 2. **Overview** shows fleet totals, stations needing attention, active deployments, and
    **Allocation recommendations** with confidence and reasons.
 3. A recommendation explains why a donor station (with spare buses) should support a busy station,
@@ -92,7 +92,7 @@ Talking points:
 
 ## Part E — Admin
 
-1. Log in as **Admin** (`admin@oau-seat.demo` / `Admin123!`).
+1. Log in as **Admin** (`admin@rova.demo` / `Admin123!`).
 2. **Users** — change a role (the last admin cannot be demoted; actions are audited).
 3. **Catalog** — activate/deactivate stations, update ticket prices.
 4. **Vehicles** — register a bus with a home station.

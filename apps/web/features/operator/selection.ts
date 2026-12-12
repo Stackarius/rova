@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
@@ -11,7 +11,7 @@ export interface OperatorSelection {
   stationName: string;
 }
 
-const KEY = "oau-seat-operator-selection";
+const KEY = "rova-operator-selection";
 
 function readLocal(): OperatorSelection | null {
   if (typeof window === "undefined") return null;

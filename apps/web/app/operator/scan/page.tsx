@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   ArrowLeft,
@@ -29,7 +29,7 @@ interface ScanResult {
   ticketStatus?: string;
 }
 
-const MODE_KEY = "oau-seat-operator-mode";
+const MODE_KEY = "rova-operator-mode";
 
 // Decode a QR code from any canvas source (a video frame or an image) using jsQR.
 // This works in every modern browser and, importantly, does not require HTTPS

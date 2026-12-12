@@ -9,11 +9,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"oauseat/api/internal/auth"
-	"oauseat/api/internal/config"
-	"oauseat/api/internal/domain"
-	"oauseat/api/internal/httpx"
-	"oauseat/api/internal/payments"
+	"rova/api/internal/auth"
+	"rova/api/internal/config"
+	"rova/api/internal/domain"
+	"rova/api/internal/httpx"
+	"rova/api/internal/payments"
 )
 
 // Server holds shared dependencies for all HTTP handlers.
@@ -142,7 +142,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"status":    "ok",
-		"service":   "oau-seat-api",
+		"service":   "rova-api",
 		"database":  dbStatus,
 		"payment":   s.provider.Name(),
 		"timestamp": time.Now().UTC(),

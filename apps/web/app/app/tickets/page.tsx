@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ArrowRight, CalendarClock, QrCode, Ticket as TicketIcon, TicketPlus, X } from "lucide-react";
 import { useState } from "react";
@@ -116,7 +116,7 @@ function TicketCard({ ticket, onShowDetails }: { ticket: Ticket; onShowDetails: 
   return (
     <article className="overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white">
       <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">OAU Seat pass</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">ROVA pass</p>
         <span className="rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-bold uppercase text-[#15803D]">{status.label}</span>
       </div>
       <div className="grid grid-cols-[1fr_88px] gap-4 p-5">

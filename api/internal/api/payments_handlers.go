@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"oauseat/api/internal/domain"
-	"oauseat/api/internal/httpx"
-	"oauseat/api/internal/payments"
+	"rova/api/internal/domain"
+	"rova/api/internal/httpx"
+	"rova/api/internal/payments"
 )
 
 func randomHex(nBytes int) (string, error) {
@@ -81,7 +81,7 @@ func (s *Server) handleInitializePayment(w http.ResponseWriter, r *http.Request)
 		httpx.Error(w, err)
 		return
 	}
-	reference := fmt.Sprintf("OAU-%d-%s", time.Now().Unix(), strings.ToUpper(randPart[:10]))
+	reference := fmt.Sprintf("ROVA-%d-%s", time.Now().Unix(), strings.ToUpper(randPart[:10]))
 
 	var p domain.Payment
 	err = s.pool.QueryRow(r.Context(),
@@ -424,7 +424,7 @@ func (s *Server) completePayment(ctx context.Context, reference, ownerID string,
 	if err != nil {
 		return p, nil, err
 	}
-	ticketCode := fmt.Sprintf("OAU-%s-%s", time.Now().Format("060102"), strings.ToUpper(codeRand))
+	ticketCode := fmt.Sprintf("ROVA-%s-%s", time.Now().Format("060102"), strings.ToUpper(codeRand))
 	expiresAt := time.Now().Add(s.cfg.TicketValidity)
 
 	var t domain.Ticket

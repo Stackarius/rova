@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -44,7 +44,7 @@ export default function RegisterPage() {
       <section className="relative hidden overflow-hidden bg-[#0F172A] p-12 text-white lg:flex lg:flex-col">
         <Link href="/" className="relative flex items-center gap-2.5">
           <LogoMark className="h-9 w-9 rounded-[11px] bg-[#2563EB]" />
-          <span className="text-sm font-bold">OAU Seat</span>
+          <span className="text-sm font-bold">ROVA</span>
         </Link>
         <div className="relative my-auto max-w-xl">
           <h2 className="text-[64px] font-bold leading-[0.92] tracking-[-0.06em]">
@@ -60,7 +60,7 @@ export default function RegisterPage() {
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 py-7 safe-top lg:max-w-[520px] lg:justify-center lg:px-10">
         <Link href="/" className="mb-7 flex items-center gap-2.5">
           <LogoMark className="h-9 w-9 rounded-[11px] bg-[#0F172A]" />
-          <span className="text-sm font-bold lg:hidden">OAU Seat</span>
+          <span className="text-sm font-bold lg:hidden">ROVA</span>
         </Link>
         <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#0F172A]">Create account</h1>
         <p className="mt-2 text-sm text-[#64748B]">Register to buy digital tickets.</p>

@@ -1,8 +1,8 @@
-# OAU Seat
+﻿# ROVA
 
 **Digital campus transport ticketing and fleet intelligence for Obafemi Awolowo University.**
 
-OAU Seat replaces paper transport tickets with digital QR tickets, gives operators a fast
+ROVA replaces paper transport tickets with digital QR tickets, gives operators a fast
 server-verified scanning workflow, and gives coordinators transparent visibility into queues,
 fleet distribution and recommended bus transfers.
 
@@ -46,7 +46,7 @@ No Docker, Redis, Kafka, microservices, GPS or AI prediction is used.
 ## Repository layout
 
 ```
-oau-seat/
+rova/
 ├── apps/web/                 # Next.js PWA
 │   ├── app/                  # routes: /, /login, /app (student), /operator, /coordinator, /admin
 │   ├── components/           # design system + shells
@@ -137,10 +137,10 @@ Open `http://localhost:3000`.
 
 | Role        | Email                       | Password         |
 | ----------- | --------------------------- | ---------------- |
-| Student     | `student@oau-seat.demo`     | `Student123!`    |
-| Operator    | `operator@oau-seat.demo`    | `Operator123!`   |
-| Coordinator | `coordinator@oau-seat.demo` | `Coordinator123!`|
-| Admin       | `admin@oau-seat.demo`       | `Admin123!`      |
+| Student     | `student@rova.demo`     | `Student123!`    |
+| Operator    | `operator@rova.demo`    | `Operator123!`   |
+| Coordinator | `coordinator@rova.demo` | `Coordinator123!`|
+| Admin       | `admin@rova.demo`       | `Admin123!`      |
 
 The login screen can fill these for you. They are seeded demo credentials, not production secrets.
 
@@ -177,7 +177,7 @@ ticket code.
   webhook. Novac does not sign webhooks, so callers are checked against Novac's published IP
   allowlist (`NOVAC_WEBHOOK_IPS`) and every callback is re-verified server-side before a ticket
   is issued or a payment is closed. The mock provider still rejects external webhooks.
-- Amounts cross the provider boundary in major units: Novac transacts in NGN, OAU Seat stores
+- Amounts cross the provider boundary in major units: Novac transacts in NGN, ROVA stores
   kobo. The adapter converts both ways.
 
 ---
@@ -285,7 +285,7 @@ go test ./...
 go build ./...
 
 # Frontend type-check + production build
-pnpm --filter @oau-seat/web build
+pnpm --filter @rova/web build
 
 # End-to-end API verification (requires a running API + seeded database)
 node scripts/e2e.mjs

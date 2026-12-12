@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   ArrowRight,
@@ -45,7 +45,7 @@ export default function StudentHomePage() {
   }, []);
 
   const firstName = user?.name.split(" ")[0] ?? "there";
-  const initials = (user?.name ?? "OAU Seat")
+  const initials = (user?.name ?? "ROVA")
     .split(" ")
     .map((name) => name[0])
     .slice(0, 2)

@@ -1,4 +1,4 @@
-import { getToken } from "./token";
+﻿import { getToken } from "./token";
 import type {
   AuditLog,
   CheckoutInfo,
@@ -64,7 +64,7 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
     });
   } catch {
     throw new ApiError(
-      "Cannot reach the OAU Seat server. Check your connection and try again.",
+      "Cannot reach the ROVA server. Check your connection and try again.",
       0,
       "NETWORK"
     );

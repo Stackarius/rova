@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/features/auth/auth-context";
@@ -36,14 +36,14 @@ const plexMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "OAU Seat — Digital campus transport",
+  title: "ROVA — Digital campus transport",
   description:
-    "Digital transport tickets for OAU campus shuttles, with queue visibility and fleet coordination.",
+    "Digital transport tickets for ROVA campus shuttles, with queue visibility and fleet coordination.",
   manifest: "/manifest.webmanifest",
-  applicationName: "OAU Seat",
+  applicationName: "ROVA",
   appleWebApp: {
     capable: true,
-    title: "OAU Seat",
+    title: "ROVA",
     statusBarStyle: "default"
   },
   icons: {

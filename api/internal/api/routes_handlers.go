@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"oauseat/api/internal/httpx"
+	"rova/api/internal/httpx"
 )
 
 // Route is a named origin→destination connection between two stations.

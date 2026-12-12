@@ -1,7 +1,7 @@
-{
-  "name": "OAU Seat — Digital campus transport",
-  "short_name": "OAU Seat",
-  "description": "Digital transport tickets for OAU campus shuttles.",
+﻿{
+  "name": "ROVA — Digital campus transport",
+  "short_name": "ROVA",
+  "description": "Digital transport tickets for ROVA campus shuttles.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",

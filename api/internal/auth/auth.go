@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
 
-	"oauseat/api/internal/domain"
+	"rova/api/internal/domain"
 )
 
 // HashPassword returns a bcrypt hash.

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ArrowRight, Bus, Tags, Users } from "lucide-react";
 import Link from "next/link";
@@ -44,7 +44,7 @@ export default function AdminOverviewPage() {
           <p className="font-semibold text-ink">Demonstration data</p>
           <p>
             Seeded buses, stations and ticket prices are demonstration values. Update them here before
-            any real deployment. OAU Seat is not officially endorsed by the university.
+            any real deployment. ROVA is not officially endorsed by the university.
           </p>
         </CardBody>
       </Card>

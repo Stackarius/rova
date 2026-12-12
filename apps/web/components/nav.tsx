@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import clsx from "clsx";
 import { Bus, ChevronRight, type LucideIcon } from "lucide-react";
@@ -138,7 +138,7 @@ export function TopBar({
       <div className="mx-auto flex w-full max-w-md items-center gap-3 px-4 py-3">
         <LogoMark />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold tracking-tight text-ink">{title || "OAU Seat"}</p>
+          <p className="truncate text-sm font-bold tracking-tight text-ink">{title || "ROVA"}</p>
           {subtitle && <p className="truncate text-xs text-ink-muted">{subtitle}</p>}
         </div>
         {right}

@@ -8,9 +8,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"oauseat/api/internal/auth"
-	"oauseat/api/internal/domain"
-	"oauseat/api/internal/httpx"
+	"rova/api/internal/auth"
+	"rova/api/internal/domain"
+	"rova/api/internal/httpx"
 )
 
 type registerRequest struct {

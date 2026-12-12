@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"oauseat/api/internal/auth"
-	"oauseat/api/internal/config"
-	"oauseat/api/internal/domain"
-	"oauseat/api/internal/payments"
+	"rova/api/internal/auth"
+	"rova/api/internal/config"
+	"rova/api/internal/domain"
+	"rova/api/internal/payments"
 )
 
 // These tests exercise the HTTP layer (routing, auth guards, error shapes)

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { ArrowLeft, CheckCircle2, Clock, RefreshCw, ShieldCheck, WifiOff } from "lucide-react";
 import Link from "next/link";
@@ -10,7 +10,7 @@ import { formatDateTime, formatNaira } from "@/lib/format";
 import { ticketStatus } from "@/lib/status";
 import { Alert, Spinner, cn } from "@/components/ui";
 
-function cacheKey(id: string) { return `oau-seat-ticket-${id}`; }
+function cacheKey(id: string) { return `rova-ticket-${id}`; }
 
 export default function TicketDetailPage({ params }: { params: { id: string } }) {
   const { id } = params;
@@ -95,7 +95,7 @@ export default function TicketDetailPage({ params }: { params: { id: string } })
       <article className="overflow-hidden rounded-[24px] border border-[#E2E8F0] bg-white shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">OAU Seat · Campus shuttle</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">ROVA · Campus shuttle</p>
             <p className="mt-1 text-sm font-bold text-[#0F172A]">{ticket.ticketType || "Standard trip"}</p>
           </div>
           <span className={cn("rounded-full px-2.5 py-1 text-[10px] font-bold uppercase", ticket.status === "ACTIVE" || ticket.status === "IN_USE" ? "bg-[#DCFCE7] text-[#15803D]" : "bg-[#F1F5F9] text-[#64748B]")}>

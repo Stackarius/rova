@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Bus, LogOut } from "lucide-react";
 import Link from "next/link";
@@ -14,7 +14,7 @@ function FullScreenLoader() {
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-white">
       <LogoMark className="h-12 w-12 rounded-2xl [&_svg]:h-6 [&_svg]:w-6" />
       <div className="flex items-center gap-2 text-sm text-ink-muted">
-        <Spinner /> Loading OAU Seat…
+        <Spinner /> Loading ROVA…
       </div>
     </div>
   );
@@ -117,7 +117,7 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
     pathname === "/app/tickets" ||
     pathname === "/app/stations" ||
     pathname === "/app/profile";
-  const initials = (user?.name ?? "OAU Seat")
+  const initials = (user?.name ?? "ROVA")
     .split(" ")
     .map((n) => n[0])
     .slice(0, 2)
@@ -131,7 +131,7 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
           <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 text-white">
             <Bus className="h-4 w-4" />
           </span>
-          <span className="text-sm font-bold tracking-tight text-white">OAU Seat</span>
+          <span className="text-sm font-bold tracking-tight text-white">ROVA</span>
         </Link>
 
         <div className="mt-8">
@@ -221,7 +221,7 @@ export function StaffShell({
         <div className="mb-6 flex items-center gap-2.5">
           <LogoMark />
           <div>
-            <p className="text-sm font-bold tracking-tight">OAU Seat</p>
+            <p className="text-sm font-bold tracking-tight">ROVA</p>
             <p className="text-[11px] text-ink-muted">{title}</p>
           </div>
         </div>

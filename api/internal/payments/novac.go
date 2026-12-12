@@ -23,7 +23,7 @@ import (
 //   - Webhooks: JSON body, source verified by IP allowlist (Novac IPs), then
 //     always re-verified via the verify endpoint.
 //
-// Amounts: Novac's API uses major currency units (e.g. 150.00 NGN); OAU Seat
+// Amounts: Novac's API uses major currency units (e.g. 150.00 NGN); ROVA
 // stores kobo, so the adapter converts at the boundary.
 type NovacProvider struct {
 	BaseURL    string

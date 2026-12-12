@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,10 +10,10 @@ import { ApiError } from "@/lib/api";
 import { Bus, MapPin, QrCode, ShieldCheck } from "lucide-react";
 
 const DEMO_ACCOUNTS = [
-  { label: "Student", email: "student@oau-seat.demo", password: "Student123!" },
-  { label: "Operator", email: "operator@oau-seat.demo", password: "Operator123!" },
-  { label: "Coordinator", email: "coordinator@oau-seat.demo", password: "Coordinator123!" },
-  { label: "Admin", email: "admin@oau-seat.demo", password: "Admin123!" }
+  { label: "Student", email: "student@rova.demo", password: "Student123!" },
+  { label: "Operator", email: "operator@rova.demo", password: "Operator123!" },
+  { label: "Coordinator", email: "coordinator@rova.demo", password: "Coordinator123!" },
+  { label: "Admin", email: "admin@rova.demo", password: "Admin123!" }
 ];
 
 function LoginForm() {
@@ -45,7 +45,7 @@ function LoginForm() {
       <section className="relative hidden overflow-hidden bg-[#0F172A] p-12 text-white lg:flex lg:flex-col">
         <Link href="/" className="relative flex items-center gap-2.5">
           <LogoMark className="h-9 w-9 rounded-[11px] bg-[#2563EB]" />
-          <span className="text-sm font-bold">OAU Seat</span>
+          <span className="text-sm font-bold">ROVA</span>
         </Link>
         <div className="relative my-auto max-w-xl">
           <h2 className="text-[64px] font-bold leading-[0.92] tracking-[-0.06em]">
@@ -66,7 +66,7 @@ function LoginForm() {
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 py-7 safe-top lg:max-w-[480px] lg:justify-center lg:px-10">
         <Link href="/" className="mb-8 flex items-center gap-2.5 lg:mb-10">
           <LogoMark className="h-9 w-9 rounded-[11px] bg-[#0F172A]" />
-          <span className="text-sm font-bold lg:hidden">OAU Seat</span>
+          <span className="text-sm font-bold lg:hidden">ROVA</span>
         </Link>
         <div>
           <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#0F172A]">Welcome back</h1>

@@ -32,14 +32,14 @@ func TestNewSelectsProvider(t *testing.T) {
 
 func TestMockInitialize(t *testing.T) {
 	m := NewMockProvider()
-	res, err := m.Initialize(context.Background(), InitRequest{Reference: "OAU-1", AmountKobo: 50000, Currency: "NGN"})
+	res, err := m.Initialize(context.Background(), InitRequest{Reference: "ROVA-1", AmountKobo: 50000, Currency: "NGN"})
 	if err != nil {
 		t.Fatalf("Initialize: %v", err)
 	}
 	if !res.IsMock {
 		t.Fatal("mock init must be marked mock")
 	}
-	if res.ProviderReference != "MOCK-OAU-1" {
+	if res.ProviderReference != "MOCK-ROVA-1" {
 		t.Fatalf("provider reference: %q", res.ProviderReference)
 	}
 	if strings.Contains(strings.ToLower(res.Fields["note"]), "real money") == false {
@@ -48,7 +48,7 @@ func TestMockInitialize(t *testing.T) {
 }
 
 func TestMockVerifyNeverConfirms(t *testing.T) {
-	res, err := NewMockProvider().Verify(context.Background(), "OAU-1")
+	res, err := NewMockProvider().Verify(context.Background(), "ROVA-1")
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestNovacInitialize(t *testing.T) {
 		gotPath = r.URL.Path
 		_ = json.NewDecoder(r.Body).Decode(&gotBody)
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":true,"message":"Transaction Initialized successfully","data":{"transactionReference":"OAU-123","amount":150,"statusCode":"01","statusMessage":"ok","publicKey":"pk_test","paymentRedirectUrl":"https://checkout.novacpayment.com/pay/abc"}}`))
+		_, _ = w.Write([]byte(`{"status":true,"message":"Transaction Initialized successfully","data":{"transactionReference":"ROVA-123","amount":150,"statusCode":"01","statusMessage":"ok","publicKey":"pk_test","paymentRedirectUrl":"https://checkout.novacpayment.com/pay/abc"}}`))
 	}))
 	defer srv.Close()
 
@@ -80,13 +80,13 @@ func TestNovacInitialize(t *testing.T) {
 		t.Fatalf("construct: %v", err)
 	}
 	res, err := n.Initialize(context.Background(), InitRequest{
-		Reference:    "OAU-123",
+		Reference:    "ROVA-123",
 		AmountKobo:   15000,
 		Currency:     "NGN",
 		Email:        "ada@example.com",
 		CustomerName: "Ada Obi",
 		Description:  "Campus Shuttle",
-		RedirectURL:  "http://localhost:3000/app/checkout/OAU-123",
+		RedirectURL:  "http://localhost:3000/app/checkout/ROVA-123",
 	})
 	if err != nil {
 		t.Fatalf("Initialize: %v", err)
@@ -104,13 +104,13 @@ func TestNovacInitialize(t *testing.T) {
 	if cust["firstName"] != "Ada" || cust["lastName"] != "Obi" || cust["email"] != "ada@example.com" {
 		t.Errorf("customer data: %v", cust)
 	}
-	if gotBody["redirectUrl"] != "http://localhost:3000/app/checkout/OAU-123" {
+	if gotBody["redirectUrl"] != "http://localhost:3000/app/checkout/ROVA-123" {
 		t.Errorf("redirectUrl: %v", gotBody["redirectUrl"])
 	}
 	if res.CheckoutURL != "https://checkout.novacpayment.com/pay/abc" {
 		t.Errorf("checkout url: %q", res.CheckoutURL)
 	}
-	if res.ProviderReference != "OAU-123" {
+	if res.ProviderReference != "ROVA-123" {
 		t.Errorf("provider reference: %q", res.ProviderReference)
 	}
 }
@@ -124,7 +124,7 @@ func TestNovacInitializeFailure(t *testing.T) {
 	defer srv.Close()
 
 	n, _ := NewNovacProvider(srv.URL, "k", nil)
-	_, err := n.Initialize(context.Background(), InitRequest{Reference: "OAU-1"})
+	_, err := n.Initialize(context.Background(), InitRequest{Reference: "ROVA-1"})
 	if err == nil || !strings.Contains(err.Error(), "Empty request not allowed") {
 		t.Fatalf("got %v, want provider message", err)
 	}
@@ -146,16 +146,16 @@ func TestNovacVerifyMapsStatuses(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.novac, func(t *testing.T) {
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if !strings.HasPrefix(r.URL.Path, "/api/v1/checkout/OAU-9/verify") {
+				if !strings.HasPrefix(r.URL.Path, "/api/v1/checkout/ROVA-9/verify") {
 					t.Errorf("unexpected path: %s", r.URL.Path)
 				}
 				w.Header().Set("Content-Type", "application/json")
-				_, _ = w.Write([]byte(`{"status":true,"message":"ok","data":{"status":"` + tc.novac + `","transactionReference":"OAU-9","amount":` + jsonNumber(tc.amount) + `,"currency":"NGN"}}`))
+				_, _ = w.Write([]byte(`{"status":true,"message":"ok","data":{"status":"` + tc.novac + `","transactionReference":"ROVA-9","amount":` + jsonNumber(tc.amount) + `,"currency":"NGN"}}`))
 			}))
 			defer srv.Close()
 
 			n, _ := NewNovacProvider(srv.URL, "k", nil)
-			res, err := n.Verify(context.Background(), "OAU-9")
+			res, err := n.Verify(context.Background(), "ROVA-9")
 			if err != nil {
 				t.Fatalf("Verify: %v", err)
 			}
@@ -176,12 +176,12 @@ func TestNovacVerifyNotFoundIsPending(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusNotFound)
-		_, _ = w.Write([]byte(`{"status":false,"message":"no record found for transaction with reference OAU-X"}`))
+		_, _ = w.Write([]byte(`{"status":false,"message":"no record found for transaction with reference ROVA-X"}`))
 	}))
 	defer srv.Close()
 
 	n, _ := NewNovacProvider(srv.URL, "k", nil)
-	res, err := n.Verify(context.Background(), "OAU-X")
+	res, err := n.Verify(context.Background(), "ROVA-X")
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
@@ -193,14 +193,14 @@ func TestNovacVerifyNotFoundIsPending(t *testing.T) {
 func TestNovacParseWebhook(t *testing.T) {
 	n, _ := NewNovacProvider("https://api.novacpayment.com", "k", []string{"18.233.137.110"})
 
-	payload := []byte(`{"notify":"transaction","notifyType":"successful","data":{"status":"successful","transactionReference":"OAU-42","amount":150,"currency":"NGN"}}`)
+	payload := []byte(`{"notify":"transaction","notifyType":"successful","data":{"status":"successful","transactionReference":"ROVA-42","amount":150,"currency":"NGN"}}`)
 	ref, err := n.ParseWebhook("18.233.137.110", nil, payload)
-	if err != nil || ref != "OAU-42" {
+	if err != nil || ref != "ROVA-42" {
 		t.Fatalf("valid webhook: ref=%q err=%v", ref, err)
 	}
 
 	// IPv4-mapped IPv6 from a dual-stack socket must still be accepted.
-	if ref, err := n.ParseWebhook("::ffff:18.233.137.110", nil, payload); err != nil || ref != "OAU-42" {
+	if ref, err := n.ParseWebhook("::ffff:18.233.137.110", nil, payload); err != nil || ref != "ROVA-42" {
 		t.Fatalf("mapped IPv6 webhook: ref=%q err=%v", ref, err)
 	}
 
@@ -214,8 +214,8 @@ func TestNovacParseWebhook(t *testing.T) {
 		t.Fatal("payout notification must be rejected on the payment webhook")
 	}
 	// Recurring events carry the reference in `reference`.
-	ref, err = n.ParseWebhook("18.233.137.110", nil, []byte(`{"notify":"recurringtransaction","data":{"reference":"OAU-77"}}`))
-	if err != nil || ref != "OAU-77" {
+	ref, err = n.ParseWebhook("18.233.137.110", nil, []byte(`{"notify":"recurringtransaction","data":{"reference":"ROVA-77"}}`))
+	if err != nil || ref != "ROVA-77" {
 		t.Fatalf("recurring webhook: ref=%q err=%v", ref, err)
 	}
 }

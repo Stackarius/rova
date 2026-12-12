@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Bus, Home, MapPin, Pencil, Plus, X } from "lucide-react";
 import { useState } from "react";
@@ -71,7 +71,7 @@ export default function AdminVehiclesPage() {
                 required
                 value={form.registrationNumber}
                 onChange={(e) => setForm((f) => ({ ...f, registrationNumber: e.target.value.toUpperCase() }))}
-                placeholder="OAU-BUS-07"
+                placeholder="ROVA-BUS-07"
               />
               <Input
                 label="Capacity"

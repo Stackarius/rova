@@ -9,8 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"oauseat/api/internal/domain"
-	"oauseat/api/internal/httpx"
+	"rova/api/internal/domain"
+	"rova/api/internal/httpx"
 )
 
 func (s *Server) handleListTicketPrices(w http.ResponseWriter, r *http.Request) {

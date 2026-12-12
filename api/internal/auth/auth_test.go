@@ -9,7 +9,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"oauseat/api/internal/domain"
+	"rova/api/internal/domain"
 )
 
 func TestHashAndCheckPassword(t *testing.T) {

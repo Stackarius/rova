@@ -10,10 +10,10 @@ import (
 	"syscall"
 	"time"
 
-	"oauseat/api/internal/api"
-	"oauseat/api/internal/config"
-	"oauseat/api/internal/database"
-	"oauseat/api/internal/payments"
+	"rova/api/internal/api"
+	"rova/api/internal/config"
+	"rova/api/internal/database"
+	"rova/api/internal/payments"
 )
 
 func main() {
@@ -58,7 +58,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("OAU Seat API listening on %s (payment provider: %s)", cfg.APIAddr, provider.Name())
+		log.Printf("ROVA API listening on %s (payment provider: %s)", cfg.APIAddr, provider.Name())
 		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("listen: %v", err)
 		}

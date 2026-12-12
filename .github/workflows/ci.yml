@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -67,8 +67,8 @@ jobs:
       - name: Start API and run e2e
         working-directory: api
         run: |
-          go build -o /tmp/oau-seat-server ./cmd/server
-          /tmp/oau-seat-server &
+          go build -o /tmp/rova-server ./cmd/server
+          /tmp/rova-server &
           SERVER_PID=$!
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8080/health > /dev/null; then break; fi
@@ -94,4 +94,4 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Build
-        run: pnpm --filter @oau-seat/web build
+        run: pnpm --filter @rova/web build

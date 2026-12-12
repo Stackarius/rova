@@ -7,13 +7,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"oauseat/api/internal/auth"
-	"oauseat/api/internal/config"
-	"oauseat/api/internal/database"
+	"rova/api/internal/auth"
+	"rova/api/internal/config"
+	"rova/api/internal/database"
 )
 
 // This seeder inserts clearly-labelled DEMONSTRATION data. It is idempotent and
-// safe to re-run. None of this represents verified live OAU transport data.
+// safe to re-run. None of this represents verified live ROVA transport data.
 
 type stationSeed struct {
 	Code, Name, Description string
@@ -94,10 +94,10 @@ func main() {
 	users := []struct {
 		Name, Email, Password, Role, StudentID string
 	}{
-		{"Ada Obi", "student@oau-seat.demo", "Student123!", "STUDENT", "OAU/2021/0001"},
-		{"Tunde Bakare", "operator@oau-seat.demo", "Operator123!", "OPERATOR", ""},
-		{"Ngozi Eze", "coordinator@oau-seat.demo", "Coordinator123!", "COORDINATOR", ""},
-		{"System Admin", "admin@oau-seat.demo", "Admin123!", "ADMIN", ""},
+		{"Ada Obi", "student@rova.demo", "Student123!", "STUDENT", "OAU/2021/0001"},
+		{"Tunde Bakare", "operator@rova.demo", "Operator123!", "OPERATOR", ""},
+		{"Ngozi Eze", "coordinator@rova.demo", "Coordinator123!", "COORDINATOR", ""},
+		{"System Admin", "admin@rova.demo", "Admin123!", "ADMIN", ""},
 	}
 	for _, u := range users {
 		hash, err := auth.HashPassword(u.Password)
@@ -116,12 +116,12 @@ func main() {
 		Reg, Home string
 		Capacity  int
 	}{
-		{"OAU-BUS-01", "MAIN-GATE", 18},
-		{"OAU-BUS-02", "MAIN-GATE", 18},
-		{"OAU-BUS-03", "AWOLOWO", 18},
-		{"OAU-BUS-04", "ANGOLA", 18},
-		{"OAU-BUS-05", "EDE-ROAD", 18},
-		{"OAU-BUS-06", "EDE-ROAD", 18},
+		{"ROVA-BUS-01", "MAIN-GATE", 18},
+		{"ROVA-BUS-02", "MAIN-GATE", 18},
+		{"ROVA-BUS-03", "AWOLOWO", 18},
+		{"ROVA-BUS-04", "ANGOLA", 18},
+		{"ROVA-BUS-05", "EDE-ROAD", 18},
+		{"ROVA-BUS-06", "EDE-ROAD", 18},
 	}
 	for _, v := range vehicles {
 		home := stationID(ctx, pool, v.Home)
@@ -148,7 +148,7 @@ func main() {
 			{"AWOLOWO", 18, 2, "[DEMO] Coordinator-verified queue at Awolowo Hall."},
 			{"EDE-ROAD", 6, 20, "[DEMO] Stale observation at Ede Road Gate."},
 		}
-		reporter := userID(ctx, pool, "student@oau-seat.demo")
+		reporter := userID(ctx, pool, "student@rova.demo")
 		for _, o := range seedObs {
 			stid := stationID(ctx, pool, o.Station)
 			mustExec(ctx, pool,
@@ -162,8 +162,8 @@ func main() {
 	var depCount int
 	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM deployments`).Scan(&depCount)
 	if depCount == 0 {
-		coord := userID(ctx, pool, "coordinator@oau-seat.demo")
-		vehicle := vehicleID(ctx, pool, "OAU-BUS-05")
+		coord := userID(ctx, pool, "coordinator@rova.demo")
+		vehicle := vehicleID(ctx, pool, "ROVA-BUS-05")
 		from := stationID(ctx, pool, "EDE-ROAD")
 		to := stationID(ctx, pool, "SPORTS")
 		var depID string
@@ -179,10 +179,10 @@ func main() {
 	}
 
 	fmt.Println("Seed complete. Demonstration accounts (demo only, not production credentials):")
-	fmt.Println("  Student     student@oau-seat.demo     / Student123!")
-	fmt.Println("  Operator    operator@oau-seat.demo    / Operator123!")
-	fmt.Println("  Coordinator coordinator@oau-seat.demo / Coordinator123!")
-	fmt.Println("  Admin       admin@oau-seat.demo       / Admin123!")
+	fmt.Println("  Student     student@rova.demo     / Student123!")
+	fmt.Println("  Operator    operator@rova.demo    / Operator123!")
+	fmt.Println("  Coordinator coordinator@rova.demo / Coordinator123!")
+	fmt.Println("  Admin       admin@rova.demo       / Admin123!")
 	fmt.Println("All buses, prices, queues and deployments are labelled demonstration data.")
 }
 

@@ -1,4 +1,4 @@
-module oauseat/api
+module rova/api
 
 go 1.23
 

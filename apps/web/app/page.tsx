@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   ArrowRight,
@@ -151,7 +151,7 @@ function SiteHeader() {
             <Bus className="h-[18px] w-[18px]" strokeWidth={2.2} />
           </span>
           <div>
-            <span className="block text-[15px] font-bold tracking-[-0.02em] text-[#0F172A]">OAU Seat</span>
+            <span className="block text-[15px] font-bold tracking-[-0.02em] text-[#0F172A]">ROVA</span>
             <span className="hidden text-[8px] font-bold uppercase tracking-[0.16em] text-[#94A3B8] sm:block">Campus mobility</span>
           </div>
         </Link>
@@ -297,7 +297,7 @@ function HeroPassCard() {
       >
         <div className="overflow-hidden rounded-[17px] bg-[#F8FAFC] text-[#0F172A]">
           <div className="flex items-center justify-between px-3 pb-1 pt-2.5">
-            <span className="text-[7px] font-bold uppercase tracking-[0.16em] text-slate-400">OAU Seat</span>
+            <span className="text-[7px] font-bold uppercase tracking-[0.16em] text-slate-400">ROVA</span>
             <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
           </div>
           <div className="mx-2 mt-1 rounded-xl bg-[#2563EB] px-3 py-3 text-white">
@@ -333,7 +333,7 @@ function ShuttleIllustration() {
       viewBox="0 0 600 300"
       className="w-full"
       role="img"
-      aria-label="Illustration of an OAU campus shuttle"
+      aria-label="Illustration of an ROVA campus shuttle"
     >
       <defs>
         <linearGradient id="shuttleBody" x1="0" y1="0" x2="0" y2="1">
@@ -384,7 +384,7 @@ function ShuttleIllustration() {
       <rect x="82" y="198" width="8" height="12" rx="3" fill="#8a1f1f" />
       <rect x="76" y="228" width="448" height="20" rx="10" fill="#1a1a1a" />
       <text x="120" y="216" fill="#5a5a5a" fontSize="10" fontWeight="700" letterSpacing="2">
-        OAU SEAT
+        ROVA
       </text>
       {[170, 430].map((cx) => (
         <g key={cx}>
@@ -410,7 +410,7 @@ function ChallengeSection() {
               <span className="block text-[#2563EB]">A smarter campus.</span>
             </h2>
             <p className="max-w-md text-base leading-relaxed text-[#64748B] lg:pb-2">
-              OAU Seat connects digital transport ticketing, campus queue intelligence and fleet
+              ROVA connects digital transport ticketing, campus queue intelligence and fleet
               coordination to make getting around campus more predictable.
             </p>
           </div>
@@ -650,7 +650,7 @@ function SystemCard() {
     <div className="flex h-full flex-col rounded-2xl bg-ink p-6 text-white sm:p-8">
       <div className="flex items-center justify-between gap-3">
         <span className="rounded-full border border-white/20 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/60">
-          OAU Seat system
+          ROVA system
         </span>
         <span className="flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-primary">
           <span className="h-1 w-1 rounded-full bg-primary" /> Digital ready
@@ -778,7 +778,7 @@ function TicketJourney() {
                 <Bus className="h-4 w-4" />
               </span>
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.16em]">OAU Seat</p>
+                <p className="text-[9px] font-bold uppercase tracking-[0.16em]">ROVA</p>
                 <p className="mt-0.5 text-[8px] text-[#64748B]">Digital transport ticket</p>
               </div>
             </div>
@@ -820,7 +820,7 @@ function TicketJourney() {
               <div className="mt-5 flex items-center justify-between border-t border-dashed border-[#CBD5E1] pt-4">
                 <div>
                   <p className="text-[7px] font-bold uppercase tracking-wide text-[#64748B]">Passenger</p>
-                  <p className="mt-1 text-[10px] font-bold">OAU Student</p>
+                  <p className="mt-1 text-[10px] font-bold">ROVA Student</p>
                 </div>
                 <p className="text-lg font-bold text-[#2563EB]">₦150</p>
               </div>
@@ -830,7 +830,7 @@ function TicketJourney() {
               <div className="w-[82px] rounded-xl border border-[#E2E8F0] bg-white p-2 sm:w-[108px]">
                 <QrPreview />
               </div>
-              <p className="-rotate-90 whitespace-nowrap text-[7px] font-bold tracking-[0.2em] text-[#64748B]">OAU-2026-9841</p>
+              <p className="-rotate-90 whitespace-nowrap text-[7px] font-bold tracking-[0.2em] text-[#64748B]">ROVA-2026-9841</p>
             </div>
           </div>
         </motion.div>
@@ -904,7 +904,7 @@ function PhonePass() {
       <div className="rounded-[1.6rem] bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[8px] font-bold uppercase tracking-[0.14em] text-ink">
-            OAU Seat Pass
+            ROVA Pass
           </span>
           <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-[6px] font-bold uppercase tracking-wide text-primary">
             Payment confirmed
@@ -929,7 +929,7 @@ function PhonePass() {
         </div>
 
         <p className="mt-2 text-center font-mono text-[7px] tracking-wide text-ink-muted">
-          PASS ID: OAU-2026-9841
+          PASS ID: ROVA-2026-9841
         </p>
 
         <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-2">
@@ -1300,7 +1300,7 @@ function SiteFooter() {
               <span className="flex h-10 w-10 items-center justify-center rounded-[11px] bg-[#2563EB]">
                 <Bus className="h-5 w-5" strokeWidth={2.2} />
               </span>
-              <span className="text-[24px] font-bold tracking-tight">OAU Seat</span>
+              <span className="text-[24px] font-bold tracking-tight">ROVA</span>
             </Link>
             <p className="mt-6 max-w-[320px] text-sm leading-relaxed text-white/48">
               Digital campus transportation for Obafemi Awolowo University.
@@ -1319,7 +1319,7 @@ function SiteFooter() {
           <FooterColumn
             title="COMPANY"
             links={[
-              ["About OAU Seat", "#challenge"],
+              ["About ROVA", "#challenge"],
               ["Contact", "/"],
               ["Support", "/"]
             ]}
@@ -1341,7 +1341,7 @@ function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col gap-4 border-t border-white/[0.16] pt-8 text-[16px] text-white/55 sm:flex-row sm:items-center sm:justify-between lg:mt-16">
-          <p>Copyright © 2026 OAU Seat.</p>
+          <p>Copyright © 2026 ROVA.</p>
           <p>Designed for a better campus mobility experience.</p>
         </div>
       </div>
