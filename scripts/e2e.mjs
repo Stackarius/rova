@@ -57,10 +57,10 @@ const health = (await req("GET", "/health")).data;
 check("api healthy", health?.status === "ok" && health?.database === "ok", `payment=${health?.payment}`);
 
 console.log("== Auth ==");
-const student = await login("student@oau-seat.demo", "Student123!");
-const operator = await login("operator@oau-seat.demo", "Operator123!");
-const coord = await login("coordinator@oau-seat.demo", "Coordinator123!");
-const admin = await login("admin@oau-seat.demo", "Admin123!");
+const student = await login("student@rova.demo", "Student123!");
+const operator = await login("operator@rova.demo", "Operator123!");
+const coord = await login("coordinator@rova.demo", "Coordinator123!");
+const admin = await login("admin@rova.demo", "Admin123!");
 check("student login", student.user.role === "STUDENT");
 check("operator login", operator.user.role === "OPERATOR");
 check("coordinator login", coord.user.role === "COORDINATOR");

@@ -65,10 +65,10 @@ $health = Invoke-RestMethod "$base/health"
 Check "api healthy" ($health.status -eq "ok" -and $health.database -eq "ok") ("payment=" + $health.payment)
 
 Write-Output "== Auth =="
-$student = Login 'student@oau-seat.demo' 'Student123!'
-$operator = Login 'operator@oau-seat.demo' 'Operator123!'
-$coord = Login 'coordinator@oau-seat.demo' 'Coordinator123!'
-$admin = Login 'admin@oau-seat.demo' 'Admin123!'
+$student = Login 'student@rova.demo' 'Student123!'
+$operator = Login 'operator@rova.demo' 'Operator123!'
+$coord = Login 'coordinator@rova.demo' 'Coordinator123!'
+$admin = Login 'admin@rova.demo' 'Admin123!'
 Check "student login" ($student.user.role -eq 'STUDENT')
 Check "operator login" ($operator.user.role -eq 'OPERATOR')
 Check "coordinator login" ($coord.user.role -eq 'COORDINATOR')
