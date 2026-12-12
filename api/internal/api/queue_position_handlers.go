@@ -124,9 +124,14 @@ func (s *Server) handleJoinQueue(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var position int
+	// Append behind the larger of the app check-in line and the latest
+	// reported queue size, so a station observed at 24 people starts you at 25
+	// instead of 1 when nobody has checked in through the app yet.
 	if err := tx.QueryRow(r.Context(),
-		`SELECT COALESCE(MAX(estimated_position),0)+1 FROM queue_check_ins WHERE queue_session_id=$1 AND status='ACTIVE'`,
-		sessionID).Scan(&position); err != nil {
+		`SELECT GREATEST(
+			COALESCE((SELECT MAX(estimated_position) FROM queue_check_ins WHERE queue_session_id=$1 AND status='ACTIVE'),0),
+			COALESCE((SELECT queue_size FROM queue_observations WHERE station_id=$2 ORDER BY observed_at DESC LIMIT 1),0)
+		 ) + 1`, sessionID, stationID).Scan(&position); err != nil {
 		httpx.Error(w, err)
 		return
 	}
@@ -336,8 +341,20 @@ func (s *Server) handleCorrectQueuePosition(w http.ResponseWriter, r *http.Reque
 		httpx.Error(w, err)
 		return
 	}
-	if req.Position < 1 || req.Position > activeCount {
-		httpx.Error(w, httpx.BadRequest("position must be within the estimated active queue"))
+	// Corrections may target the whole estimated line, not just the people
+	// who checked in through the app: the reported size and the furthest
+	// estimated position both describe the physical queue.
+	var estimatedSize int
+	if err := tx.QueryRow(r.Context(),
+		`SELECT GREATEST($1,
+			COALESCE((SELECT queue_size FROM queue_observations WHERE station_id=$2 ORDER BY observed_at DESC LIMIT 1),0),
+			COALESCE((SELECT MAX(estimated_position) FROM queue_check_ins WHERE queue_session_id=$3 AND status='ACTIVE'),0)
+		 )`, activeCount, stationID, sessionID).Scan(&estimatedSize); err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	if req.Position < 1 || req.Position > estimatedSize {
+		httpx.Error(w, httpx.BadRequest("position must be within the estimated queue"))
 		return
 	}
 	if req.Position == oldPosition {
@@ -460,14 +477,9 @@ func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
 	} else {
 		spacing, _, _ := s.queueCalibration(r.Context(), tx, stationID)
 		minM, maxM := domain.EstimateQueueDistance(position, spacing)
-		var ahead int
-		if err := tx.QueryRow(r.Context(),
-			`SELECT COUNT(*) FROM queue_check_ins
-			 WHERE queue_session_id=$1 AND status='ACTIVE' AND estimated_position<$2`,
-			sessionID, position).Scan(&ahead); err != nil {
-			httpx.Error(w, err)
-			return
-		}
+		// The stored position already accounts for the reported physical
+		// queue, so people ahead is simply everything before it.
+		ahead := position - 1
 		me = domain.QueueMe{
 			Active:              true,
 			CheckInID:           checkInID,
@@ -604,10 +616,10 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 	if err := tx.QueryRow(ctx, `SELECT name FROM stations WHERE id=$1`, stationID).Scan(&stationName); err != nil {
 		return domain.QueueLive{}, err
 	}
-	var activeCount int
+	var activeCount, maxPosition int
 	if err := tx.QueryRow(ctx,
-		`SELECT COUNT(*) FROM queue_check_ins WHERE queue_session_id=$1 AND status='ACTIVE'`,
-		sessionID).Scan(&activeCount); err != nil {
+		`SELECT COUNT(*), COALESCE(MAX(estimated_position),0) FROM queue_check_ins WHERE queue_session_id=$1 AND status='ACTIVE'`,
+		sessionID).Scan(&activeCount, &maxPosition); err != nil {
 		return domain.QueueLive{}, err
 	}
 
@@ -621,7 +633,7 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		 WHERE station_id=$1 ORDER BY observed_at DESC LIMIT 1`,
 		stationID).Scan(&queueSize, &observedAt, &verified)
 	if errors.Is(err, pgx.ErrNoRows) {
-		queueSize = activeCount
+		queueSize = maxPosition
 		ageMinutes = 999999
 	} else if err != nil {
 		return domain.QueueLive{}, err
@@ -630,6 +642,11 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		ageMinutes = int(time.Since(observedAt).Minutes())
 	}
 	observedSize := queueSize
+	// The estimated line covers both the reported physical queue and the
+	// furthest position anyone has claimed, so positions never exceed it.
+	if maxPosition > queueSize {
+		queueSize = maxPosition
+	}
 	if activeCount > queueSize {
 		queueSize = activeCount
 	}

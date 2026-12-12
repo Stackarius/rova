@@ -281,6 +281,7 @@ export default function StationsPage() {
       {joinConfirm && selectedStation && (
         <JoinQueueModal
           stationName={selectedStation.stationName}
+          starting={(queueLive?.estimatedQueueSize ?? 0) === 0}
           loading={queueActionLoading}
           onClose={() => setJoinConfirm(false)}
           onConfirm={joinQueue}
@@ -454,10 +455,11 @@ function QueuePositionPanel({
                 <Metric label="Activity" value={activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Stable"} />
               </div>
               <button type="button" onClick={onJoin} className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white">
-                Join this queue <ArrowRight className="h-4 w-4" />
+                {queueSize > 0 ? "Join this queue" : "Start this queue"} <ArrowRight className="h-4 w-4" />
               </button>
               <p className="mt-3 text-[10px] leading-relaxed text-[#64748B]">
                 Only join if you are physically at this station and joining the line.
+                {queueSize === 0 ? " Starting opens the queue and puts you first." : ""}
               </p>
             </>
           )}
@@ -479,11 +481,13 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 function JoinQueueModal({
   stationName,
+  starting,
   loading,
   onClose,
   onConfirm
 }: {
   stationName: string;
+  starting: boolean;
   loading: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -502,14 +506,18 @@ function JoinQueueModal({
         <div className="mx-auto h-1 w-10 rounded-full bg-[#CBD5E1]" />
         <div className="mt-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#0F172A]">Join {stationName}?</h2>
+            <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#0F172A]">
+              {starting ? `Start the queue at ${stationName}?` : `Join ${stationName}?`}
+            </h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#64748B]">
             <X className="h-4 w-4" />
           </button>
         </div>
         <p className="mt-4 text-sm leading-relaxed text-[#64748B]">
-          Confirm that you are physically at this station and joining the physical line. Your position is an estimate, not exact tracking.
+          {starting
+            ? "No one is checked in yet. Confirm that you are physically at this station - you will be first in line and others can join behind you."
+            : "Confirm that you are physically at this station and joining the physical line. Your position is an estimate, not exact tracking."}
         </p>
         <button
           type="button"
@@ -517,7 +525,7 @@ function JoinQueueModal({
           disabled={loading}
           className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white disabled:bg-[#94A3B8]"
         >
-          {loading ? "Joining…" : "I am joining this queue"}
+          {loading ? "Joining…" : starting ? "I am starting this queue" : "I am joining this queue"}
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
