@@ -36,6 +36,31 @@ func (s *Server) queueSpacing() float64 {
 	return defaultQueueSpacingMetres
 }
 
+func (s *Server) queueBaseline() float64 {
+	if s.cfg != nil && s.cfg.QueueBaselineBoardings > 0 {
+		return s.cfg.QueueBaselineBoardings
+	}
+	return domain.DefaultBaselineBoardingsPerHour
+}
+
+// queueCalibration estimates person spacing from boardings observed in the
+// calibration window. It returns the spacing, the boarding count, and whether
+// the spacing was actually calibrated (enough recent data).
+func (s *Server) queueCalibration(ctx context.Context, tx pgx.Tx, stationID string) (float64, int, bool) {
+	var boardings int
+	err := tx.QueryRow(ctx,
+		`SELECT COUNT(*) FROM queue_position_events
+		 WHERE station_id=$1 AND event_type='BOARDED'
+		   AND created_at >= now() - $2 * interval '1 minute'`,
+		stationID, domain.CalibrationWindowMinutes).Scan(&boardings)
+	if err != nil {
+		return s.queueSpacing(), 0, false
+	}
+	spacing, calibrated := domain.CalibrateSpacing(
+		s.queueSpacing(), boardings, domain.CalibrationWindowMinutes, s.queueBaseline())
+	return spacing, boardings, calibrated
+}
+
 func (s *Server) handleJoinQueue(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	stationID := r.PathValue("id")
@@ -433,7 +458,7 @@ func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, err)
 		return
 	} else {
-		spacing := s.queueSpacing()
+		spacing, _, _ := s.queueCalibration(r.Context(), tx, stationID)
 		minM, maxM := domain.EstimateQueueDistance(position, spacing)
 		var ahead int
 		if err := tx.QueryRow(r.Context(),
@@ -451,6 +476,7 @@ func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
 			PeopleAhead:         ahead,
 			DistanceMinM:        roundQueueMetres(minM),
 			DistanceMaxM:        roundQueueMetres(maxM),
+			SpacingMetres:       spacing,
 			ExpiresAt:           expiresAt,
 			PositionCorrectedAt: corrected,
 			Status:              "ACTIVE",
@@ -587,12 +613,13 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 
 	var queueSize int
 	var hasObservation bool
+	var verified bool
 	var ageMinutes int
 	var observedAt time.Time
 	err := tx.QueryRow(ctx,
-		`SELECT queue_size, observed_at FROM queue_observations
+		`SELECT queue_size, observed_at, verification_status='VERIFIED' FROM queue_observations
 		 WHERE station_id=$1 ORDER BY observed_at DESC LIMIT 1`,
-		stationID).Scan(&queueSize, &observedAt)
+		stationID).Scan(&queueSize, &observedAt, &verified)
 	if errors.Is(err, pgx.ErrNoRows) {
 		queueSize = activeCount
 		ageMinutes = 999999
@@ -602,6 +629,7 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		hasObservation = true
 		ageMinutes = int(time.Since(observedAt).Minutes())
 	}
+	observedSize := queueSize
 	if activeCount > queueSize {
 		queueSize = activeCount
 	}
@@ -626,20 +654,18 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 	}
 
 	freshness := "NO_DATA"
-	confidence := "LOW"
 	if hasObservation {
 		freshness = domain.Freshness(time.Duration(ageMinutes) * time.Minute)
-		if freshness == "RECENT" {
-			confidence = "HIGH"
-		} else if freshness == "AGING" {
-			confidence = "MEDIUM"
-		} else {
-			confidence = "LOW"
-		}
 	}
-	if activeCount >= 3 && confidence == "LOW" {
-		confidence = "MEDIUM"
-	}
+	spacing, boardings, calibrated := s.queueCalibration(ctx, tx, stationID)
+	confidence := domain.ScoreQueueConfidence(domain.QueueConfidenceInput{
+		HasObservation:  hasObservation,
+		Verified:        verified,
+		Freshness:       freshness,
+		ActiveCheckIns:  activeCount,
+		ObservedSize:    observedSize,
+		RecentBoardings: boardings,
+	})
 
 	var availableBuses, avgCapacity int
 	_ = tx.QueryRow(ctx,
@@ -676,7 +702,6 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 	}
 	participantRows.Close()
 
-	spacing := s.queueSpacing()
 	lastUpdated := time.Now()
 	if hasObservation && observedAt.After(lastUpdated) {
 		lastUpdated = observedAt
@@ -689,10 +714,14 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		QueueLengthMinM:    roundQueueMetres(float64(queueSize) * spacing * 0.75),
 		QueueLengthMaxM:    roundQueueMetres(float64(queueSize) * spacing * 1.25),
 		SpacingMetres:      spacing,
+		SpacingCalibrated:  calibrated,
+		BoardingsLastHour:  boardings,
 		Activity:           activity,
 		Freshness:          freshness,
 		AgeMinutes:         ageMinutes,
-		Confidence:         confidence,
+		Confidence:         confidence.Level,
+		ConfidenceScore:    confidence.Score,
+		ConfidenceReasons:  confidence.Reasons,
 		Wait:               wait,
 		Participants:       participants,
 		LastUpdatedAt:      lastUpdated,

@@ -98,6 +98,65 @@ func TestEstimateQueueDistance(t *testing.T) {
 	}
 }
 
+func TestCalibrateSpacing(t *testing.T) {
+	// Not enough boardings -> base spacing, not calibrated.
+	spacing, calibrated := CalibrateSpacing(0.8, 2, 60, 40)
+	if calibrated || spacing != 0.8 {
+		t.Fatalf("expected uncalibrated base spacing, got %.2f calibrated=%v", spacing, calibrated)
+	}
+	// At the baseline rate spacing is unchanged but marked calibrated.
+	spacing, calibrated = CalibrateSpacing(0.8, 40, 60, 40)
+	if !calibrated || spacing != 0.8 {
+		t.Fatalf("expected calibrated baseline spacing, got %.2f calibrated=%v", spacing, calibrated)
+	}
+	// Busier boarding -> denser queue.
+	fast, _ := CalibrateSpacing(0.8, 80, 60, 40)
+	if fast >= 0.8 {
+		t.Fatalf("expected tighter spacing for fast boarding, got %.2f", fast)
+	}
+	// Slower boarding -> more spread out, within the cap.
+	slow, _ := CalibrateSpacing(0.8, 4, 60, 40)
+	if slow <= 0.8 || slow > 0.8*1.3 {
+		t.Fatalf("expected wider capped spacing for slow boarding, got %.2f", slow)
+	}
+}
+
+func TestScoreQueueConfidence(t *testing.T) {
+	// A fresh, verified observation that matches live check-ins scores HIGH.
+	conf := ScoreQueueConfidence(QueueConfidenceInput{
+		HasObservation: true, Verified: true, Freshness: "RECENT",
+		ActiveCheckIns: 5, ObservedSize: 6, RecentBoardings: 10,
+	})
+	if conf.Level != "HIGH" || conf.Score < 70 {
+		t.Fatalf("expected HIGH confidence, got %s (%d)", conf.Level, conf.Score)
+	}
+	// No observation and no participation is LOW.
+	conf = ScoreQueueConfidence(QueueConfidenceInput{Freshness: "NO_DATA"})
+	if conf.Level != "LOW" || conf.Score != 0 {
+		t.Fatalf("expected LOW confidence, got %s (%d)", conf.Level, conf.Score)
+	}
+	// A stale observation with disagreeing sizes scores lower than one that agrees.
+	stale := ScoreQueueConfidence(QueueConfidenceInput{
+		HasObservation: true, Freshness: "STALE",
+		ActiveCheckIns: 14, ObservedSize: 2,
+	})
+	agree := ScoreQueueConfidence(QueueConfidenceInput{
+		HasObservation: true, Freshness: "STALE",
+		ActiveCheckIns: 14, ObservedSize: 14,
+	})
+	if stale.Score >= agree.Score || stale.Level == "HIGH" {
+		t.Fatalf("expected disagreement to lower confidence: stale=%d agree=%d", stale.Score, agree.Score)
+	}
+	// An aging observation with moderate participation lands in the middle.
+	conf = ScoreQueueConfidence(QueueConfidenceInput{
+		HasObservation: true, Freshness: "AGING",
+		ActiveCheckIns: 4, ObservedSize: 5,
+	})
+	if conf.Level != "MEDIUM" {
+		t.Fatalf("expected MEDIUM confidence, got %s (%d)", conf.Level, conf.Score)
+	}
+}
+
 func TestQueueActivity(t *testing.T) {
 	if QueueActivity([]int{40, 30}) != "GROWING" {
 		t.Fatal("expected growing queue")

@@ -293,8 +293,9 @@ node scripts/e2e.mjs
 
 Covered by tests: ticket `ACTIVE → IN_USE → REDEEMED` transitions and duplicate-scan rejection;
 deployment state machine (no dispatch before approval, no completion before return); queue
-freshness; wait-estimate behaviour; allocation engine preserving donor coverage and lowering
-confidence for stale data; rate-limiter eviction; role guards and structured error shapes.
+freshness; wait-estimate behaviour; queue spacing calibration and confidence scoring;
+allocation engine preserving donor coverage and lowering confidence for stale data;
+rate-limiter eviction; role guards and structured error shapes.
 
 The `scripts/e2e.mjs` script (Node 20+, cross-platform) exercises the demo flows against a live
 API: login for all four roles, mock ticket purchase, boarding/drop-off with duplicate rejection,
@@ -325,11 +326,14 @@ the full deployment lifecycle and role enforcement. It runs in CI against a Post
 - The web app has no automated test runner yet (lint + production build only); API-level e2e
   coverage lives in `scripts/e2e.mjs`.
 
-Queue position intelligence is a first pass: students can join, leave, renew and correct
-their estimated position at a station, and a boarding scan removes their check-in. Queue
-length uses a fixed spacing constant (`QUEUE_SPACING_METRES`, default 0.8 m) and confidence
-is a freshness/participant heuristic. The next iteration is calibration from observed
-boarding throughput plus a proper confidence score.
+Queue position intelligence: students can join, leave, renew and correct their estimated
+position at a station, and a boarding scan removes their check-in. Queue length starts from
+`QUEUE_SPACING_METRES` (default 0.8 m) and is calibrated from boardings observed in the last
+hour relative to `QUEUE_BASELINE_BOARDINGS_PER_HOUR` (default 40): a faster-moving line is
+treated as denser. Confidence is a 0-100 score combining observation freshness and
+verification, live check-ins, calibration data and agreement between reported and checked-in
+sizes, exposed as HIGH/MEDIUM/LOW with reasons. It remains a heuristic estimate, not exact
+physical tracking.
 
 Housekeeping runs in the background while the API is up: ACTIVE tickets past their validity
 window become EXPIRED and stuck PENDING checkouts become ABANDONED (every 5 minutes, plus

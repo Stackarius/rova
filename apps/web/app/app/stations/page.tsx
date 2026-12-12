@@ -358,11 +358,14 @@ function QueuePositionPanel({
           <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Live position</p>
           <p className="mt-0.5 text-sm font-bold text-[#0F172A]">{station.stationName}</p>
         </div>
-        <span className={cn(
-          "rounded-full px-2.5 py-1 text-[8px] font-bold uppercase",
-          confidence === "HIGH" ? "bg-[#DCFCE7] text-[#15803D]" : confidence === "MEDIUM" ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#F1F5F9] text-[#64748B]"
-        )}>
-          {confidence} confidence
+        <span
+          title={live?.confidenceReasons?.join(" · ")}
+          className={cn(
+            "rounded-full px-2.5 py-1 text-[8px] font-bold uppercase",
+            confidence === "HIGH" ? "bg-[#DCFCE7] text-[#15803D]" : confidence === "MEDIUM" ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#F1F5F9] text-[#64748B]"
+          )}
+        >
+          {confidence} confidence{live ? ` · ${live.confidenceScore}` : ""}
         </span>
       </div>
 
@@ -429,7 +432,8 @@ function QueuePositionPanel({
                 />
               </div>
               <p className="mt-3 text-[10px] leading-relaxed text-[#64748B]">
-                Estimated with approximately 0.8 metres of spacing. This is not exact physical tracking.
+                Estimated with approximately {(me?.spacingMetres ?? live?.spacingMetres ?? 0.8).toFixed(1)} metres of spacing
+                {live?.spacingCalibrated ? `, calibrated from ${live.boardingsLastHour} recent boardings` : ""}. This is not exact physical tracking.
               </p>
               <div className="mt-4 grid grid-cols-3 gap-2">
                 <button type="button" onClick={onRenew} disabled={loading} className="h-10 rounded-full border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">Renew</button>

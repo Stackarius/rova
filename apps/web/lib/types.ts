@@ -161,10 +161,14 @@ export interface QueueLive {
   queueLengthMinMetres: number;
   queueLengthMaxMetres: number;
   spacingMetres: number;
+  spacingCalibrated: boolean;
+  boardingsLastHour: number;
   activity: "GROWING" | "STABLE" | "SHRINKING";
   freshness: Freshness;
   ageMinutes: number;
   confidence: "LOW" | "MEDIUM" | "HIGH";
+  confidenceScore: number;
+  confidenceReasons: string[];
   waitEstimate: WaitEstimate;
   participants: QueueParticipant[];
   lastUpdatedAt: string;
@@ -178,6 +182,7 @@ export interface QueueMe {
   peopleAhead?: number;
   distanceMinMetres?: number;
   distanceMaxMetres?: number;
+  spacingMetres?: number;
   expiresAt?: string;
   positionCorrectedAt?: string;
   status?: string;

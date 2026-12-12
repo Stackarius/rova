@@ -25,6 +25,9 @@ type Config struct {
 	PublicWebURL       string
 	QueueCheckInTTL    time.Duration
 	QueueSpacingMetres float64
+	// QueueBaselineBoardings is the expected boardings per hour used when
+	// calibrating queue spacing from observed throughput.
+	QueueBaselineBoardings float64
 }
 
 // Load reads configuration from environment variables and validates required values.
@@ -71,6 +74,12 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("QUEUE_SPACING_METRES must be positive")
 	}
 	cfg.QueueSpacingMetres = spacing
+
+	baseline, err := strconv.ParseFloat(envOr("QUEUE_BASELINE_BOARDINGS_PER_HOUR", "40"), 64)
+	if err != nil || baseline <= 0 {
+		return nil, fmt.Errorf("QUEUE_BASELINE_BOARDINGS_PER_HOUR must be positive")
+	}
+	cfg.QueueBaselineBoardings = baseline
 
 	return cfg, nil
 }
