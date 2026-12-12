@@ -1,6 +1,8 @@
 package httpx
 
 import (
+	"compress/gzip"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -117,5 +119,113 @@ func TestErrorWritesStructuredJSON(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), `"code":"BAD_REQUEST"`) {
 		t.Fatalf("body: %s", rec.Body.String())
+	}
+}
+
+func compressiblePayload() map[string]any {
+	participants := make([]map[string]any, 0, 40)
+	for i := 0; i < 40; i++ {
+		participants = append(participants, map[string]any{
+			"checkInId":         "f47ac10b-58cc-4372-a567-0e02b2c3d479",
+			"estimatedPosition": i + 1,
+			"joinedAt":          "2026-12-12T14:00:00Z",
+			"isCurrentUser":     i == 7,
+		})
+	}
+	return map[string]any{
+		"queue": map[string]any{
+			"sessionId":            "0d4c9f4e-1f3a-4a2e-9f8e-2c6a1b7d5e30",
+			"stationId":            "9b2f6c1a-3e4d-4f5a-8b7c-1d2e3f4a5b6c",
+			"stationName":          "Main Gate",
+			"estimatedQueueSize":   41,
+			"queueLengthMinMetres": 24.6,
+			"queueLengthMaxMetres": 41.0,
+			"spacingMetres":        0.8,
+			"spacingCalibrated":    true,
+			"boardingsLastHour":    37,
+			"activity":             "STABLE",
+			"freshness":            "RECENT",
+			"ageMinutes":           2,
+			"confidence":           "HIGH",
+			"confidenceScore":      95,
+			"confidenceReasons":    []string{"fresh queue observation", "verified observation", "many live check-ins"},
+			"participants":         participants,
+		},
+	}
+}
+
+func TestGzip(t *testing.T) {
+	payload := compressiblePayload()
+	plain := httptest.NewRecorder()
+	JSON(plain, http.StatusOK, payload)
+
+	h := Gzip(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		JSON(w, http.StatusOK, payload)
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/stations/x/queue/live", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Header().Get("Content-Encoding") != "gzip" {
+		t.Fatal("expected a gzip-encoded response")
+	}
+	if rec.Header().Get("Content-Length") != "" {
+		t.Fatal("content-length must be dropped when compressing")
+	}
+	ratio := float64(rec.Body.Len()) / float64(plain.Body.Len())
+	t.Logf("queue payload: %d -> %d bytes (%.0f%% of original)", plain.Body.Len(), rec.Body.Len(), ratio*100)
+	if ratio > 0.35 {
+		t.Fatalf("queue payload should compress well, got %.0f%% of original", ratio*100)
+	}
+
+	zr, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatalf("gzip reader: %v", err)
+	}
+	decoded, err := io.ReadAll(zr)
+	if err != nil {
+		t.Fatalf("decompress: %v", err)
+	}
+	if string(decoded) != plain.Body.String() {
+		t.Fatal("decompressed body differs from the original")
+	}
+
+	// Clients that do not accept gzip get the plain response.
+	reqPlain := httptest.NewRequest(http.MethodGet, "/", nil)
+	recPlain := httptest.NewRecorder()
+	h.ServeHTTP(recPlain, reqPlain)
+	if recPlain.Header().Get("Content-Encoding") != "" {
+		t.Fatal("must not compress when the client did not ask for gzip")
+	}
+}
+
+func TestGzipSkipsNonCompressibleResponses(t *testing.T) {
+	h := Gzip(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte{0x00, 0x01, 0x02})
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Header().Get("Content-Encoding") != "" {
+		t.Fatal("binary responses must not be gzipped")
+	}
+}
+
+func BenchmarkGzipQueuePayload(b *testing.B) {
+	payload := compressiblePayload()
+	h := Gzip(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		JSON(w, http.StatusOK, payload)
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
 	}
 }

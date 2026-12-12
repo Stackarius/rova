@@ -427,22 +427,41 @@ function TwoDMap({
 export function TransportScene(props: TransportSceneProps) {
   const [webgl, setWebgl] = useState(true);
   const [resetKey, setResetKey] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [activated, setActivated] = useState(false);
 
   useEffect(() => {
     setWebgl(supportsWebGL());
   }, []);
 
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const inView = entry.isIntersecting && entry.intersectionRatio >= 0.1;
+        setVisible(inView);
+        if (inView) setActivated(true);
+      },
+      { threshold: [0.1, 0.4] }
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   const fallback = <TwoDMap {...props} />;
 
   return (
-    <div className="relative h-[300px] overflow-hidden rounded-xl sm:h-[360px] lg:h-[420px]">
-      {webgl ? (
+    <div ref={containerRef} className="relative h-[300px] overflow-hidden rounded-xl sm:h-[360px] lg:h-[420px]">
+      {webgl && activated ? (
         <SceneErrorBoundary fallback={fallback}>
           <Suspense fallback={fallback}>
             <Canvas
               key={resetKey}
               camera={{ position: [8.5, 8.5, 9.5], fov: 38 }}
               dpr={[1, 1.5]}
+              frameloop={visible ? "always" : "demand"}
               gl={{ antialias: true, powerPreference: "high-performance" }}
               onCreated={({ gl }) => {
                 gl.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));

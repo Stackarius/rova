@@ -181,14 +181,17 @@ export function LandingBusScene() {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const visibleRef = useRef(false);
   const [visible, setVisible] = useState(false);
+  const [activated, setActivated] = useState(false);
 
   useEffect(() => {
     const element = wrapperRef.current;
     if (!element) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        visibleRef.current = entry.isIntersecting && entry.intersectionRatio >= 0.12;
-        setVisible(visibleRef.current);
+        const inView = entry.isIntersecting && entry.intersectionRatio >= 0.12;
+        visibleRef.current = inView;
+        setVisible(inView);
+        if (inView) setActivated(true);
       },
       { threshold: [0.12, 0.35, 0.7], rootMargin: "80px 0px 80px 0px" }
     );
@@ -220,22 +223,29 @@ export function LandingBusScene() {
 
   return (
     <div ref={wrapperRef} className="h-full w-full" aria-hidden={!visible}>
-      <LandingSceneErrorBoundary fallback={<SceneFallback />}>
-        <Canvas
-          camera={{ position: [7.2, 4.3, 9.2], fov: 35 }}
-          onCreated={({ camera }) => camera.lookAt(0, 0.4, 0)}
-          dpr={[1, 1.5]}
-          frameloop="always"
-          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        >
-          <ambientLight intensity={1.8} />
-          <hemisphereLight intensity={1.1} color="#FFFFFF" groundColor="#2563EB" />
-          <directionalLight position={[5, 8, 6]} intensity={3} castShadow />
-          <directionalLight position={[-6, 3, -4]} intensity={1.1} color="#60A5FA" />
-          <RouteStage />
-          <RollingBus visibleRef={visibleRef} />
-        </Canvas>
-      </LandingSceneErrorBoundary>
+      {activated ? (
+        <LandingSceneErrorBoundary fallback={<SceneFallback />}>
+          {/* The WebGL context stays mounted, but no frame is drawn while the
+              scene is offscreen - and the bus model is only fetched once the
+              scene has actually been seen. */}
+          <Canvas
+            camera={{ position: [7.2, 4.3, 9.2], fov: 35 }}
+            onCreated={({ camera }) => camera.lookAt(0, 0.4, 0)}
+            dpr={[1, 1.5]}
+            frameloop={visible ? "always" : "demand"}
+            gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          >
+            <ambientLight intensity={1.8} />
+            <hemisphereLight intensity={1.1} color="#FFFFFF" groundColor="#2563EB" />
+            <directionalLight position={[5, 8, 6]} intensity={3} castShadow />
+            <directionalLight position={[-6, 3, -4]} intensity={1.1} color="#60A5FA" />
+            <RouteStage />
+            <RollingBus visibleRef={visibleRef} />
+          </Canvas>
+        </LandingSceneErrorBoundary>
+      ) : (
+        <SceneFallback />
+      )}
     </div>
   );
 }

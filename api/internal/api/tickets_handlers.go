@@ -14,6 +14,7 @@ import (
 )
 
 func (s *Server) handleListTicketPrices(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, max-age=30")
 	u := currentUser(r)
 	includeInactive := u.Role == domain.RoleAdmin && r.URL.Query().Get("includeInactive") == "true"
 

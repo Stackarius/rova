@@ -516,43 +516,43 @@ func activeQueueSession(ctx context.Context, tx pgx.Tx, stationID string) (strin
 }
 
 func expireQueueCheckIns(ctx context.Context, tx pgx.Tx, stationID string) error {
+	// Batch the status change and its audit events in a single statement, then
+	// recalculate each touched session once instead of once per expired
+	// check-in (which made expiry quadratic in the queue length).
 	rows, err := tx.Query(ctx,
-		`SELECT qc.id, qc.queue_session_id, qc.user_id, qc.estimated_position
-		 FROM queue_check_ins qc
-		 WHERE qc.station_id=$1 AND qc.status='ACTIVE' AND qc.expires_at<=now()
-		 FOR UPDATE`,
+		`WITH expired AS (
+		     UPDATE queue_check_ins SET status='EXPIRED', updated_at=now()
+		     WHERE station_id=$1 AND status='ACTIVE' AND expires_at<=now()
+		     RETURNING id, queue_session_id, user_id, estimated_position
+		 )
+		 INSERT INTO queue_position_events
+		     (check_in_id, queue_session_id, station_id, user_id, previous_position, new_position, event_type, reason)
+		 SELECT id, queue_session_id, $1, user_id, estimated_position, NULL, 'EXPIRED', 'Check-in expired'
+		 FROM expired
+		 RETURNING queue_session_id`,
 		stationID)
 	if err != nil {
 		return err
 	}
-	type expiredCheckIn struct {
-		id, sessionID, userID string
-		position              int
-	}
-	expired := []expiredCheckIn{}
+	sessions := []string{}
+	seen := map[string]bool{}
 	for rows.Next() {
-		var item expiredCheckIn
-		if err := rows.Scan(&item.id, &item.sessionID, &item.userID, &item.position); err != nil {
+		var sessionID string
+		if err := rows.Scan(&sessionID); err != nil {
 			rows.Close()
 			return err
 		}
-		expired = append(expired, item)
+		if !seen[sessionID] {
+			seen[sessionID] = true
+			sessions = append(sessions, sessionID)
+		}
 	}
 	rows.Close()
-	for _, item := range expired {
-		if _, err := tx.Exec(ctx,
-			`UPDATE queue_check_ins SET status='EXPIRED', updated_at=now() WHERE id=$1`,
-			item.id); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO queue_position_events
-			 (check_in_id, queue_session_id, station_id, user_id, previous_position, new_position, event_type, reason)
-			 VALUES ($1,$2,$3,$4,$5,NULL,'EXPIRED','Check-in expired')`,
-			item.id, item.sessionID, stationID, item.userID, item.position); err != nil {
-			return err
-		}
-		if err := recalculateQueuePositions(ctx, tx, item.sessionID, stationID); err != nil {
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, sessionID := range sessions {
+		if err := recalculateQueuePositions(ctx, tx, sessionID, stationID); err != nil {
 			return err
 		}
 	}
@@ -560,50 +560,33 @@ func expireQueueCheckIns(ctx context.Context, tx pgx.Tx, stationID string) error
 }
 
 func recalculateQueuePositions(ctx context.Context, tx pgx.Tx, sessionID, stationID string) error {
-	rows, err := tx.Query(ctx,
-		`SELECT id, estimated_position
-		 FROM queue_check_ins
-		 WHERE queue_session_id=$1 AND status='ACTIVE'
-		 ORDER BY estimated_position ASC, joined_at ASC`,
-		sessionID)
-	if err != nil {
+	// Renumber active check-ins and record one event per moved row in a single
+	// round trip (previously three statements per row).
+	if _, err := tx.Exec(ctx,
+		`WITH ordered AS (
+		     SELECT id, estimated_position AS old_position,
+		            ROW_NUMBER() OVER (ORDER BY estimated_position ASC, joined_at ASC) AS new_position
+		     FROM queue_check_ins
+		     WHERE queue_session_id=$1 AND status='ACTIVE'
+		 ),
+		 changed AS (
+		     SELECT id, old_position, new_position FROM ordered WHERE old_position <> new_position
+		 ),
+		 updated AS (
+		     UPDATE queue_check_ins qc
+		     SET estimated_position = changed.new_position, updated_at = now()
+		     FROM changed
+		     WHERE qc.id = changed.id
+		     RETURNING qc.id
+		 )
+		 INSERT INTO queue_position_events
+		     (check_in_id, queue_session_id, station_id, user_id, previous_position, new_position, event_type, reason)
+		 SELECT qc.id, qc.queue_session_id, $2, qc.user_id, changed.old_position, changed.new_position,
+		        'RECALCULATED', 'Queue position recalculated'
+		 FROM changed
+		 JOIN queue_check_ins qc ON qc.id = changed.id`,
+		sessionID, stationID); err != nil {
 		return err
-	}
-	type checkIn struct {
-		id          string
-		oldPosition int
-	}
-	checkIns := []checkIn{}
-	for rows.Next() {
-		var item checkIn
-		if err := rows.Scan(&item.id, &item.oldPosition); err != nil {
-			rows.Close()
-			return err
-		}
-		checkIns = append(checkIns, item)
-	}
-	rows.Close()
-	for index, item := range checkIns {
-		newPosition := index + 1
-		if item.oldPosition == newPosition {
-			continue
-		}
-		if _, err := tx.Exec(ctx,
-			`UPDATE queue_check_ins SET estimated_position=$1, updated_at=now() WHERE id=$2`,
-			newPosition, item.id); err != nil {
-			return err
-		}
-		var userID string
-		if err := tx.QueryRow(ctx, `SELECT user_id FROM queue_check_ins WHERE id=$1`, item.id).Scan(&userID); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx,
-			`INSERT INTO queue_position_events
-			 (check_in_id, queue_session_id, station_id, user_id, previous_position, new_position, event_type, reason)
-			 VALUES ($1,$2,$3,$4,$5,$6,'RECALCULATED','Queue position recalculated')`,
-			item.id, sessionID, stationID, userID, item.oldPosition, newPosition); err != nil {
-			return err
-		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE queue_sessions SET last_activity_at=now() WHERE id=$1`, sessionID); err != nil {
 		return err

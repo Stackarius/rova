@@ -130,6 +130,7 @@ func (s *Server) Routes() http.Handler {
 		httpx.Recover,
 		httpx.Logger,
 		httpx.CORS(s.cfg.CORSOrigins),
+		httpx.Gzip,
 	)
 }
 

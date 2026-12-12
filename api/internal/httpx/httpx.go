@@ -1,8 +1,10 @@
 package httpx
 
 import (
+	"compress/gzip"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -154,6 +156,87 @@ func CORS(allowed []string) Middleware {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+var gzipPool = sync.Pool{
+	New: func() any { return gzip.NewWriter(io.Discard) },
+}
+
+// gzipResponseWriter compresses only compressible responses. The decision is
+// made at WriteHeader time, after handlers have set their Content-Type.
+type gzipResponseWriter struct {
+	http.ResponseWriter
+	writer      *gzip.Writer
+	wroteHeader bool
+	compress    bool
+}
+
+func (g *gzipResponseWriter) WriteHeader(code int) {
+	if g.wroteHeader {
+		return
+	}
+	g.wroteHeader = true
+	if code >= 200 && code != http.StatusNoContent && code != http.StatusNotModified &&
+		isCompressible(g.Header().Get("Content-Type")) {
+		g.compress = true
+		g.Header().Set("Content-Encoding", "gzip")
+		g.Header().Add("Vary", "Accept-Encoding")
+		g.Header().Del("Content-Length")
+	}
+	g.ResponseWriter.WriteHeader(code)
+}
+
+func (g *gzipResponseWriter) Write(b []byte) (int, error) {
+	if !g.wroteHeader {
+		if g.Header().Get("Content-Type") == "" {
+			g.Header().Set("Content-Type", http.DetectContentType(b))
+		}
+		g.WriteHeader(http.StatusOK)
+	}
+	if g.compress {
+		return g.writer.Write(b)
+	}
+	return g.ResponseWriter.Write(b)
+}
+
+// Unwrap exposes the underlying writer to http.ResponseController.
+func (g *gzipResponseWriter) Unwrap() http.ResponseWriter { return g.ResponseWriter }
+
+// Gzip compresses JSON/text responses for clients that accept it. The writer is
+// pooled, so per-request allocations stay flat under load.
+func Gzip(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		gz := gzipPool.Get().(*gzip.Writer)
+		gz.Reset(w)
+		gw := &gzipResponseWriter{ResponseWriter: w, writer: gz}
+		defer func() {
+			if gw.compress {
+				_ = gz.Close()
+			}
+			gzipPool.Put(gz)
+		}()
+		next.ServeHTTP(gw, r)
+	})
+}
+
+func isCompressible(contentType string) bool {
+	contentType = strings.ToLower(contentType)
+	for _, prefix := range []string{
+		"application/json",
+		"application/xml",
+		"application/javascript",
+		"text/",
+		"image/svg+xml",
+	} {
+		if strings.HasPrefix(contentType, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 // RateLimiter is a simple in-memory fixed-window limiter per key (IP).

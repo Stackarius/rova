@@ -34,6 +34,7 @@ func scanRoute(row pgx.Row, rt *Route) error {
 }
 
 func (s *Server) handleListRoutes(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, max-age=30")
 	rows, err := s.pool.Query(r.Context(), routeSelect+` ORDER BY r.name ASC`)
 	if err != nil {
 		httpx.Error(w, err)
