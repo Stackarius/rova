@@ -245,7 +245,7 @@ function RecommendationCard({ rec, onCreated }: { rec: Recommendation; onCreated
         <p className="text-sm text-ink-muted">{rec.reason}</p>
 
         {rec.warnings.length > 0 && (
-          <div className="space-y-1 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-warn">
+          <div className="space-y-1 rounded-lg bg-[#FFF3D9] px-3 py-2 text-[11px] text-warn">
             {rec.warnings.map((w, i) => (
               <p key={i} className="flex items-start gap-1.5">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" /> {w}

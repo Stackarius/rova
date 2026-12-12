@@ -66,11 +66,11 @@ export default function StudentHomePage() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#0F172A] text-sm font-bold text-white lg:hidden">
+          <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#202923] text-sm font-bold text-white lg:hidden">
             {initials}
           </span>
           <div>
-            <h1 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.03em] text-[#0F172A] sm:text-[26px]">
+            <h1 className="mt-1 text-[22px] font-bold leading-tight tracking-[-0.03em] text-[#202923] sm:text-[26px]">
               {greeting}, {firstName}
             </h1>
           </div>
@@ -103,13 +103,13 @@ export default function StudentHomePage() {
       <section aria-labelledby="live-stations-heading">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
-            <h2 id="live-stations-heading" className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#0F172A]">
+            <h2 id="live-stations-heading" className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#202923]">
               Station activity
             </h2>
           </div>
           <Link
             href="/app/stations"
-            className="flex items-center gap-1 text-xs font-bold text-[#2563EB]"
+            className="flex items-center gap-1 text-xs font-bold text-[#176B52]"
           >
             View stations <ArrowRight className="h-3.5 w-3.5" />
           </Link>
@@ -141,14 +141,14 @@ function NotificationBell() {
         onClick={() => setOpen((value) => !value)}
         aria-label="Notifications"
         aria-expanded={open}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#475569] transition-colors hover:border-[#BFDBFE] hover:text-[#2563EB]"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D9E3D8] bg-white text-[#647067] transition-colors hover:border-[#E4EFD0] hover:text-[#176B52]"
       >
         <Bell className="h-4 w-4" />
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-40 w-64 rounded-[16px] border border-[#E2E8F0] bg-white p-4 shadow-[0_16px_40px_rgba(15,23,42,0.12)]">
-          <p className="text-sm font-bold text-[#0F172A]">Notifications</p>
-          <p className="mt-1 text-xs text-[#475569]">No new notifications.</p>
+        <div className="absolute right-0 top-12 z-40 w-64 rounded-[16px] border border-[#D9E3D8] bg-white p-4 shadow-[0_16px_40px_rgba(32,41,35,0.12)]">
+          <p className="text-sm font-bold text-[#202923]">Notifications</p>
+          <p className="mt-1 text-xs text-[#647067]">No new notifications.</p>
         </div>
       )}
     </div>
@@ -166,7 +166,7 @@ function JourneyActionCard({
 }) {
   if (loading) {
     return (
-      <div className="min-h-[260px] rounded-[22px] bg-[#0F172A] p-5 sm:p-6">
+      <div className="min-h-[260px] rounded-[22px] bg-[#202923] p-5 sm:p-6">
         <Skeleton className="h-3 w-28 bg-white/10" />
         <Skeleton className="mt-5 h-14 w-[78%] bg-white/10" />
         <Skeleton className="mt-8 h-14 w-full rounded-full bg-white/10" />
@@ -175,10 +175,10 @@ function JourneyActionCard({
   }
 
   return (
-    <div className="relative min-h-[260px] overflow-hidden rounded-[22px] bg-[#0F172A] p-5 text-white sm:p-6">
+    <div className="relative min-h-[260px] overflow-hidden rounded-[22px] bg-[#202923] p-5 text-white sm:p-6">
       <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full border-[42px] border-white/[0.04]" />
       <svg className="absolute bottom-0 right-0 h-[58%] w-[55%] opacity-20" viewBox="0 0 430 180" fill="none" aria-hidden>
-        <path d="M-20 155C70 74 145 180 230 105C302 42 355 60 450 12" stroke="#60A5FA" strokeWidth="3" strokeDasharray="8 12" />
+        <path d="M-20 155C70 74 145 180 230 105C302 42 355 60 450 12" stroke="#B8D96B" strokeWidth="3" strokeDasharray="8 12" />
       </svg>
 
       <div className="relative">
@@ -186,8 +186,8 @@ function JourneyActionCard({
           <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
             {activeTicket ? "Continue your journey" : "Next campus journey"}
           </p>
-          <span className="flex items-center gap-1.5 rounded-full bg-white/[0.07] px-2.5 py-1 text-[8px] font-bold uppercase tracking-wide text-[#60A5FA]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#60A5FA]" /> Live network
+          <span className="flex items-center gap-1.5 rounded-full bg-white/[0.07] px-2.5 py-1 text-[8px] font-bold uppercase tracking-wide text-[#B8D96B]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#B8D96B]" /> Live network
           </span>
         </div>
 
@@ -201,7 +201,7 @@ function JourneyActionCard({
               {activeTicket ? "Active pass" : "Popular route"}
             </p>
             <p className="mt-1 flex items-center gap-2 text-sm font-bold">
-              Campus Gate <ArrowRight className="h-3.5 w-3.5 text-[#60A5FA]" /> SUB Hub
+              Campus Gate <ArrowRight className="h-3.5 w-3.5 text-[#B8D96B]" /> SUB Hub
             </p>
           </div>
           <p className="text-right text-sm font-bold">
@@ -213,15 +213,15 @@ function JourneyActionCard({
           {activeTicket ? (
             <Link
               href={`/app/ticket/${activeTicket.id}`}
-              className="flex h-12 w-full items-center justify-between rounded-full bg-white px-5 text-sm font-bold text-[#0F172A] sm:w-[220px]"
+              className="flex h-12 w-full items-center justify-between rounded-full bg-white px-5 text-sm font-bold text-[#202923] sm:w-[220px]"
             >
               Show boarding pass
-              <QrCode className="h-4 w-4 text-[#2563EB]" />
+              <QrCode className="h-4 w-4 text-[#176B52]" />
             </Link>
           ) : (
             <Link
               href="/app/buy"
-              className="flex h-12 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white sm:w-[190px]"
+              className="flex h-12 w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white sm:w-[190px]"
             >
               Buy a ticket
               <ArrowRight className="h-4 w-4" />
@@ -242,7 +242,7 @@ function ActiveTicketCard({
 }) {
   if (loading) {
     return (
-      <div className="min-h-[260px] rounded-[22px] border border-[#E2E8F0] bg-white p-5">
+      <div className="min-h-[260px] rounded-[22px] border border-[#D9E3D8] bg-white p-5">
         <Skeleton className="h-3 w-24" />
         <Skeleton className="mt-6 h-24 w-full rounded-[16px]" />
       </div>
@@ -250,12 +250,12 @@ function ActiveTicketCard({
   }
 
   return (
-    <div className="min-h-[260px] rounded-[22px] border border-[#E2E8F0] bg-white p-5">
+    <div className="min-h-[260px] rounded-[22px] border border-[#D9E3D8] bg-white p-5">
       <div className="flex items-center justify-between">
-        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#475569]">Digital pass</p>
+        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#647067]">Digital pass</p>
         <span className={cn(
           "rounded-full px-2.5 py-1 text-[8px] font-bold uppercase",
-          ticket ? "bg-[#ECFDF5] text-[#059669]" : "bg-[#F1F5F9] text-[#475569]"
+          ticket ? "bg-[#E8F5EC] text-[#16804A]" : "bg-[#E9EDE5] text-[#647067]"
         )}>
           {ticket ? "Ready" : "No active pass"}
         </span>
@@ -264,29 +264,29 @@ function ActiveTicketCard({
       {ticket ? (
         <Link
           href={`/app/ticket/${ticket.id}`}
-          className="mt-5 block rounded-[18px] border border-[#E2E8F0] bg-[#F8FAFC] p-4 transition-colors hover:border-[#BFDBFE]"
+          className="mt-5 block rounded-[18px] border border-[#D9E3D8] bg-[#F4F2E9] p-4 transition-colors hover:border-[#E4EFD0]"
         >
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#475569]">Campus shuttle</p>
-              <p className="mt-1 text-lg font-bold text-[#0F172A]">Gate → SUB</p>
+              <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#647067]">Campus shuttle</p>
+              <p className="mt-1 text-lg font-bold text-[#202923]">Gate → SUB</p>
             </div>
-            <span className="grid h-12 w-12 place-items-center rounded-[12px] bg-[#2563EB] text-white">
+            <span className="grid h-12 w-12 place-items-center rounded-[12px] bg-[#176B52] text-white">
               <QrCode className="h-6 w-6" />
             </span>
           </div>
-          <div className="mt-4 flex items-center justify-between border-t border-[#E2E8F0] pt-3 text-[10px]">
-            <span className="text-[#475569]">{ticket.ticketCode}</span>
-            <span className="font-bold text-[#2563EB]">{formatNaira(ticket.priceKobo)}</span>
+          <div className="mt-4 flex items-center justify-between border-t border-[#D9E3D8] pt-3 text-[10px]">
+            <span className="text-[#647067]">{ticket.ticketCode}</span>
+            <span className="font-bold text-[#176B52]">{formatNaira(ticket.priceKobo)}</span>
           </div>
         </Link>
       ) : (
-        <div className="mt-5 flex min-h-[150px] flex-col items-center justify-center rounded-[18px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-center">
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
+        <div className="mt-5 flex min-h-[150px] flex-col items-center justify-center rounded-[18px] border border-dashed border-[#D9E3D8] bg-[#F4F2E9] text-center">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-[#EAF2ED] text-[#176B52]">
             <TicketIcon className="h-5 w-5" />
           </span>
-          <p className="mt-3 text-sm font-bold text-[#0F172A]">No pass selected</p>
-          <p className="mt-1 text-[10px] text-[#475569]">Purchase a ticket to start a trip</p>
+          <p className="mt-3 text-sm font-bold text-[#202923]">No pass selected</p>
+          <p className="mt-1 text-[10px] text-[#647067]">Purchase a ticket to start a trip</p>
         </div>
       )}
     </div>
@@ -312,9 +312,9 @@ function StationStrip({
 
   if (stations.length === 0) {
     return (
-      <div className="rounded-[16px] border border-dashed border-[#CBD5E1] bg-white px-4 py-8 text-center">
-        <MapPin className="mx-auto h-5 w-5 text-[#94A3B8]" />
-        <p className="mt-2 text-sm font-bold text-[#0F172A]">No station updates yet</p>
+      <div className="rounded-[16px] border border-dashed border-[#D9E3D8] bg-white px-4 py-8 text-center">
+        <MapPin className="mx-auto h-5 w-5 text-[#647067]" />
+        <p className="mt-2 text-sm font-bold text-[#202923]">No station updates yet</p>
       </div>
     );
   }
@@ -328,25 +328,25 @@ function StationStrip({
           <Link
             key={station.stationId}
             href="/app/stations"
-            className="group rounded-[16px] border border-[#E2E8F0] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#BFDBFE] hover:shadow-[0_12px_30px_rgba(37,99,235,0.08)]"
+            className="group rounded-[16px] border border-[#D9E3D8] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#E4EFD0] hover:shadow-[0_12px_30px_rgba(23,107,82,0.08)]"
           >
             <div className="flex items-start justify-between gap-2">
               <span className={cn(
                 "grid h-9 w-9 place-items-center rounded-[10px]",
-                busy ? "bg-[#0F172A] text-white" : moderate ? "bg-[#2563EB] text-white" : "bg-[#EFF6FF] text-[#2563EB]"
+                busy ? "bg-[#202923] text-white" : moderate ? "bg-[#176B52] text-white" : "bg-[#EAF2ED] text-[#176B52]"
               )}>
                 <Bus className="h-4 w-4" />
               </span>
-              <span className="text-[9px] font-bold text-[#94A3B8]">0{index + 1}</span>
+              <span className="text-[9px] font-bold text-[#647067]">0{index + 1}</span>
             </div>
-            <p className="mt-4 truncate text-sm font-bold text-[#0F172A]">{station.stationName}</p>
+            <p className="mt-4 truncate text-sm font-bold text-[#202923]">{station.stationName}</p>
             <div className="mt-2 flex items-center justify-between">
-              <p className="flex items-center gap-1.5 text-[10px] text-[#475569]">
+              <p className="flex items-center gap-1.5 text-[10px] text-[#647067]">
                 <Users className="h-3 w-3" /> {station.queueSize} waiting
               </p>
               <span className={cn(
                 "h-2 w-2 rounded-full",
-                busy ? "bg-[#DC2626]" : moderate ? "bg-[#D97706]" : "bg-[#059669]"
+                busy ? "bg-[#C43D3D]" : moderate ? "bg-[#A9650B]" : "bg-[#16804A]"
               )} />
             </div>
           </Link>
@@ -364,12 +364,12 @@ function RecentJourneys({
   loading: boolean;
 }) {
   return (
-    <section className="rounded-[22px] border border-[#E2E8F0] bg-white p-5">
+    <section className="rounded-[22px] border border-[#D9E3D8] bg-white p-5">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#0F172A]">Recent journeys</h2>
+          <h2 className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#202923]">Recent journeys</h2>
         </div>
-        <Link href="/app/tickets" className="flex items-center gap-1 text-xs font-bold text-[#475569] hover:text-[#2563EB]">
+        <Link href="/app/tickets" className="flex items-center gap-1 text-xs font-bold text-[#647067] hover:text-[#176B52]">
           All tickets <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
@@ -380,12 +380,12 @@ function RecentJourneys({
           <Skeleton className="h-14 w-full rounded-[12px]" />
         </div>
       ) : tickets.length === 0 ? (
-        <div className="mt-4 rounded-[14px] border border-dashed border-[#CBD5E1] py-8 text-center">
-          <TicketIcon className="mx-auto h-5 w-5 text-[#94A3B8]" />
-          <p className="mt-2 text-sm font-bold text-[#0F172A]">No journeys yet</p>
+        <div className="mt-4 rounded-[14px] border border-dashed border-[#D9E3D8] py-8 text-center">
+          <TicketIcon className="mx-auto h-5 w-5 text-[#647067]" />
+          <p className="mt-2 text-sm font-bold text-[#202923]">No journeys yet</p>
         </div>
       ) : (
-        <div className="mt-3 divide-y divide-[#EEF2F7]">
+        <div className="mt-3 divide-y divide-[#E9EDE5]">
           {tickets.map((ticket) => {
             const status = ticketStatus(ticket.status);
             return (
@@ -394,20 +394,20 @@ function RecentJourneys({
                 href={`/app/ticket/${ticket.id}`}
                 className="flex items-center gap-3 py-3 first:pt-1"
               >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#EFF6FF] text-[#2563EB]">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#EAF2ED] text-[#176B52]">
                   <TicketIcon className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-[#0F172A]">
+                  <p className="truncate text-sm font-bold text-[#202923]">
                     {ticket.ticketType || "Campus shuttle"}
                   </p>
-                  <p className="mt-0.5 truncate text-[10px] text-[#475569]">
+                  <p className="mt-0.5 truncate text-[10px] text-[#647067]">
                     {formatDateTime(ticket.createdAt)} · {formatNaira(ticket.priceKobo)}
                   </p>
                 </div>
                 <span className={cn(
                   "text-[8px] font-bold uppercase",
-                  ticket.status === "REDEEMED" ? "text-[#2563EB]" : "text-[#94A3B8]"
+                  ticket.status === "REDEEMED" ? "text-[#176B52]" : "text-[#647067]"
                 )}>
                   {ticket.status === "REDEEMED" ? "Completed" : status.label}
                 </span>
@@ -424,11 +424,11 @@ function CommunityReportCard() {
   return (
     <Link
       href="/app/stations"
-      className="group relative flex min-h-[220px] overflow-hidden rounded-[22px] bg-[#2563EB] p-5 text-white transition-transform hover:-translate-y-0.5"
+      className="group relative flex min-h-[220px] overflow-hidden rounded-[22px] bg-[#176B52] p-5 text-white transition-transform hover:-translate-y-0.5"
     >
       <div className="absolute -right-16 -top-20 h-44 w-44 rounded-full border-[32px] border-white/[0.08]" />
       <div className="relative flex flex-col">
-        <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-white text-[#2563EB]">
+        <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-white text-[#176B52]">
           <MapPin className="h-5 w-5" />
         </span>
         <div className="mt-auto">

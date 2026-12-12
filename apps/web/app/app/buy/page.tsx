@@ -36,26 +36,26 @@ export default function BuyPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <Link href="/app" className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] bg-white text-[#475569]">
+        <Link href="/app" className="grid h-10 w-10 place-items-center rounded-full border border-[#D9E3D8] bg-white text-[#647067]">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#0F172A]">Buy a ticket</h1>
+          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#202923]">Buy a ticket</h1>
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-[22px] bg-[#0F172A] p-5 text-white">
+      <div className="relative overflow-hidden rounded-[22px] bg-[#202923] p-5 text-white">
         <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full border-[28px] border-white/[0.05]" />
-        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#60A5FA]">Popular route</p>
-        <p className="mt-3 flex items-center gap-2 text-xl font-bold">Campus Gate <ArrowRight className="h-4 w-4 text-[#60A5FA]" /> SUB Hub</p>
+        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#B8D96B]">Popular route</p>
+        <p className="mt-3 flex items-center gap-2 text-xl font-bold">Campus Gate <ArrowRight className="h-4 w-4 text-[#B8D96B]" /> SUB Hub</p>
         <p className="mt-2 text-xs text-white/45">Choose a ticket below to continue to secure checkout.</p>
       </div>
 
       {loading && <div className="grid gap-3"><Skeleton className="h-28 rounded-[18px]" /><Skeleton className="h-28 rounded-[18px]" /></div>}
       {error && <Alert tone="danger" title="Couldn't load ticket prices">{error.message}</Alert>}
       {!loading && data?.length === 0 && (
-        <div className="rounded-[18px] border border-dashed border-[#CBD5E1] bg-white py-10 text-center">
-          <p className="text-sm font-bold text-[#0F172A]">No tickets available</p>
+        <div className="rounded-[18px] border border-dashed border-[#D9E3D8] bg-white py-10 text-center">
+          <p className="text-sm font-bold text-[#202923]">No tickets available</p>
         </div>
       )}
 
@@ -67,17 +67,17 @@ export default function BuyPage() {
       {payError && <Alert tone="danger">{payError}</Alert>}
 
       {data && data.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white/95 px-4 py-3 safe-bottom backdrop-blur">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D9E3D8] bg-white/95 px-4 py-3 safe-bottom backdrop-blur">
           <div className="mx-auto max-w-md">
             <button
               onClick={onContinue}
               disabled={!selected || submitting}
-              className="flex h-[52px] w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white disabled:bg-[#94A3B8]"
+              className="flex h-[52px] w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white disabled:bg-[#647067]"
             >
               <span className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Continue to payment</span>
               <ArrowRight className="h-4 w-4" />
             </button>
-            <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-[#475569]">
+            <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-[#647067]">
               <ShieldCheck className="h-3 w-3" /> Server-verified payment
             </p>
           </div>
@@ -94,17 +94,17 @@ function PriceCard({ price, selected, onSelect }: { price: TicketPrice; selected
       onClick={onSelect}
       className={cn(
         "w-full rounded-[18px] border p-4 text-left transition",
-        selected ? "border-[#2563EB] bg-[#EFF6FF] shadow-[0_10px_28px_rgba(37,99,235,0.08)]" : "border-[#E2E8F0] bg-white hover:border-[#BFDBFE]"
+        selected ? "border-[#176B52] bg-[#EAF2ED] shadow-[0_10px_28px_rgba(23,107,82,0.08)]" : "border-[#D9E3D8] bg-white hover:border-[#E4EFD0]"
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-base font-bold text-[#0F172A]">{price.name}</p>
-          <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-[#475569]">{price.description.replace("[DEMO]", "").trim()}</p>
+          <p className="text-base font-bold text-[#202923]">{price.name}</p>
+          <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-[#647067]">{price.description.replace("[DEMO]", "").trim()}</p>
         </div>
         <div className="text-right">
-          <p className="text-lg font-bold text-[#0F172A]">{formatNaira(price.amountKobo)}</p>
-          <span className={cn("ml-auto mt-2 flex h-6 w-6 items-center justify-center rounded-full border", selected ? "border-[#2563EB] bg-[#2563EB] text-white" : "border-[#CBD5E1]")}>
+          <p className="text-lg font-bold text-[#202923]">{formatNaira(price.amountKobo)}</p>
+          <span className={cn("ml-auto mt-2 flex h-6 w-6 items-center justify-center rounded-full border", selected ? "border-[#176B52] bg-[#176B52] text-white" : "border-[#D9E3D8]")}>
             {selected && <Check className="h-3 w-3" />}
           </span>
         </div>

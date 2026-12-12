@@ -19,7 +19,7 @@ export default function ProfilePage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#0F172A]">Profile & settings</h1>
+        <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#202923]">Profile & settings</h1>
       </div>
 
       {notice && (
@@ -28,18 +28,18 @@ export default function ProfilePage() {
         </Alert>
       )}
 
-      <div className="overflow-hidden rounded-[22px] bg-[#0F172A] p-5 text-white">
+      <div className="overflow-hidden rounded-[22px] bg-[#202923] p-5 text-white">
         <div className="flex items-center gap-4">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[18px] bg-[#2563EB] text-lg font-bold">{initials}</span>
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[18px] bg-[#176B52] text-lg font-bold">{initials}</span>
           <div className="min-w-0">
             <p className="truncate text-lg font-bold">{user.name}</p>
             <p className="mt-1 truncate text-xs text-white/45">{user.email}</p>
-            {user.studentId && <p className="mt-1 text-[10px] font-bold text-[#60A5FA]">{user.studentId}</p>}
+            {user.studentId && <p className="mt-1 text-[10px] font-bold text-[#B8D96B]">{user.studentId}</p>}
           </div>
         </div>
         <button
           onClick={() => pending("Edit profile")}
-          className="mt-5 flex h-11 w-full items-center justify-between rounded-full bg-white px-4 text-sm font-bold text-[#0F172A]"
+          className="mt-5 flex h-11 w-full items-center justify-between rounded-full bg-white px-4 text-sm font-bold text-[#202923]"
         >
           Edit profile <ChevronRight className="h-4 w-4" />
         </button>
@@ -47,14 +47,14 @@ export default function ProfilePage() {
 
       <Link
         href="/app/tickets"
-        className="flex items-center gap-3 rounded-[18px] border border-[#E2E8F0] bg-white p-4"
+        className="flex items-center gap-3 rounded-[18px] border border-[#D9E3D8] bg-white p-4"
       >
-        <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-[#EFF6FF] text-[#2563EB]"><Ticket className="h-4 w-4" /></span>
+        <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-[#EAF2ED] text-[#176B52]"><Ticket className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-[#0F172A]">Ticket history</p>
-          <p className="mt-0.5 text-xs text-[#475569]">View your past journeys</p>
+          <p className="text-sm font-bold text-[#202923]">Ticket history</p>
+          <p className="mt-0.5 text-xs text-[#647067]">View your past journeys</p>
         </div>
-        <ChevronRight className="h-4 w-4 text-[#94A3B8]" />
+        <ChevronRight className="h-4 w-4 text-[#647067]" />
       </Link>
 
       <SettingsGroup title="Account & security">
@@ -74,7 +74,7 @@ export default function ProfilePage() {
           logout();
           router.replace("/login");
         }}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#FECACA] bg-white text-sm font-bold text-[#DC2626]"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-[#EFC2C2] bg-white text-sm font-bold text-[#C43D3D]"
       >
         <LogOut className="h-4 w-4" /> Sign out
       </button>
@@ -85,8 +85,8 @@ export default function ProfilePage() {
 function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#475569]">{title}</p>
-      <div className="overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-white divide-y divide-[#EEF2F7]">{children}</div>
+      <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#647067]">{title}</p>
+      <div className="overflow-hidden rounded-[18px] border border-[#D9E3D8] bg-white divide-y divide-[#E9EDE5]">{children}</div>
     </section>
   );
 }
@@ -94,10 +94,10 @@ function SettingsGroup({ title, children }: { title: string; children: ReactNode
 function SettingRow({ icon: Icon, label, right, onClick }: { icon: typeof User; label: string; right?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
-      <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#F1F5F9] text-[#475569]"><Icon className="h-4 w-4" /></span>
-      <span className="flex-1 text-sm font-bold text-[#0F172A]">{label}</span>
-      {right && <span className="rounded-full bg-[#ECFDF5] px-2 py-1 text-[8px] font-bold uppercase text-[#059669]">{right}</span>}
-      <ChevronRight className="h-4 w-4 text-[#94A3B8]" />
+      <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#E9EDE5] text-[#647067]"><Icon className="h-4 w-4" /></span>
+      <span className="flex-1 text-sm font-bold text-[#202923]">{label}</span>
+      {right && <span className="rounded-full bg-[#E8F5EC] px-2 py-1 text-[8px] font-bold uppercase text-[#16804A]">{right}</span>}
+      <ChevronRight className="h-4 w-4 text-[#647067]" />
     </button>
   );
 }

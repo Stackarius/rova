@@ -144,29 +144,29 @@ export default function LandingPage() {
 
 function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E2E8F0]/80 bg-white safe-top">
+    <header className="sticky top-0 z-40 border-b border-[#D9E3D8]/80 bg-white safe-top">
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10 xl:px-12">
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-[#0F172A] text-white shadow-[0_8px_24px_rgba(15,23,42,0.12)]">
+          <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-[#202923] text-white shadow-[0_8px_24px_rgba(32,41,35,0.12)]">
             <Bus className="h-[18px] w-[18px]" strokeWidth={2.2} />
           </span>
           <div>
-            <span className="block text-[15px] font-bold tracking-[-0.02em] text-[#0F172A]">ROVA</span>
-            <span className="hidden text-[8px] font-bold uppercase tracking-[0.16em] text-[#94A3B8] sm:block">Campus mobility</span>
+            <span className="block text-[15px] font-bold tracking-[-0.02em] text-[#202923]">ROVA</span>
+            <span className="hidden text-[8px] font-bold uppercase tracking-[0.16em] text-[#647067] sm:block">Campus mobility</span>
           </div>
         </Link>
 
-        <nav className="hidden items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-1 text-[13px] font-semibold text-[#475569] md:flex">
-          <a href="#challenge" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#0F172A]">
+        <nav className="hidden items-center rounded-full border border-[#D9E3D8] bg-[#F4F2E9] p-1 text-[13px] font-semibold text-[#647067] md:flex">
+          <a href="#challenge" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#202923]">
             About
           </a>
-          <a href="#tickets" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#0F172A]">
+          <a href="#tickets" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#202923]">
             Digital tickets
           </a>
-          <a href="#fleet" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#0F172A]">
+          <a href="#fleet" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#202923]">
             Fleet
           </a>
-          <a href="#how" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#0F172A]">
+          <a href="#how" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#202923]">
             How it works
           </a>
         </nav>
@@ -174,13 +174,13 @@ function SiteHeader() {
         <div className="flex items-center gap-2">
           <Link
             href="/login"
-            className="hidden h-10 items-center px-3 text-[13px] font-bold text-[#475569] transition-colors hover:text-[#0F172A] sm:flex"
+            className="hidden h-10 items-center px-3 text-[13px] font-bold text-[#647067] transition-colors hover:text-[#202923] sm:flex"
           >
             Sign in
           </Link>
           <Link
             href="/register"
-            className="flex h-10 items-center gap-2 rounded-full bg-[#2563EB] px-4 text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(37,99,235,0.18)] transition-transform hover:-translate-y-0.5"
+            className="flex h-10 items-center gap-2 rounded-full bg-[#176B52] px-4 text-[13px] font-bold text-white shadow-[0_10px_24px_rgba(23,107,82,0.18)] transition-transform hover:-translate-y-0.5"
           >
             Get started
             <ArrowRight className="h-3.5 w-3.5" />
@@ -202,7 +202,7 @@ function Hero() {
         <Reveal>
           <h1 className="max-w-[650px] text-[clamp(3.2rem,8.4vw,6.6rem)] font-bold leading-[0.88] tracking-[-0.065em] lg:text-[clamp(4.2rem,6.2vw,6.8rem)]">
             Campus transportation.
-            <span className="mt-2 block text-[#2563EB]">Reimagined.</span>
+            <span className="mt-2 block text-[#176B52]">Reimagined.</span>
           </h1>
           <p className="mt-7 max-w-md text-base leading-relaxed text-ink-muted sm:text-lg">
             Your campus. Your journey. One digital ticket.
@@ -210,9 +210,9 @@ function Hero() {
 
           <div className="mt-8 flex flex-wrap items-center gap-3 sm:gap-4">
             <Link href="/register">
-              <button className="group inline-flex h-14 items-center justify-center gap-3 rounded-full bg-[#2563EB] px-7 text-[15px] font-bold text-white shadow-sm transition-transform duration-300 hover:-translate-y-0.5 focus-ring">
+              <button className="group inline-flex h-14 items-center justify-center gap-3 rounded-full bg-[#176B52] px-7 text-[15px] font-bold text-white shadow-sm transition-transform duration-300 hover:-translate-y-0.5 focus-ring">
                 Get Started
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#2563EB]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#176B52]">
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </span>
               </button>
@@ -271,12 +271,12 @@ function HeroPassCard() {
         fill="none"
         aria-hidden
       >
-        <path d="M-40 340C90 210 210 350 350 250C490 150 586 118 800 242" stroke="#2563EB" strokeWidth="92" strokeLinecap="round" />
-        <path d="M-40 340C90 210 210 350 350 250C490 150 586 118 800 242" stroke="#60A5FA" strokeWidth="2" strokeDasharray="8 16" opacity="0.75" />
+        <path d="M-40 340C90 210 210 350 350 250C490 150 586 118 800 242" stroke="#176B52" strokeWidth="92" strokeLinecap="round" />
+        <path d="M-40 340C90 210 210 350 350 250C490 150 586 118 800 242" stroke="#B8D96B" strokeWidth="2" strokeDasharray="8 16" opacity="0.75" />
       </svg>
 
-      <div className="absolute left-[5%] top-[18%] z-20 h-[12px] w-[12px] rounded-full border-[3px] border-[#2563EB] bg-white shadow-[0_0_0_6px_rgba(37,99,235,0.10)] sm:left-[8%]" />
-      <div className="absolute right-[11%] top-[29%] z-20 h-[12px] w-[12px] rounded-full border-[3px] border-[#059669] bg-white shadow-[0_0_0_6px_rgba(22,163,74,0.10)]" />
+      <div className="absolute left-[5%] top-[18%] z-20 h-[12px] w-[12px] rounded-full border-[3px] border-[#176B52] bg-white shadow-[0_0_0_6px_rgba(23,107,82,0.10)] sm:left-[8%]" />
+      <div className="absolute right-[11%] top-[29%] z-20 h-[12px] w-[12px] rounded-full border-[3px] border-[#16804A] bg-white shadow-[0_0_0_6px_rgba(22,128,74,0.10)]" />
 
       <motion.div
         className="absolute inset-x-0 bottom-[8%] z-10 h-[62%] sm:bottom-[6%] sm:h-[68%] lg:inset-x-[8%] lg:bottom-[12%] lg:h-[58%] xl:inset-x-[10%] xl:h-[62%]"
@@ -290,32 +290,32 @@ function HeroPassCard() {
       </motion.div>
 
       <motion.div
-        className="absolute bottom-[7%] right-[2%] z-30 w-[118px] rotate-[7deg] rounded-[24px] border-[5px] border-[#0F172A] bg-white p-1 shadow-[0_24px_60px_rgba(0,0,0,0.36)] sm:bottom-[11%] sm:right-[4%] sm:w-[150px] lg:bottom-[13%] lg:right-[1%] lg:w-[166px]"
+        className="absolute bottom-[7%] right-[2%] z-30 w-[118px] rotate-[7deg] rounded-[24px] border-[5px] border-[#202923] bg-white p-1 shadow-[0_24px_60px_rgba(0,0,0,0.36)] sm:bottom-[11%] sm:right-[4%] sm:w-[150px] lg:bottom-[13%] lg:right-[1%] lg:w-[166px]"
         initial={{ opacity: 0, y: 14, rotate: 10 }}
         animate={{ opacity: 1, y: 0, rotate: 7 }}
         transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="overflow-hidden rounded-[17px] bg-[#F8FAFC] text-[#0F172A]">
+        <div className="overflow-hidden rounded-[17px] bg-[#F4F2E9] text-[#202923]">
           <div className="flex items-center justify-between px-3 pb-1 pt-2.5">
-            <span className="text-[7px] font-bold uppercase tracking-[0.16em] text-slate-400">ROVA</span>
-            <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
+            <span className="text-[7px] font-bold uppercase tracking-[0.16em] text-ink-muted">ROVA</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-[#16804A]" />
           </div>
-          <div className="mx-2 mt-1 rounded-xl bg-[#2563EB] px-3 py-3 text-white">
+          <div className="mx-2 mt-1 rounded-xl bg-[#176B52] px-3 py-3 text-white">
             <p className="text-[7px] font-semibold uppercase tracking-[0.12em] text-white/70">Digital ticket</p>
             <p className="mt-1 text-[11px] font-bold leading-tight sm:text-[13px]">Gate → SUB</p>
           </div>
           <div className="grid grid-cols-[1fr_48px] items-end gap-2 px-3 py-3 sm:grid-cols-[1fr_58px]">
             <div>
-              <p className="flex items-center gap-1 text-[7px] font-semibold uppercase tracking-[0.1em] text-[#059669]">
-                <span className="h-1 w-1 rounded-full bg-[#059669]" /> Valid today
+              <p className="flex items-center gap-1 text-[7px] font-semibold uppercase tracking-[0.1em] text-[#16804A]">
+                <span className="h-1 w-1 rounded-full bg-[#16804A]" /> Valid today
               </p>
               <p className="mt-1 text-[9px] font-bold sm:text-[11px]">14:05 PM</p>
-              <p className="mt-1 text-[7px] text-slate-400">Seat 04</p>
+              <p className="mt-1 text-[7px] text-ink-muted">Seat 04</p>
             </div>
             <div className="grid aspect-square place-items-center rounded-lg bg-white p-1 shadow-sm">
               <div className="grid h-full w-full grid-cols-5 gap-[2px]">
                 {Array.from({ length: 25 }).map((_, i) => (
-                  <span key={i} className={(i * 7 + i * i) % 5 < 2 ? "bg-[#0F172A]" : "bg-transparent"} />
+                  <span key={i} className={(i * 7 + i * i) % 5 < 2 ? "bg-[#202923]" : "bg-transparent"} />
                 ))}
               </div>
             </div>
@@ -369,14 +369,14 @@ function ShuttleIllustration() {
         d="M468 102 h 30 a 12 12 0 0 1 12 12 v 36 a 12 12 0 0 1 -12 12 h -30 z"
         fill="url(#shuttleGlass)"
       />
-      <rect x="292" y="102" width="42" height="102" rx="5" fill="#0F172A" stroke="#2563EB" />
+      <rect x="292" y="102" width="42" height="102" rx="5" fill="#202923" stroke="#176B52" />
       <line x1="313" y1="106" x2="313" y2="200" stroke="#333333" />
       <line
         x1="92"
         y1="188"
         x2="512"
         y2="188"
-        stroke="#2563EB"
+        stroke="#176B52"
         strokeOpacity="0.9"
         strokeWidth="2"
       />
@@ -401,15 +401,15 @@ function ShuttleIllustration() {
 
 function ChallengeSection() {
   return (
-    <section id="challenge" className="scroll-mt-20 overflow-hidden bg-[#F8FAFC]">
+    <section id="challenge" className="scroll-mt-20 overflow-hidden bg-[#F4F2E9]">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24 xl:px-12">
         <Reveal>
           <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr] lg:items-end">
-            <h2 className="max-w-[780px] text-[clamp(2.9rem,6.5vw,5.8rem)] font-bold leading-[0.92] tracking-[-0.06em] text-[#0F172A]">
+            <h2 className="max-w-[780px] text-[clamp(2.9rem,6.5vw,5.8rem)] font-bold leading-[0.92] tracking-[-0.06em] text-[#202923]">
               Less waiting. Better movement.
-              <span className="block text-[#2563EB]">A smarter campus.</span>
+              <span className="block text-[#176B52]">A smarter campus.</span>
             </h2>
-            <p className="max-w-md text-base leading-relaxed text-[#475569] lg:pb-2">
+            <p className="max-w-md text-base leading-relaxed text-[#647067] lg:pb-2">
               ROVA connects digital transport ticketing, campus queue intelligence and fleet
               coordination to make getting around campus more predictable.
             </p>
@@ -432,7 +432,7 @@ function ChallengeSection() {
               number="02"
               title="Queue Intelligence"
               body="Know what's happening at campus bus stations through community reports and station activity updates."
-              tone="blue"
+              tone="forest"
             />
           </Reveal>
           <Reveal delay={0.14} className="md:col-span-4">
@@ -461,12 +461,12 @@ function SolutionCard({
   number: string;
   title: string;
   body: string;
-  tone: "dark" | "blue" | "light";
+  tone: "dark" | "forest" | "light";
 }) {
   const tones = {
-    dark: "min-h-[390px] bg-[#0F172A] text-white",
-    blue: "min-h-[390px] bg-[#2563EB] text-white",
-    light: "min-h-[390px] bg-white text-[#0F172A] border border-[#E2E8F0]"
+    dark: "min-h-[390px] bg-[#202923] text-white",
+    forest: "min-h-[390px] bg-[#176B52] text-white",
+    light: "min-h-[390px] bg-white text-[#202923] border border-[#D9E3D8]"
   };
 
   return (
@@ -476,12 +476,12 @@ function SolutionCard({
       transition={{ duration: 0.25, ease: "easeOut" }}
     >
       <div className="flex items-center justify-between">
-        <span className={cn("text-[10px] font-bold uppercase tracking-[0.16em]", tone === "light" ? "text-[#475569]" : "text-white/55")}>
+        <span className={cn("text-[10px] font-bold uppercase tracking-[0.16em]", tone === "light" ? "text-[#647067]" : "text-white/55")}>
           {number}
         </span>
         <span className={cn(
           "flex h-11 w-11 items-center justify-center rounded-full border",
-          tone === "light" ? "border-[#E2E8F0] bg-[#F8FAFC] text-[#2563EB]" : "border-white/15 bg-white/[0.07] text-[#60A5FA]"
+          tone === "light" ? "border-[#D9E3D8] bg-[#F4F2E9] text-[#176B52]" : "border-white/15 bg-white/[0.07] text-[#B8D96B]"
         )}>
           <Icon className="h-5 w-5" />
         </span>
@@ -491,14 +491,14 @@ function SolutionCard({
         <h3 className="max-w-[280px] text-[clamp(1.8rem,3vw,2.55rem)] font-bold leading-[1] tracking-[-0.04em]">
           {title}
         </h3>
-        <p className={cn("mt-4 max-w-sm text-sm leading-relaxed", tone === "light" ? "text-[#475569]" : "text-white/62")}>
+        <p className={cn("mt-4 max-w-sm text-sm leading-relaxed", tone === "light" ? "text-[#647067]" : "text-white/62")}>
           {body}
         </p>
       </div>
 
       <span className={cn(
         "absolute -right-12 top-[38%] h-32 w-32 rounded-full border",
-        tone === "light" ? "border-[#BFDBFE]" : "border-white/10"
+        tone === "light" ? "border-[#E4EFD0]" : "border-white/10"
       )} />
     </motion.article>
   );
@@ -515,10 +515,10 @@ function CampusJourneyVisual() {
 
   return (
     <div ref={journeyRef} className="relative min-h-[460px] sm:min-h-[520px]">
-      <div className="absolute inset-x-[8%] bottom-[8%] h-[66%] rounded-[32px] bg-[#E7F0FF]" />
+      <div className="absolute inset-x-[8%] bottom-[8%] h-[66%] rounded-[32px] bg-[#EAF2ED]" />
       <svg className="absolute inset-x-[4%] bottom-[11%] h-[58%] w-[92%]" viewBox="0 0 700 340" fill="none" aria-hidden>
-        <path d="M25 270C150 120 240 310 365 190C475 84 575 135 675 55" stroke="#2563EB" strokeWidth="58" strokeLinecap="round" />
-        <path d="M25 270C150 120 240 310 365 190C475 84 575 135 675 55" stroke="#60A5FA" strokeWidth="2" strokeDasharray="10 16" />
+        <path d="M25 270C150 120 240 310 365 190C475 84 575 135 675 55" stroke="#176B52" strokeWidth="58" strokeLinecap="round" />
+        <path d="M25 270C150 120 240 310 365 190C475 84 575 135 675 55" stroke="#B8D96B" strokeWidth="2" strokeDasharray="10 16" />
       </svg>
 
       {[
@@ -531,10 +531,10 @@ function CampusJourneyVisual() {
           className="absolute z-20 flex items-center gap-2"
           style={{ left: stop.left, right: stop.right, bottom: stop.bottom }}
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-full border-4 border-white bg-[#2563EB] shadow-[0_8px_24px_rgba(37,99,235,0.25)]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full border-4 border-white bg-[#176B52] shadow-[0_8px_24px_rgba(23,107,82,0.25)]">
             <MapPin className="h-4 w-4 text-white" />
           </span>
-          <span className="rounded-full bg-white px-3 py-2 text-[10px] font-bold text-[#0F172A] shadow-card">
+          <span className="rounded-full bg-white px-3 py-2 text-[10px] font-bold text-[#202923] shadow-card">
             {stop.label}
           </span>
         </div>
@@ -548,23 +548,23 @@ function CampusJourneyVisual() {
       </motion.div>
 
       <motion.div
-        className="absolute right-[2%] top-[4%] z-40 w-[150px] rotate-3 rounded-[22px] border border-[#E2E8F0] bg-white p-3 shadow-[0_24px_60px_rgba(15,23,42,0.16)] sm:w-[180px]"
+        className="absolute right-[2%] top-[4%] z-40 w-[150px] rotate-3 rounded-[22px] border border-[#D9E3D8] bg-white p-3 shadow-[0_24px_60px_rgba(32,41,35,0.16)] sm:w-[180px]"
         initial={{ opacity: 0, y: 10, rotate: 5 }}
         whileInView={{ opacity: 1, y: 0, rotate: 3 }}
         viewport={{ once: true }}
         transition={{ duration: 0.5, ease: "easeOut" }}
       >
         <div className="flex items-center justify-between">
-          <span className="text-[8px] font-bold uppercase tracking-[0.14em] text-[#475569]">Digital pass</span>
-          <CheckCircle2 className="h-4 w-4 text-[#2563EB]" />
+          <span className="text-[8px] font-bold uppercase tracking-[0.14em] text-[#647067]">Digital pass</span>
+          <CheckCircle2 className="h-4 w-4 text-[#176B52]" />
         </div>
-        <div className="mt-3 grid grid-cols-[1fr_44px] items-center gap-2 rounded-xl bg-[#0F172A] p-3 text-white">
+        <div className="mt-3 grid grid-cols-[1fr_44px] items-center gap-2 rounded-xl bg-[#202923] p-3 text-white">
           <div>
             <p className="text-[7px] text-white/50">Gate → SUB</p>
             <p className="mt-1 text-[10px] font-bold">Valid now</p>
           </div>
           <div className="grid aspect-square place-items-center rounded-lg bg-white">
-            <QrCode className="h-7 w-7 text-[#0F172A]" />
+            <QrCode className="h-7 w-7 text-[#202923]" />
           </div>
         </div>
       </motion.div>
@@ -701,13 +701,13 @@ function PassMeta({ label, value }: { label: string; value: string }) {
 
 function TicketingSection() {
   return (
-    <section id="tickets" className="scroll-mt-20 bg-[#0B1224] text-white">
+    <section id="tickets" className="scroll-mt-20 bg-[#0F3D2F] text-white">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24 xl:px-12">
         <Reveal>
           <div className="grid gap-6 lg:grid-cols-[1fr_0.55fr] lg:items-end">
             <h2 className="max-w-[720px] text-[clamp(3rem,7vw,6rem)] font-bold leading-[0.92] tracking-[-0.06em]">
               One ticket.
-              <span className="block text-[#60A5FA]">Every ride.</span>
+              <span className="block text-[#B8D96B]">Every ride.</span>
             </h2>
             <p className="max-w-sm text-base leading-relaxed text-white/58 lg:pb-2">
               Book, scan and board. The whole journey lives in one simple pass.
@@ -737,7 +737,7 @@ function TicketJourney() {
           <div className="relative grid grid-cols-4 gap-2">
             <div className="absolute left-[12%] right-[12%] top-7 h-px bg-white/15" />
             <motion.div
-              className="absolute left-[12%] top-7 h-px origin-left bg-[#60A5FA]"
+              className="absolute left-[12%] top-7 h-px origin-left bg-[#B8D96B]"
               initial={{ width: "0%" }}
               whileInView={{ width: "76%" }}
               viewport={{ once: true }}
@@ -754,8 +754,8 @@ function TicketJourney() {
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.08 }}
                 >
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[#111B31] shadow-[0_12px_30px_rgba(0,0,0,0.22)]">
-                    <Icon className="h-5 w-5 text-[#60A5FA]" />
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/10 bg-[#125640] shadow-[0_12px_30px_rgba(0,0,0,0.22)]">
+                    <Icon className="h-5 w-5 text-[#B8D96B]" />
                   </div>
                   <p className="mt-4 text-sm font-bold">{step.label}</p>
                   <p className="mt-1 hidden text-[10px] text-white/42 sm:block">{step.detail}</p>
@@ -766,71 +766,71 @@ function TicketJourney() {
         </div>
 
         <motion.div
-          className="mx-auto w-full max-w-[530px] overflow-hidden rounded-[20px] bg-[#F8FAFC] text-[#0F172A] shadow-[0_28px_70px_rgba(0,0,0,0.32)]"
+          className="mx-auto w-full max-w-[530px] overflow-hidden rounded-[20px] bg-[#F4F2E9] text-[#202923] shadow-[0_28px_70px_rgba(0,0,0,0.32)]"
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4">
+          <div className="flex items-center justify-between border-b border-[#D9E3D8] px-5 py-4">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#176B52] text-white">
                 <Bus className="h-4 w-4" />
               </span>
               <div>
                 <p className="text-[9px] font-bold uppercase tracking-[0.16em]">ROVA</p>
-                <p className="mt-0.5 text-[8px] text-[#475569]">Digital transport ticket</p>
+                <p className="mt-0.5 text-[8px] text-[#647067]">Digital transport ticket</p>
               </div>
             </div>
-            <span className="flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[8px] font-bold uppercase text-[#059669]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" /> Valid
+            <span className="flex items-center gap-1.5 rounded-full bg-[#E8F5EC] px-2.5 py-1 text-[8px] font-bold uppercase text-[#16804A]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#16804A]" /> Valid
             </span>
           </div>
 
           <div className="grid grid-cols-[1fr_112px] gap-0 sm:grid-cols-[1fr_150px]">
             <div className="p-5 sm:p-6">
-              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-[#475569]">Campus shuttle · Service 04</p>
+              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-[#647067]">Campus shuttle · Service 04</p>
               <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
                 <div>
-                  <p className="text-[8px] text-[#475569]">FROM</p>
+                  <p className="text-[8px] text-[#647067]">FROM</p>
                   <p className="mt-1 text-base font-bold sm:text-xl">Campus Gate</p>
                 </div>
-                <ArrowRight className="h-5 w-5 text-[#2563EB]" />
+                <ArrowRight className="h-5 w-5 text-[#176B52]" />
                 <div className="text-right">
-                  <p className="text-[8px] text-[#475569]">TO</p>
+                  <p className="text-[8px] text-[#647067]">TO</p>
                   <p className="mt-1 text-base font-bold sm:text-xl">SUB Hub</p>
                 </div>
               </div>
 
-              <div className="mt-6 grid grid-cols-3 border-t border-[#E2E8F0] pt-4">
+              <div className="mt-6 grid grid-cols-3 border-t border-[#D9E3D8] pt-4">
                 <div>
-                  <p className="text-[7px] font-bold uppercase tracking-wide text-[#475569]">Date</p>
+                  <p className="text-[7px] font-bold uppercase tracking-wide text-[#647067]">Date</p>
                   <p className="mt-1 text-[10px] font-bold">12 Dec 2026</p>
                 </div>
-                <div className="border-x border-[#E2E8F0] pl-3">
-                  <p className="text-[7px] font-bold uppercase tracking-wide text-[#475569]">Time</p>
+                <div className="border-x border-[#D9E3D8] pl-3">
+                  <p className="text-[7px] font-bold uppercase tracking-wide text-[#647067]">Time</p>
                   <p className="mt-1 text-[10px] font-bold">14:05</p>
                 </div>
                 <div className="pl-3">
-                  <p className="text-[7px] font-bold uppercase tracking-wide text-[#475569]">Seat</p>
+                  <p className="text-[7px] font-bold uppercase tracking-wide text-[#647067]">Seat</p>
                   <p className="mt-1 text-[10px] font-bold">04</p>
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-dashed border-[#CBD5E1] pt-4">
+              <div className="mt-5 flex items-center justify-between border-t border-dashed border-[#D9E3D8] pt-4">
                 <div>
-                  <p className="text-[7px] font-bold uppercase tracking-wide text-[#475569]">Passenger</p>
+                  <p className="text-[7px] font-bold uppercase tracking-wide text-[#647067]">Passenger</p>
                   <p className="mt-1 text-[10px] font-bold">ROVA Student</p>
                 </div>
-                <p className="text-lg font-bold text-[#2563EB]">₦150</p>
+                <p className="text-lg font-bold text-[#176B52]">₦150</p>
               </div>
             </div>
 
-            <div className="flex flex-col items-center justify-between border-l border-dashed border-[#CBD5E1] px-3 py-5">
-              <div className="w-[82px] rounded-xl border border-[#E2E8F0] bg-white p-2 sm:w-[108px]">
+            <div className="flex flex-col items-center justify-between border-l border-dashed border-[#D9E3D8] px-3 py-5">
+              <div className="w-[82px] rounded-xl border border-[#D9E3D8] bg-white p-2 sm:w-[108px]">
                 <QrPreview />
               </div>
-              <p className="-rotate-90 whitespace-nowrap text-[7px] font-bold tracking-[0.2em] text-[#475569]">ROVA-2026-9841</p>
+              <p className="-rotate-90 whitespace-nowrap text-[7px] font-bold tracking-[0.2em] text-[#647067]">ROVA-2026-9841</p>
             </div>
           </div>
         </motion.div>
@@ -978,35 +978,35 @@ function MiniBusGraphic({ moving = false }: { moving?: boolean }) {
   return (
     <div
       className={cn(
-        "relative h-[52px] w-[78px] shrink-0 rounded-[12px] border-[3px] border-white bg-[#F8FAFC] shadow-[0_10px_24px_rgba(0,0,0,0.28)]",
+        "relative h-[52px] w-[78px] shrink-0 rounded-[12px] border-[3px] border-white bg-[#F4F2E9] shadow-[0_10px_24px_rgba(0,0,0,0.28)]",
         moving && "h-[58px] w-[92px]"
       )}
       aria-hidden
     >
-      <div className="absolute left-[9px] right-[9px] top-[7px] grid h-[20px] grid-cols-3 gap-[3px] rounded-[5px] bg-[#0F172A] p-[3px]">
-        <span className="rounded-[2px] bg-[#60A5FA]/75" />
-        <span className="rounded-[2px] bg-[#60A5FA]/75" />
-        <span className="rounded-[2px] bg-[#60A5FA]/75" />
+      <div className="absolute left-[9px] right-[9px] top-[7px] grid h-[20px] grid-cols-3 gap-[3px] rounded-[5px] bg-[#202923] p-[3px]">
+        <span className="rounded-[2px] bg-[#B8D96B]/75" />
+        <span className="rounded-[2px] bg-[#B8D96B]/75" />
+        <span className="rounded-[2px] bg-[#B8D96B]/75" />
       </div>
-      <span className="absolute bottom-[8px] left-[8px] h-[6px] w-[15px] rounded-sm bg-[#2563EB]" />
-      <span className="absolute bottom-[8px] right-[8px] h-[6px] w-[15px] rounded-sm bg-[#2563EB]" />
-      <span className="absolute bottom-[-7px] left-[12px] h-[13px] w-[13px] rounded-full border-[3px] border-[#0F172A] bg-[#94A3B8]" />
-      <span className="absolute bottom-[-7px] right-[12px] h-[13px] w-[13px] rounded-full border-[3px] border-[#0F172A] bg-[#94A3B8]" />
+      <span className="absolute bottom-[8px] left-[8px] h-[6px] w-[15px] rounded-sm bg-[#176B52]" />
+      <span className="absolute bottom-[8px] right-[8px] h-[6px] w-[15px] rounded-sm bg-[#176B52]" />
+      <span className="absolute bottom-[-7px] left-[12px] h-[13px] w-[13px] rounded-full border-[3px] border-[#202923] bg-[#647067]" />
+      <span className="absolute bottom-[-7px] right-[12px] h-[13px] w-[13px] rounded-full border-[3px] border-[#202923] bg-[#647067]" />
     </div>
   );
 }
 
 function FleetSection() {
   return (
-    <section id="fleet" className="scroll-mt-20 overflow-hidden bg-[#F8FAFC]">
+    <section id="fleet" className="scroll-mt-20 overflow-hidden bg-[#F4F2E9]">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24 xl:px-12">
         <Reveal>
           <div className="grid gap-6 lg:grid-cols-[1fr_0.5fr] lg:items-end">
-            <h2 className="max-w-[700px] text-[clamp(3rem,7vw,6rem)] font-bold leading-[0.92] tracking-[-0.06em] text-[#0F172A]">
+            <h2 className="max-w-[700px] text-[clamp(3rem,7vw,6rem)] font-bold leading-[0.92] tracking-[-0.06em] text-[#202923]">
               Every stop,
-              <span className="block text-[#2563EB]">connected.</span>
+              <span className="block text-[#176B52]">connected.</span>
             </h2>
-            <p className="max-w-sm text-base leading-relaxed text-[#475569] lg:pb-2">
+            <p className="max-w-sm text-base leading-relaxed text-[#647067] lg:pb-2">
               Live demand helps the campus network move together.
             </p>
           </div>
@@ -1022,19 +1022,19 @@ function FleetSection() {
 
 function FleetConsole() {
   return (
-    <div className="relative min-h-[520px] overflow-hidden rounded-[30px] bg-[#0F172A] p-5 text-white shadow-[0_30px_80px_rgba(15,23,42,0.16)] sm:min-h-[580px] sm:p-8">
+    <div className="relative min-h-[520px] overflow-hidden rounded-[30px] bg-[#202923] p-5 text-white shadow-[0_30px_80px_rgba(32,41,35,0.16)] sm:min-h-[580px] sm:p-8">
       <div className="relative z-20 flex items-center justify-between">
         <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-white/60">
           Campus network
         </span>
-        <span className="flex items-center gap-2 rounded-full bg-[#2563EB] px-3 py-2 text-[9px] font-bold">
+        <span className="flex items-center gap-2 rounded-full bg-[#176B52] px-3 py-2 text-[9px] font-bold">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" /> Live
         </span>
       </div>
 
       <svg className="absolute inset-x-5 bottom-5 h-[78%] w-[calc(100%-40px)] sm:inset-x-8 sm:w-[calc(100%-64px)]" viewBox="0 0 900 500" fill="none" aria-hidden>
-        <path d="M50 390C165 260 230 420 360 300C480 188 600 270 850 105" stroke="#2563EB" strokeWidth="42" strokeLinecap="round" />
-        <path d="M50 390C165 260 230 420 360 300C480 188 600 270 850 105" stroke="#60A5FA" strokeWidth="2" strokeDasharray="12 18" />
+        <path d="M50 390C165 260 230 420 360 300C480 188 600 270 850 105" stroke="#176B52" strokeWidth="42" strokeLinecap="round" />
+        <path d="M50 390C165 260 230 420 360 300C480 188 600 270 850 105" stroke="#B8D96B" strokeWidth="2" strokeDasharray="12 18" />
       </svg>
 
       {[
@@ -1050,7 +1050,7 @@ function FleetConsole() {
         >
           <div className="flex items-center gap-2">
             <MiniBusGraphic />
-            <div className="hidden rounded-xl border border-white/10 bg-[#0F172A]/95 px-3 py-2 shadow-xl sm:block">
+            <div className="hidden rounded-xl border border-white/10 bg-[#202923]/95 px-3 py-2 shadow-xl sm:block">
               <p className="text-[10px] font-bold">{station.name}</p>
               <p className="mt-0.5 text-[8px] text-white/45">{station.riders}</p>
             </div>
@@ -1077,17 +1077,17 @@ function FleetConsole() {
 
 function CommunityQueueSection() {
   return (
-    <section className="scroll-mt-20 overflow-hidden bg-[#F8FAFC]">
+    <section className="scroll-mt-20 overflow-hidden bg-[#F4F2E9]">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24 xl:px-12">
         <Reveal>
-          <div className="relative isolate min-h-[610px] overflow-hidden rounded-[30px] bg-[#0F172A] px-6 py-10 text-white sm:px-10 lg:min-h-[520px] lg:px-12 lg:py-12">
-            <div className="absolute right-[-90px] top-[-150px] h-[340px] w-[340px] rounded-full border-[48px] border-[#60A5FA]/10" />
+          <div className="relative isolate min-h-[610px] overflow-hidden rounded-[30px] bg-[#202923] px-6 py-10 text-white sm:px-10 lg:min-h-[520px] lg:px-12 lg:py-12">
+            <div className="absolute right-[-90px] top-[-150px] h-[340px] w-[340px] rounded-full border-[48px] border-[#B8D96B]/10" />
 
             <div className="relative grid h-full gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
               <div className="relative z-20">
                 <h2 className="max-w-[540px] text-[clamp(3rem,6vw,5.5rem)] font-bold leading-[0.92] tracking-[-0.06em]">
                   Your update can
-                  <span className="block text-[#60A5FA]">move the next bus.</span>
+                  <span className="block text-[#B8D96B]">move the next bus.</span>
                 </h2>
                 <p className="mt-6 max-w-[470px] text-base leading-relaxed text-white/58">
                   At the station? Help other students know what's happening. Report queue conditions,
@@ -1096,15 +1096,15 @@ function CommunityQueueSection() {
 
                 <Link
                   href="/app/stations"
-                  className="group mt-8 inline-flex h-14 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-[15px] font-bold text-white shadow-sm transition-transform hover:-translate-y-0.5 sm:w-[285px]"
+                  className="group mt-8 inline-flex h-14 w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-[15px] font-bold text-white shadow-sm transition-transform hover:-translate-y-0.5 sm:w-[285px]"
                 >
                   Help Report Queue Activity
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#2563EB]">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#176B52]">
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </Link>
                 <p className="mt-4 flex items-center gap-2 text-[11px] font-medium text-white/42">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#60A5FA]" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#B8D96B]" />
                   Every report helps. No background location tracking required.
                 </p>
               </div>
@@ -1122,8 +1122,8 @@ function CommunityQueueVisual() {
   return (
     <div className="relative min-h-[390px] lg:min-h-[430px]">
       <svg className="absolute inset-x-0 bottom-[38px] h-[56%] w-full" viewBox="0 0 650 280" fill="none" aria-hidden>
-        <path d="M-20 230C120 100 220 250 330 150C440 52 540 85 680 20" stroke="#2563EB" strokeWidth="54" strokeLinecap="round" />
-        <path d="M-20 230C120 100 220 250 330 150C440 52 540 85 680 20" stroke="#60A5FA" strokeWidth="2" strokeDasharray="10 14" />
+        <path d="M-20 230C120 100 220 250 330 150C440 52 540 85 680 20" stroke="#176B52" strokeWidth="54" strokeLinecap="round" />
+        <path d="M-20 230C120 100 220 250 330 150C440 52 540 85 680 20" stroke="#B8D96B" strokeWidth="2" strokeDasharray="10 14" />
       </svg>
 
       <motion.div
@@ -1143,15 +1143,15 @@ function CommunityQueueVisual() {
           style={{ left: `${48 + person * 10}%`, bottom: `${72 + person * 5}px` }}
         >
           <div className="relative h-[72px] w-[38px]">
-            <span className="absolute left-1/2 top-0 h-7 w-7 -translate-x-1/2 rounded-full bg-[#BFDBFE]" />
-            <span className="absolute bottom-0 left-1/2 h-[50px] w-[28px] -translate-x-1/2 rounded-t-[14px] bg-[#2563EB]" />
-            <span className="absolute bottom-0 left-0 h-3 w-9 rounded-full bg-[#60A5FA]/35" />
+            <span className="absolute left-1/2 top-0 h-7 w-7 -translate-x-1/2 rounded-full bg-[#E4EFD0]" />
+            <span className="absolute bottom-0 left-1/2 h-[50px] w-[28px] -translate-x-1/2 rounded-t-[14px] bg-[#176B52]" />
+            <span className="absolute bottom-0 left-0 h-3 w-9 rounded-full bg-[#B8D96B]/35" />
           </div>
         </div>
       ))}
 
       <motion.div
-        className="absolute right-0 top-[10px] z-30 w-[210px] rounded-[20px] border border-white/10 bg-white p-4 text-[#0F172A] shadow-[0_24px_60px_rgba(0,0,0,0.28)] sm:right-[4%] sm:w-[250px] lg:top-[20px]"
+        className="absolute right-0 top-[10px] z-30 w-[210px] rounded-[20px] border border-white/10 bg-white p-4 text-[#202923] shadow-[0_24px_60px_rgba(0,0,0,0.28)] sm:right-[4%] sm:w-[250px] lg:top-[20px]"
         initial={{ opacity: 0, y: 14, rotate: 2 }}
         whileInView={{ opacity: 1, y: 0, rotate: -1 }}
         viewport={{ once: true }}
@@ -1159,25 +1159,25 @@ function CommunityQueueVisual() {
       >
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-[#475569]">Campus station</p>
+            <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-[#647067]">Campus station</p>
             <p className="mt-1 text-sm font-bold">SUB Hub</p>
           </div>
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#EAF2ED] text-[#176B52]">
             <MapPin className="h-4 w-4" />
           </span>
         </div>
 
-        <div className="mt-4 rounded-[14px] border border-[#D97706]/20 bg-[#FFFBEB] p-3">
+        <div className="mt-4 rounded-[14px] border border-[#A9650B]/20 bg-[#FFF3D9] p-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#92400E]">Queue condition</p>
-              <p className="mt-1 text-[13px] font-bold text-[#78350F]">Moderate</p>
+              <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#8A5209]">Queue condition</p>
+              <p className="mt-1 text-[13px] font-bold text-[#7A4A08]">Moderate</p>
             </div>
             <div className="flex items-end gap-1">
               {[12, 18, 24, 16].map((height, index) => (
                 <span
                   key={height}
-                  className={cn("w-1.5 rounded-full", index === 2 ? "bg-[#D97706]" : "bg-[#FDE68A]")}
+                  className={cn("w-1.5 rounded-full", index === 2 ? "bg-[#A9650B]" : "bg-[#F5DFAE]")}
                   style={{ height }}
                 />
               ))}
@@ -1185,10 +1185,10 @@ function CommunityQueueVisual() {
           </div>
         </div>
 
-        <div className="mt-3 border-t border-[#E2E8F0] pt-3">
-          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#475569]">Recent activity</p>
+        <div className="mt-3 border-t border-[#D9E3D8] pt-3">
+          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#647067]">Recent activity</p>
           <div className="mt-2 flex items-center gap-2 text-[10px] font-semibold">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ECFDF5] text-[#059669]">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8F5EC] text-[#16804A]">
               <CheckCircle2 className="h-3 w-3" />
             </span>
             3 reports in the last 10 min
@@ -1204,18 +1204,18 @@ function HowItWorksSection() {
     <section id="how" className="scroll-mt-20 bg-white">
       <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:px-10 lg:py-24 xl:px-12">
         <Reveal>
-          <h2 className="max-w-[760px] text-[clamp(3rem,7vw,6rem)] font-bold leading-[0.92] tracking-[-0.06em] text-[#0F172A]">
+          <h2 className="max-w-[760px] text-[clamp(3rem,7vw,6rem)] font-bold leading-[0.92] tracking-[-0.06em] text-[#202923]">
             Your journey,
-            <span className="text-[#2563EB]"> simplified.</span>
+            <span className="text-[#176B52]"> simplified.</span>
           </h2>
         </Reveal>
 
         <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: UserPlus, index: "01", title: "Create", body: "Open your account", tone: "bg-[#EFF6FF] text-[#2563EB]" },
-            { icon: CreditCard, index: "02", title: "Book", body: "Choose your route", tone: "bg-[#0F172A] text-white" },
-            { icon: ScanLine, index: "03", title: "Board", body: "Scan once", tone: "bg-[#2563EB] text-white" },
-            { icon: CheckCircle2, index: "04", title: "Arrive", body: "Scan to complete", tone: "bg-[#E0F2FE] text-[#0F172A]" }
+            { icon: UserPlus, index: "01", title: "Create", body: "Open your account", tone: "bg-[#EAF2ED] text-[#176B52]" },
+            { icon: CreditCard, index: "02", title: "Book", body: "Choose your route", tone: "bg-[#202923] text-white" },
+            { icon: ScanLine, index: "03", title: "Board", body: "Scan once", tone: "bg-[#176B52] text-white" },
+            { icon: CheckCircle2, index: "04", title: "Arrive", body: "Scan to complete", tone: "bg-[#EAF2ED] text-[#202923]" }
           ].map((card, index) => (
             <Reveal key={card.title} delay={index * 0.07}>
               <HowCard {...card} />
@@ -1268,9 +1268,9 @@ function HowCard({
 
 function SiteFooter() {
   return (
-    <footer className="overflow-hidden bg-[#0B1224] text-white">
+    <footer className="overflow-hidden bg-[#0F3D2F] text-white">
       <div className="mx-auto max-w-7xl px-5 pb-8 pt-16 sm:px-8 lg:px-10 lg:pt-20 xl:px-12">
-        <div className="relative overflow-hidden rounded-[30px] bg-[#2563EB] px-6 py-10 sm:px-10 sm:py-12 lg:px-12">
+        <div className="relative overflow-hidden rounded-[30px] bg-[#176B52] px-6 py-10 sm:px-10 sm:py-12 lg:px-12">
           <div className="absolute -right-24 -top-28 h-72 w-72 rounded-full border-[46px] border-white/[0.08]" />
           <svg className="absolute bottom-0 right-0 h-[70%] w-[48%] opacity-30" viewBox="0 0 500 220" fill="none" aria-hidden>
             <path d="M-20 190C90 95 175 210 290 120C365 60 430 78 520 22" stroke="white" strokeWidth="3" strokeDasharray="8 12" />
@@ -1279,15 +1279,15 @@ function SiteFooter() {
             <div>
               <h2 className="mt-4 max-w-[670px] text-[clamp(2.8rem,7vw,5.8rem)] font-bold leading-[0.92] tracking-[-0.06em]">
                 Move across campus,
-                <span className="block text-[#BFDBFE]">without the wait.</span>
+                <span className="block text-[#E4EFD0]">without the wait.</span>
               </h2>
             </div>
           <Link
             href="/register"
-            className="group flex h-14 w-full shrink-0 items-center justify-between rounded-full bg-white px-5 text-[15px] font-bold text-[#0F172A] transition-transform hover:-translate-y-0.5 focus-ring sm:w-[220px]"
+            className="group flex h-14 w-full shrink-0 items-center justify-between rounded-full bg-white px-5 text-[15px] font-bold text-[#202923] transition-transform hover:-translate-y-0.5 focus-ring sm:w-[220px]"
           >
             Get Started
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2563EB] text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#176B52] text-white">
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </span>
           </Link>
@@ -1297,7 +1297,7 @@ function SiteFooter() {
         <div className="mt-12 grid gap-10 border-b border-white/10 pb-12 md:grid-cols-[1.8fr_1fr_1fr_1fr_1fr] md:gap-8 lg:mt-16 lg:pb-16">
           <div>
             <Link href="/" className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-[11px] bg-[#2563EB]">
+              <span className="flex h-10 w-10 items-center justify-center rounded-[11px] bg-[#176B52]">
                 <Bus className="h-5 w-5" strokeWidth={2.2} />
               </span>
               <span className="text-[24px] font-bold tracking-tight">ROVA</span>

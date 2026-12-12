@@ -47,7 +47,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
   if (error || !data) {
     return (
       <div className="space-y-4">
-        <Link href="/app" className="flex items-center gap-2 text-sm font-bold text-[#475569]"><ArrowLeft className="h-4 w-4" /> Back home</Link>
+        <Link href="/app" className="flex items-center gap-2 text-sm font-bold text-[#647067]"><ArrowLeft className="h-4 w-4" /> Back home</Link>
         <Alert tone="danger" title="Payment not found">{error?.message || "We could not find this payment."}</Alert>
       </div>
     );
@@ -58,29 +58,29 @@ export default function CheckoutPage({ params }: { params: { reference: string }
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <Link href="/app/buy" className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] bg-white"><ArrowLeft className="h-4 w-4" /></Link>
+        <Link href="/app/buy" className="grid h-10 w-10 place-items-center rounded-full border border-[#D9E3D8] bg-white"><ArrowLeft className="h-4 w-4" /></Link>
         <div>
-          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#0F172A]">Checkout</h1>
+          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#202923]">Checkout</h1>
         </div>
       </div>
 
       {mock && (
-        <div className="rounded-[16px] border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-xs leading-relaxed text-[#92400E]">
+        <div className="rounded-[16px] border border-[#F5DFAE] bg-[#FFF3D9] px-4 py-3 text-xs leading-relaxed text-[#8A5209]">
           Demo payment — no real money is moved and no card details are collected.
         </div>
       )}
 
-      <div className="overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white">
-        <div className="flex items-end justify-between bg-[#0F172A] p-5 text-white">
+      <div className="overflow-hidden rounded-[22px] border border-[#D9E3D8] bg-white">
+        <div className="flex items-end justify-between bg-[#202923] p-5 text-white">
           <div>
             <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-white/45">Amount</p>
             <p className="mt-2 text-[32px] font-bold tracking-[-0.04em]">{formatNaira(payment.amountKobo)}</p>
           </div>
-          <span className={cn("rounded-full px-2.5 py-1 text-[8px] font-bold uppercase", payment.status === "SUCCESSFUL" ? "bg-[#ECFDF5] text-[#059669]" : "bg-white/10 text-white/70")}>
+          <span className={cn("rounded-full px-2.5 py-1 text-[8px] font-bold uppercase", payment.status === "SUCCESSFUL" ? "bg-[#E8F5EC] text-[#16804A]" : "bg-white/10 text-white/70")}>
             {status.label}
           </span>
         </div>
-        <div className="divide-y divide-[#EEF2F7] px-5">
+        <div className="divide-y divide-[#E9EDE5] px-5">
           <Row label="Reference" value={payment.reference} mono />
           <Row label="Provider" value={mock ? "Mock (demo)" : payment.provider} />
           <Row label="Created" value={formatDateTime(payment.createdAt)} />
@@ -91,26 +91,26 @@ export default function CheckoutPage({ params }: { params: { reference: string }
 
       {payment.status === "SUCCESSFUL" ? (
         <div className="space-y-3">
-          <div className="flex items-center justify-center gap-2 rounded-[16px] bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#059669]"><CheckCircle2 className="h-4 w-4" /> Payment successful</div>
-          <Link href="/app/tickets" className="flex h-12 items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white">View my tickets <ArrowRight className="h-4 w-4" /></Link>
+          <div className="flex items-center justify-center gap-2 rounded-[16px] bg-[#E8F5EC] px-4 py-3 text-sm font-bold text-[#16804A]"><CheckCircle2 className="h-4 w-4" /> Payment successful</div>
+          <Link href="/app/tickets" className="flex h-12 items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white">View my tickets <ArrowRight className="h-4 w-4" /></Link>
         </div>
       ) : payment.status === "PENDING" ? (
         mock ? (
-          <button onClick={onMockPay} disabled={paying} className="flex h-[52px] w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white">
+          <button onClick={onMockPay} disabled={paying} className="flex h-[52px] w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white">
             <span className="flex items-center gap-2">{paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />} Pay {formatNaira(payment.amountKobo)}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         ) : (
-          <div className="flex items-center justify-center gap-2 rounded-[16px] border border-[#E2E8F0] bg-white px-4 py-4 text-sm text-[#475569]"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for confirmation</div>
+          <div className="flex items-center justify-center gap-2 rounded-[16px] border border-[#D9E3D8] bg-white px-4 py-4 text-sm text-[#647067]"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for confirmation</div>
         )
       ) : (
         <div className="space-y-3">
-          <div className="flex items-start gap-2 rounded-[16px] border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#DC2626]"><XCircle className="mt-0.5 h-4 w-4 shrink-0" /> This payment is {status.label.toLowerCase()} and no ticket was issued.</div>
-          <Link href="/app/buy" className="flex h-12 items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white">Start a new purchase <ArrowRight className="h-4 w-4" /></Link>
+          <div className="flex items-start gap-2 rounded-[16px] border border-[#EFC2C2] bg-[#FCEAEA] px-4 py-3 text-sm text-[#C43D3D]"><XCircle className="mt-0.5 h-4 w-4 shrink-0" /> This payment is {status.label.toLowerCase()} and no ticket was issued.</div>
+          <Link href="/app/buy" className="flex h-12 items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white">Start a new purchase <ArrowRight className="h-4 w-4" /></Link>
         </div>
       )}
 
-      <p className="flex items-center justify-center gap-1 text-[10px] text-[#475569]"><ShieldCheck className="h-3 w-3" /> Ticket issued only after server verification.</p>
+      <p className="flex items-center justify-center gap-1 text-[10px] text-[#647067]"><ShieldCheck className="h-3 w-3" /> Ticket issued only after server verification.</p>
     </div>
   );
 }
@@ -118,8 +118,8 @@ export default function CheckoutPage({ params }: { params: { reference: string }
 function Row({ label, value, mono }: { label: string; value: React.ReactNode; mono?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 py-3 text-sm">
-      <span className="text-[#475569]">{label}</span>
-      <span className={mono ? "font-mono text-[10px] text-[#0F172A]" : "font-bold text-[#0F172A]"}>{value}</span>
+      <span className="text-[#647067]">{label}</span>
+      <span className={mono ? "font-mono text-[10px] text-[#202923]" : "font-bold text-[#202923]"}>{value}</span>
     </div>
   );
 }

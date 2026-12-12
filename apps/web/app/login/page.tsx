@@ -41,20 +41,20 @@ function LoginForm() {
   }
 
   return (
-    <div className="grid min-h-[100dvh] bg-[#F8FAFC] lg:grid-cols-[1fr_480px]">
-      <section className="relative hidden overflow-hidden bg-[#0F172A] p-12 text-white lg:flex lg:flex-col">
+    <div className="grid min-h-[100dvh] bg-[#F4F2E9] lg:grid-cols-[1fr_480px]">
+      <section className="relative hidden overflow-hidden bg-[#202923] p-12 text-white lg:flex lg:flex-col">
         <Link href="/" className="relative flex items-center gap-2.5">
-          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#2563EB]" />
+          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#176B52]" />
           <span className="text-sm font-bold">ROVA</span>
         </Link>
         <div className="relative my-auto max-w-xl">
           <h2 className="text-[64px] font-bold leading-[0.92] tracking-[-0.06em]">
-            Your campus.<br />One connected<br /><span className="text-[#60A5FA]">journey.</span>
+            Your campus.<br />One connected<br /><span className="text-[#B8D96B]">journey.</span>
           </h2>
           <div className="mt-10 grid max-w-lg grid-cols-3 gap-3">
             {[{ icon: QrCode, label: "Digital tickets" }, { icon: MapPin, label: "Live stations" }, { icon: ShieldCheck, label: "Secure access" }].map((item) => (
               <div key={item.label} className="rounded-[16px] border border-white/10 bg-white/[0.04] p-4">
-                <item.icon className="h-5 w-5 text-[#60A5FA]" />
+                <item.icon className="h-5 w-5 text-[#B8D96B]" />
                 <p className="mt-3 text-xs font-bold">{item.label}</p>
               </div>
             ))}
@@ -65,14 +65,14 @@ function LoginForm() {
 
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 py-7 safe-top lg:max-w-[480px] lg:justify-center lg:px-10">
         <Link href="/" className="mb-8 flex items-center gap-2.5 lg:mb-10">
-          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#0F172A]" />
+          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#202923]" />
           <span className="text-sm font-bold lg:hidden">ROVA</span>
         </Link>
         <div>
-          <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#0F172A]">Welcome back</h1>
-          <p className="mt-2 text-sm text-[#475569]">Log in to buy tickets and manage trips.</p>
+          <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#202923]">Welcome back</h1>
+          <p className="mt-2 text-sm text-[#647067]">Log in to buy tickets and manage trips.</p>
         </div>
-        <Card className="mt-7 border-[#E2E8F0] shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
+        <Card className="mt-7 border-[#D9E3D8] shadow-[0_18px_50px_rgba(32,41,35,0.06)]">
         <CardBody className="space-y-4">
           <form onSubmit={onSubmit} className="space-y-4">
             <Input
@@ -96,7 +96,7 @@ function LoginForm() {
               placeholder="••••••••"
             />
             {error && <Alert tone="danger">{error}</Alert>}
-            <button type="submit" disabled={submitting} className="flex h-[52px] w-full items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white disabled:bg-[#94A3B8]">
+            <button type="submit" disabled={submitting} className="flex h-[52px] w-full items-center justify-center rounded-full bg-[#176B52] text-sm font-bold text-white disabled:bg-[#647067]">
               Log in
             </button>
           </form>

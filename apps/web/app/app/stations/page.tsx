@@ -168,11 +168,11 @@ export default function StationsPage() {
     <div className="space-y-5">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#0F172A]">Queue intelligence</h1>
+          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#202923]">Queue intelligence</h1>
         </div>
         <button
           type="button"
-          className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#2563EB] px-4 text-sm font-bold text-white disabled:bg-[#94A3B8]"
+          className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#176B52] px-4 text-sm font-bold text-white disabled:bg-[#647067]"
           disabled={!selectedStation}
           onClick={() => selectedStation && setReporting(selectedStation)}
         >
@@ -232,10 +232,10 @@ export default function StationsPage() {
         <section>
           <div className="flex items-end justify-between gap-2">
             <div>
-              <h2 className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#0F172A]">Queue alerts</h2>
+              <h2 className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#202923]">Queue alerts</h2>
             </div>
             {alerts.length > 0 && (
-              <span className="rounded-full bg-[#FEF2F2] px-2.5 py-1 text-[9px] font-bold text-[#DC2626]">
+              <span className="rounded-full bg-[#FCEAEA] px-2.5 py-1 text-[9px] font-bold text-[#C43D3D]">
                 {alerts.length} active
               </span>
             )}
@@ -243,9 +243,9 @@ export default function StationsPage() {
 
           <div className="mt-3 space-y-2">
             {alerts.length === 0 ? (
-              <div className="rounded-[18px] border border-[#D1FAE5] bg-[#ECFDF5] p-4">
-                <p className="text-sm font-bold text-[#059669]">Conditions look steady</p>
-                <p className="mt-1 text-xs text-[#475569]">No urgent station alerts right now.</p>
+              <div className="rounded-[18px] border border-[#E8F5EC] bg-[#E8F5EC] p-4">
+                <p className="text-sm font-bold text-[#16804A]">Conditions look steady</p>
+                <p className="mt-1 text-xs text-[#647067]">No urgent station alerts right now.</p>
               </div>
             ) : (
               alerts.slice(0, 4).map((alert, i) => (
@@ -254,19 +254,19 @@ export default function StationsPage() {
                   className={cn(
                     "flex gap-3 rounded-[18px] border p-4",
                     i === 0
-                      ? "border-[#2563EB] bg-[#0F172A] text-white"
-                      : "border-[#E2E8F0] bg-white text-[#0F172A]"
+                      ? "border-[#176B52] bg-[#202923] text-white"
+                      : "border-[#D9E3D8] bg-white text-[#202923]"
                   )}
                 >
                   <span className={cn(
                     "grid h-9 w-9 shrink-0 place-items-center rounded-[10px]",
-                    i === 0 ? "bg-[#2563EB] text-white" : "bg-[#EFF6FF] text-[#2563EB]"
+                    i === 0 ? "bg-[#176B52] text-white" : "bg-[#EAF2ED] text-[#176B52]"
                   )}>
                     <alert.icon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
                     <p className="text-sm font-bold">{alert.title}</p>
-                    <p className={cn("mt-1 text-xs leading-relaxed", i === 0 ? "text-white/58" : "text-[#475569]")}>
+                    <p className={cn("mt-1 text-xs leading-relaxed", i === 0 ? "text-white/58" : "text-[#647067]")}>
                       {alert.body}
                     </p>
                   </div>
@@ -353,17 +353,17 @@ function QueuePositionPanel({
   const markerCount = Math.min(10, Math.max(queueSize > 0 ? 5 : 0, Math.min(queueSize, 10)));
 
   return (
-    <section className="overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white">
-      <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3 sm:px-5">
+    <section className="overflow-hidden rounded-[22px] border border-[#D9E3D8] bg-white">
+      <div className="flex items-center justify-between border-b border-[#D9E3D8] px-4 py-3 sm:px-5">
         <div>
-          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Live position</p>
-          <p className="mt-0.5 text-sm font-bold text-[#0F172A]">{station.stationName}</p>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">Live position</p>
+          <p className="mt-0.5 text-sm font-bold text-[#202923]">{station.stationName}</p>
         </div>
         <span
           title={live?.confidenceReasons?.join(" · ")}
           className={cn(
             "rounded-full px-2.5 py-1 text-[8px] font-bold uppercase",
-            confidence === "HIGH" ? "bg-[#ECFDF5] text-[#059669]" : confidence === "MEDIUM" ? "bg-[#FFFBEB] text-[#92400E]" : "bg-[#F1F5F9] text-[#475569]"
+            confidence === "HIGH" ? "bg-[#E8F5EC] text-[#16804A]" : confidence === "MEDIUM" ? "bg-[#FFF3D9] text-[#8A5209]" : "bg-[#E9EDE5] text-[#647067]"
           )}
         >
           {confidence} confidence{live ? ` · ${live.confidenceScore}` : ""}
@@ -371,15 +371,15 @@ function QueuePositionPanel({
       </div>
 
       <div className="grid lg:grid-cols-[1.25fr_0.75fr]">
-        <div className="relative min-h-[300px] overflow-hidden bg-[#F8FAFC] p-4 sm:p-5">
-          <div className="absolute left-1/2 top-5 h-[1px] w-[78%] -translate-x-1/2 bg-[#CBD5E1]" />
-          <div className="relative z-10 mx-auto flex h-16 w-28 items-center justify-center rounded-[12px] border-[3px] border-white bg-[#2563EB] text-white shadow-[0_12px_30px_rgba(37,99,235,0.18)]">
+        <div className="relative min-h-[300px] overflow-hidden bg-[#F4F2E9] p-4 sm:p-5">
+          <div className="absolute left-1/2 top-5 h-[1px] w-[78%] -translate-x-1/2 bg-[#D9E3D8]" />
+          <div className="relative z-10 mx-auto flex h-16 w-28 items-center justify-center rounded-[12px] border-[3px] border-white bg-[#176B52] text-white shadow-[0_12px_30px_rgba(23,107,82,0.18)]">
             <Bus className="h-7 w-7" />
-            <span className="absolute -bottom-2 h-3 w-3 rounded-full border-2 border-[#F8FAFC] bg-[#60A5FA]" />
+            <span className="absolute -bottom-2 h-3 w-3 rounded-full border-2 border-[#F4F2E9] bg-[#B8D96B]" />
           </div>
 
-          <div className="absolute left-1/2 top-[92px] h-[15px] w-[15px] -translate-x-1/2 rounded-full bg-[#2563EB]">
-            <span className="absolute left-1/2 top-full h-[72px] w-px -translate-x-1/2 border-l border-dashed border-[#94A3B8]" />
+          <div className="absolute left-1/2 top-[92px] h-[15px] w-[15px] -translate-x-1/2 rounded-full bg-[#176B52]">
+            <span className="absolute left-1/2 top-full h-[72px] w-px -translate-x-1/2 border-l border-dashed border-[#647067]" />
           </div>
 
           <div className="absolute inset-x-4 bottom-10 flex items-end justify-center gap-2 sm:gap-3">
@@ -390,7 +390,7 @@ function QueuePositionPanel({
               return (
                 <div key={index} className="relative flex flex-col items-center">
                   {isBehindVisibleCount && (
-                    <span className="absolute -top-6 whitespace-nowrap text-[8px] font-bold text-[#475569]">+{queueSize - markerCount + 1}</span>
+                    <span className="absolute -top-6 whitespace-nowrap text-[8px] font-bold text-[#647067]">+{queueSize - markerCount + 1}</span>
                   )}
                   <motion.span
                     initial={{ opacity: 0, y: -8 }}
@@ -398,7 +398,7 @@ function QueuePositionPanel({
                     transition={{ delay: index * 0.05 }}
                     className={cn(
                       "grid h-9 w-9 place-items-center rounded-full border-[3px] border-white text-[9px] font-bold shadow-sm",
-                      isCurrent ? "h-11 w-11 bg-[#2563EB] text-white" : "bg-[#BFDBFE] text-[#1E40AF]"
+                      isCurrent ? "h-11 w-11 bg-[#176B52] text-white" : "bg-[#E4EFD0] text-[#125640]"
                     )}
                   >
                     {isCurrent ? "YOU" : positionFromFront}
@@ -407,15 +407,15 @@ function QueuePositionPanel({
               );
             })}
           </div>
-          <p className="absolute bottom-4 left-0 right-0 text-center text-[8px] font-bold uppercase tracking-[0.14em] text-[#94A3B8]">
+          <p className="absolute bottom-4 left-0 right-0 text-center text-[8px] font-bold uppercase tracking-[0.14em] text-[#647067]">
             End of estimated queue
           </p>
         </div>
 
-        <div className="border-t border-[#E2E8F0] p-4 lg:border-l lg:border-t-0 lg:p-5">
+        <div className="border-t border-[#D9E3D8] p-4 lg:border-l lg:border-t-0 lg:p-5">
           {me?.active ? (
             <>
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Your estimate</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">Your estimate</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Metric label="Position" value={`#${currentPosition}`} />
                 <Metric label="Ahead" value={`${peopleAhead ?? 0}`} />
@@ -432,19 +432,19 @@ function QueuePositionPanel({
                   value={activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Stable"}
                 />
               </div>
-              <p className="mt-3 text-[10px] leading-relaxed text-[#475569]">
+              <p className="mt-3 text-[10px] leading-relaxed text-[#647067]">
                 Estimated with approximately {(me?.spacingMetres ?? live?.spacingMetres ?? 0.8).toFixed(1)} metres of spacing
                 {live?.spacingCalibrated ? `, calibrated from ${live.boardingsLastHour} recent boardings` : ""}. This is not exact physical tracking.
               </p>
               <div className="mt-4 grid grid-cols-3 gap-2">
-                <button type="button" onClick={onRenew} disabled={loading} className="h-10 rounded-full border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">Renew</button>
-                <button type="button" onClick={onCorrect} className="h-10 rounded-full border border-[#BFDBFE] text-xs font-bold text-[#2563EB]">Correct</button>
-                <button type="button" onClick={onLeave} disabled={loading} className="h-10 rounded-full border border-[#FECACA] text-xs font-bold text-[#DC2626]">Leave</button>
+                <button type="button" onClick={onRenew} disabled={loading} className="h-10 rounded-full border border-[#D9E3D8] text-xs font-bold text-[#202923]">Renew</button>
+                <button type="button" onClick={onCorrect} className="h-10 rounded-full border border-[#E4EFD0] text-xs font-bold text-[#176B52]">Correct</button>
+                <button type="button" onClick={onLeave} disabled={loading} className="h-10 rounded-full border border-[#EFC2C2] text-xs font-bold text-[#C43D3D]">Leave</button>
               </div>
             </>
           ) : (
             <>
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Before you join</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">Before you join</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <Metric label="People waiting" value={`${queueSize}`} />
                 <Metric
@@ -454,16 +454,16 @@ function QueuePositionPanel({
                 <Metric label="Queue length" value={lengthMin != null ? `~${lengthMin.toFixed(1)}–${lengthMax?.toFixed(1)}m` : "Estimating"} />
                 <Metric label="Activity" value={activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Stable"} />
               </div>
-              <button type="button" onClick={onJoin} className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white">
+              <button type="button" onClick={onJoin} className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white">
                 {queueSize > 0 ? "Join this queue" : "Start this queue"} <ArrowRight className="h-4 w-4" />
               </button>
-              <p className="mt-3 text-[10px] leading-relaxed text-[#475569]">
+              <p className="mt-3 text-[10px] leading-relaxed text-[#647067]">
                 Only join if you are physically at this station and joining the line.
                 {queueSize === 0 ? " Starting opens the queue and puts you first." : ""}
               </p>
             </>
           )}
-          {error && <p className="mt-3 text-xs font-medium text-[#DC2626]">{error}</p>}
+          {error && <p className="mt-3 text-xs font-medium text-[#C43D3D]">{error}</p>}
         </div>
       </div>
     </section>
@@ -472,9 +472,9 @@ function QueuePositionPanel({
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-      <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#94A3B8]">{label}</p>
-      <p className="mt-1 text-sm font-bold text-[#0F172A]">{value}</p>
+    <div className="rounded-[12px] border border-[#D9E3D8] bg-[#F4F2E9] p-3">
+      <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#647067]">{label}</p>
+      <p className="mt-1 text-sm font-bold text-[#202923]">{value}</p>
     </div>
   );
 }
@@ -494,7 +494,7 @@ function JoinQueueModal({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/50 sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#202923]/50 sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Confirm queue join"
@@ -503,18 +503,18 @@ function JoinQueueModal({
       }}
     >
       <div className="w-full max-w-md rounded-t-[28px] bg-white px-5 pb-[calc(var(--safe-bottom)+20px)] pt-3 sm:rounded-[28px] sm:pb-5">
-        <div className="mx-auto h-1 w-10 rounded-full bg-[#CBD5E1]" />
+        <div className="mx-auto h-1 w-10 rounded-full bg-[#D9E3D8]" />
         <div className="mt-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#0F172A]">
+            <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#202923]">
               {starting ? `Start the queue at ${stationName}?` : `Join ${stationName}?`}
             </h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#475569]">
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#E9EDE5] text-[#647067]">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-[#475569]">
+        <p className="mt-4 text-sm leading-relaxed text-[#647067]">
           {starting
             ? "No one is checked in yet. Confirm that you are physically at this station - you will be first in line and others can join behind you."
             : "Confirm that you are physically at this station and joining the physical line. Your position is an estimate, not exact tracking."}
@@ -523,7 +523,7 @@ function JoinQueueModal({
           type="button"
           onClick={onConfirm}
           disabled={loading}
-          className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white disabled:bg-[#94A3B8]"
+          className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white disabled:bg-[#647067]"
         >
           {loading ? "Joining…" : starting ? "I am starting this queue" : "I am joining this queue"}
           <ArrowRight className="h-4 w-4" />
@@ -568,7 +568,7 @@ function PositionCorrectionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/50 sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#202923]/50 sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Correct queue position"
@@ -577,18 +577,18 @@ function PositionCorrectionModal({
       }}
     >
       <div className="w-full max-w-md rounded-t-[28px] bg-white px-5 pb-[calc(var(--safe-bottom)+20px)] pt-3 sm:rounded-[28px] sm:pb-5">
-        <div className="mx-auto h-1 w-10 rounded-full bg-[#CBD5E1]" />
+        <div className="mx-auto h-1 w-10 rounded-full bg-[#D9E3D8]" />
         <div className="mt-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="mt-1 text-xl font-bold text-[#0F172A]">Where are you in line?</h2>
+            <h2 className="mt-1 text-xl font-bold text-[#202923]">Where are you in line?</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#475569]"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#E9EDE5] text-[#647067]"><X className="h-4 w-4" /></button>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-[#475569]">
+        <p className="mt-3 text-xs leading-relaxed text-[#647067]">
           Adjust your estimated place at {stationName}. This changes only your queue estimate and is limited to the active queue.
         </p>
         <label className="mt-5 block">
-          <span className="mb-2 block text-xs font-bold text-[#0F172A]">Estimated position</span>
+          <span className="mb-2 block text-xs font-bold text-[#202923]">Estimated position</span>
           <Input
             name="queuePosition"
             type="number"
@@ -598,8 +598,8 @@ function PositionCorrectionModal({
             onChange={(event) => setPosition(Math.max(1, Math.min(count, Number(event.target.value) || 1)))}
           />
         </label>
-        {error && <p className="mt-3 text-xs font-medium text-[#DC2626]">{error}</p>}
-        <button type="button" onClick={submit} disabled={submitting} className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white disabled:bg-[#94A3B8]">
+        {error && <p className="mt-3 text-xs font-medium text-[#C43D3D]">{error}</p>}
+        <button type="button" onClick={submit} disabled={submitting} className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#176B52] text-sm font-bold text-white disabled:bg-[#647067]">
           {submitting ? "Updating…" : "Update estimated position"}
         </button>
       </div>
@@ -629,10 +629,10 @@ function QueueHero({
   const [stationMenuOpen, setStationMenuOpen] = useState(false);
 
   return (
-    <div className="grid gap-3 rounded-[22px] bg-[#0F172A] p-4 text-white sm:grid-cols-[1fr_auto] sm:items-center sm:px-5">
+    <div className="grid gap-3 rounded-[22px] bg-[#202923] p-4 text-white sm:grid-cols-[1fr_auto] sm:items-center sm:px-5">
       <div className="min-w-0">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-[#2563EB]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-[#176B52]">
             <Bus className="h-4 w-4" />
           </span>
           <div className="relative min-w-0 flex-1">
@@ -668,11 +668,11 @@ function QueueHero({
                       }}
                       className={cn(
                         "flex w-full items-center justify-between rounded-[9px] px-3 py-2.5 text-left text-xs font-bold",
-                        selected ? "bg-[#EFF6FF] text-[#2563EB]" : "text-[#0F172A] hover:bg-[#F8FAFC]"
+                        selected ? "bg-[#EAF2ED] text-[#176B52]" : "text-[#202923] hover:bg-[#F4F2E9]"
                       )}
                     >
                       <span className="truncate">{item.stationName}</span>
-                      {selected && <span className="ml-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />}
+                      {selected && <span className="ml-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#176B52]" />}
                     </button>
                   );
                 })}
@@ -695,7 +695,7 @@ function QueueHero({
           <p className="mt-1 whitespace-nowrap text-sm font-bold">{meta.waitLabel}</p>
         </div>
         <button type="button" onClick={onReport} className="px-3 py-2 text-center sm:px-5">
-          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#60A5FA]">Update</p>
+          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#B8D96B]">Update</p>
           <p className="mt-1 flex items-center justify-center text-sm font-bold"><TrendIcon className="mr-1 h-3.5 w-3.5" /> Report</p>
         </button>
       </div>
@@ -748,25 +748,25 @@ function QueueStationCard({
       className={cn(
         "min-h-[82px] rounded-[16px] border bg-white p-3.5 text-left transition",
         selected
-          ? "border-[#2563EB] shadow-[0_8px_24px_rgba(37,99,235,0.08)]"
-          : "border-[#E2E8F0] hover:border-[#BFDBFE]"
+          ? "border-[#176B52] shadow-[0_8px_24px_rgba(23,107,82,0.08)]"
+          : "border-[#D9E3D8] hover:border-[#E4EFD0]"
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="truncate text-sm font-bold text-[#0F172A]">{station.stationName}</p>
+        <p className="truncate text-sm font-bold text-[#202923]">{station.stationName}</p>
         <span className={cn(
           "shrink-0 rounded-full px-2 py-0.5 text-[8px] font-bold uppercase",
-          meta.level === "HIGH" ? "bg-[#FEF2F2] text-[#DC2626]" : meta.level === "MODERATE" ? "bg-[#FFFBEB] text-[#D97706]" : "bg-[#EFF6FF] text-[#2563EB]"
+          meta.level === "HIGH" ? "bg-[#FCEAEA] text-[#C43D3D]" : meta.level === "MODERATE" ? "bg-[#FFF3D9] text-[#A9650B]" : "bg-[#EAF2ED] text-[#176B52]"
         )}>
           {meta.level}
         </span>
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <p className="text-xs text-[#475569]">
+        <p className="text-xs text-[#647067]">
           {stale ? "Needs update" : `${station.queueSize} waiting`}
         </p>
-        <p className="text-[10px] font-bold text-[#2563EB]">
+        <p className="text-[10px] font-bold text-[#176B52]">
           {stale ? freshnessLabel(station.freshness) : meta.waitLabel}
         </p>
       </div>

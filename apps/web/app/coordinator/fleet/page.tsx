@@ -322,7 +322,7 @@ function VehicleCard({ vehicle, onChanged }: { vehicle: Vehicle; onChanged: () =
             </p>
             <p className="mt-0.5 font-medium">{vehicle.homeStationName}</p>
           </div>
-          <div className={`rounded-lg p-2.5 ${deployedAway ? "bg-amber-50" : "bg-surface-muted"}`}>
+          <div className={`rounded-lg p-2.5 ${deployedAway ? "bg-[#FFF3D9]" : "bg-surface-muted"}`}>
             <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-ink-muted">
               <MapPin className="h-3 w-3" /> Current
             </p>

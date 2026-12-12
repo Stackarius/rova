@@ -5,13 +5,34 @@
 :root {
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
-  --brand-blue: #2563EB;
-  --brand-blue-light: #60A5FA;
-  --brand-navy: #0F172A;
-  --brand-bg: #F8FAFC;
-  --brand-success: #059669;
-  --brand-warning: #D97706;
-  --brand-error: #DC2626;
+
+  /* Forest & Lime design tokens */
+  --color-primary: #176B52;
+  --color-primary-hover: #125640;
+  --color-primary-soft: #EAF2ED;
+  --color-secondary: #B8D96B;
+  --color-secondary-hover: #A6C958;
+
+  --color-background: #F4F2E9;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #E9EDE5;
+  --color-text: #202923;
+  --color-text-secondary: #647067;
+  --color-border: #D9E3D8;
+
+  --color-success: #16804A;
+  --color-success-bg: #E8F5EC;
+  --color-warning: #A9650B;
+  --color-warning-bg: #FFF3D9;
+  --color-error: #C43D3D;
+  --color-error-bg: #FCEAEA;
+  --color-info: #35745F;
+  --color-info-bg: #EAF2ED;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
 }
 
 html {

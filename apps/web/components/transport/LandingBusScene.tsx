@@ -29,13 +29,13 @@ function FallbackBus() {
       </mesh>
       <mesh position={[-0.25, 0.82, 0]} castShadow>
         <boxGeometry args={[2.25, 0.78, 1.32]} />
-        <meshStandardMaterial color="#0F172A" roughness={0.35} />
+        <meshStandardMaterial color="#202923" roughness={0.35} />
       </mesh>
       {[-1.15, 1.15].map((x) =>
         [-0.72, 0.72].map((z) => (
           <mesh key={`${x}-${z}`} position={[x, -0.48, z]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.34, 0.34, 0.18, 18]} />
-            <meshStandardMaterial color="#1E293B" />
+            <meshStandardMaterial color="#2C3630" />
           </mesh>
         ))
       )}
@@ -65,17 +65,17 @@ function GLTBBus() {
             name.includes("accent");
 
           if (isWindow) {
-            nextMaterial.color.set("#0F172A");
+            nextMaterial.color.set("#202923");
             nextMaterial.roughness = 0.18;
             nextMaterial.metalness = 0.12;
           } else if (isAccent) {
-            nextMaterial.color.set("#2563EB");
+            nextMaterial.color.set("#176B52");
             nextMaterial.roughness = 0.32;
           } else {
             const hsl = { h: 0, s: 0, l: 0 };
             nextMaterial.color.getHSL(hsl);
             if (hsl.l > 0.18 && hsl.s < 0.35) {
-              nextMaterial.color.set("#F8FAFC");
+              nextMaterial.color.set("#F4F2E9");
             }
             nextMaterial.roughness = 0.28;
             nextMaterial.metalness = 0.08;
@@ -95,8 +95,8 @@ function SceneFallback() {
     <div className="flex h-full items-center justify-center px-8">
       <div className="relative h-28 w-full max-w-[390px] rounded-[28px] bg-[#e7e7e2] shadow-[0_24px_30px_rgba(0,0,0,0.24)]">
         <div className="absolute left-[18%] right-[12%] top-4 h-12 rounded-xl bg-[#242222]" />
-        <div className="absolute bottom-3 left-[18%] h-7 w-7 rounded-full border-[7px] border-ink bg-slate-500" />
-        <div className="absolute bottom-3 right-[18%] h-7 w-7 rounded-full border-[7px] border-ink bg-slate-500" />
+        <div className="absolute bottom-3 left-[18%] h-7 w-7 rounded-full border-[7px] border-ink bg-ink-muted" />
+        <div className="absolute bottom-3 right-[18%] h-7 w-7 rounded-full border-[7px] border-ink bg-ink-muted" />
       </div>
     </div>
   );
@@ -151,10 +151,10 @@ function RouteStage() {
     <group>
       <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.58, 0]}>
         <circleGeometry args={[6.6, 64]} />
-        <meshStandardMaterial color="#2563EB" transparent opacity={0.08} roughness={1} />
+        <meshStandardMaterial color="#176B52" transparent opacity={0.08} roughness={1} />
       </mesh>
       <mesh geometry={geometry} receiveShadow>
-        <meshStandardMaterial color="#2563EB" roughness={0.72} metalness={0.04} />
+        <meshStandardMaterial color="#176B52" roughness={0.72} metalness={0.04} />
       </mesh>
       {[
         [-4.7, 0.8],
@@ -164,7 +164,7 @@ function RouteStage() {
         <group key={index} position={[x, -0.48, z]}>
           <mesh>
             <cylinderGeometry args={[0.28, 0.28, 0.06, 24]} />
-            <meshStandardMaterial color="#60A5FA" emissive="#2563EB" emissiveIntensity={0.25} />
+            <meshStandardMaterial color="#B8D96B" emissive="#176B52" emissiveIntensity={0.25} />
           </mesh>
           <mesh position={[0, 0.04, 0]}>
             <cylinderGeometry args={[0.1, 0.1, 0.08, 24]} />
@@ -236,9 +236,9 @@ export function LandingBusScene() {
             gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
           >
             <ambientLight intensity={1.8} />
-            <hemisphereLight intensity={1.1} color="#FFFFFF" groundColor="#2563EB" />
+            <hemisphereLight intensity={1.1} color="#FFFFFF" groundColor="#176B52" />
             <directionalLight position={[5, 8, 6]} intensity={3} castShadow />
-            <directionalLight position={[-6, 3, -4]} intensity={1.1} color="#60A5FA" />
+            <directionalLight position={[-6, 3, -4]} intensity={1.1} color="#B8D96B" />
             <RouteStage />
             <RollingBus visibleRef={visibleRef} />
           </Canvas>

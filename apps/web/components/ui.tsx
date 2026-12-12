@@ -36,11 +36,11 @@ const buttonVariants: Record<ButtonVariant, string> = {
   brand: "bg-primary text-white hover:bg-primary-dark active:bg-primary-dark disabled:bg-neutral-400",
   secondary: "bg-white text-ink border border-line hover:bg-surface-secondary active:bg-neutral-100",
   ghost: "bg-transparent text-ink hover:bg-surface-secondary",
-  danger: "bg-danger text-white hover:bg-red-800",
-  success: "bg-success text-white hover:bg-emerald-700",
+  danger: "bg-danger text-white hover:bg-[#A32E2E]",
+  success: "bg-success text-white hover:bg-[#126B3E]",
   inverse: "bg-white text-ink hover:bg-white/90 active:bg-white/80",
   inverseOutline: "border border-white/25 bg-transparent text-white hover:bg-white/5 active:bg-white/10",
-  dangerOutline: "border border-danger bg-white text-danger hover:bg-red-50 active:bg-red-100"
+  dangerOutline: "border border-danger bg-white text-danger hover:bg-[#FCEAEA] active:bg-[#F9DCDC]"
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -99,9 +99,9 @@ export function CardBody({ className, children }: { className?: string; children
 type BadgeTone = "neutral" | "success" | "danger" | "warn" | "outline" | "dark";
 const badgeTones: Record<BadgeTone, string> = {
   neutral: "bg-surface-secondary text-ink",
-  success: "bg-emerald-50 text-emerald-700",
-  danger: "bg-red-50 text-red-700",
-  warn: "bg-amber-50 text-amber-800",
+  success: "bg-[#E8F5EC] text-[#16804A]",
+  danger: "bg-[#FCEAEA] text-[#C43D3D]",
+  warn: "bg-[#FFF3D9] text-[#A9650B]",
   outline: "border border-line text-ink-muted",
   dark: "bg-ink text-white"
 };
@@ -257,9 +257,9 @@ export function Alert({
 }) {
   const tones = {
     neutral: "border-line bg-surface-muted text-ink",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    danger: "border-red-200 bg-red-50 text-red-900",
-    warn: "border-amber-200 bg-amber-50 text-amber-900"
+    success: "border-[#C9E5D3] bg-[#E8F5EC] text-[#0F4D2C]",
+    danger: "border-[#EFC2C2] bg-[#FCEAEA] text-[#7A2626]",
+    warn: "border-[#F0DDB4] bg-[#FFF3D9] text-[#7A4A08]"
   };
   return (
     <div className={cn("rounded-xl border px-3.5 py-3 text-sm", tones[tone])}>
@@ -343,7 +343,7 @@ export function StatusDot({ tone }: { tone: "success" | "danger" | "warn" | "neu
   const colors = {
     success: "bg-success",
     danger: "bg-danger",
-    warn: "bg-amber-500",
+    warn: "bg-[#A9650B]",
     neutral: "bg-neutral-400"
   };
   return <span className={cn("inline-block h-2 w-2 rounded-full", colors[tone])} />;

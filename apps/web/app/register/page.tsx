@@ -40,15 +40,15 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="grid min-h-[100dvh] bg-[#F8FAFC] lg:grid-cols-[1fr_520px]">
-      <section className="relative hidden overflow-hidden bg-[#0F172A] p-12 text-white lg:flex lg:flex-col">
+    <div className="grid min-h-[100dvh] bg-[#F4F2E9] lg:grid-cols-[1fr_520px]">
+      <section className="relative hidden overflow-hidden bg-[#202923] p-12 text-white lg:flex lg:flex-col">
         <Link href="/" className="relative flex items-center gap-2.5">
-          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#2563EB]" />
+          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#176B52]" />
           <span className="text-sm font-bold">ROVA</span>
         </Link>
         <div className="relative my-auto max-w-xl">
           <h2 className="text-[64px] font-bold leading-[0.92] tracking-[-0.06em]">
-            Create.<br />Book.<br /><span className="text-[#60A5FA]">Move.</span>
+            Create.<br />Book.<br /><span className="text-[#B8D96B]">Move.</span>
           </h2>
           <p className="mt-6 max-w-md text-sm leading-relaxed text-white/55">
             Digital tickets and live campus transport information in one account.
@@ -59,12 +59,12 @@ export default function RegisterPage() {
 
       <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 py-7 safe-top lg:max-w-[520px] lg:justify-center lg:px-10">
         <Link href="/" className="mb-7 flex items-center gap-2.5">
-          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#0F172A]" />
+          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#202923]" />
           <span className="text-sm font-bold lg:hidden">ROVA</span>
         </Link>
-        <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#0F172A]">Create account</h1>
-        <p className="mt-2 text-sm text-[#475569]">Register to buy digital tickets.</p>
-        <Card className="mt-6 border-[#E2E8F0] shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
+        <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#202923]">Create account</h1>
+        <p className="mt-2 text-sm text-[#647067]">Register to buy digital tickets.</p>
+        <Card className="mt-6 border-[#D9E3D8] shadow-[0_18px_50px_rgba(32,41,35,0.06)]">
         <CardBody>
           <form onSubmit={onSubmit} className="space-y-4">
             <Input label="Full name" name="name" required value={form.name} onChange={update("name")} placeholder="Ada Obi" />
@@ -98,7 +98,7 @@ export default function RegisterPage() {
               hint="Use at least 8 characters."
             />
             {error && <Alert tone="danger">{error}</Alert>}
-            <button type="submit" disabled={submitting} className="flex h-[52px] w-full items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white disabled:bg-[#94A3B8]">
+            <button type="submit" disabled={submitting} className="flex h-[52px] w-full items-center justify-center rounded-full bg-[#176B52] text-sm font-bold text-white disabled:bg-[#647067]">
               Create account
             </button>
           </form>

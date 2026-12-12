@@ -11,37 +11,43 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          DEFAULT: "#0F172A",
-          soft: "#1E293B",
-          muted: "#475569"
+          DEFAULT: "#202923",
+          soft: "#2C3630",
+          muted: "#647067"
         },
         primary: {
-          DEFAULT: "#2563EB",
-          dark: "#1D4ED8",
-          light: "#60A5FA",
-          soft: "#EFF6FF"
+          DEFAULT: "#176B52",
+          dark: "#125640",
+          hover: "#125640",
+          light: "#B8D96B",
+          soft: "#EAF2ED"
+        },
+        secondary: {
+          DEFAULT: "#B8D96B",
+          hover: "#A6C958"
         },
         surface: {
           DEFAULT: "#FFFFFF",
-          secondary: "#F1F5F9",
-          muted: "#F8FAFC"
+          secondary: "#E9EDE5",
+          muted: "#F4F2E9"
         },
-        line: "#E2E8F0",
-        success: "#059669",
-        danger: "#DC2626",
-        warn: "#D97706"
+        line: "#D9E3D8",
+        success: "#16804A",
+        danger: "#C43D3D",
+        warn: "#A9650B",
+        info: "#35745F"
       },
       borderRadius: {
         xl: "0.875rem",
         "2xl": "1.125rem"
       },
       fontFamily: {
-        sans: ["var(--font-barlow)", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
-        display: ["var(--font-barlow-condensed)", "var(--font-barlow)", "ui-sans-serif", "sans-serif"],
+        sans: ["Inter", "var(--font-barlow)", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
+        display: ["Inter", "var(--font-barlow-condensed)", "var(--font-barlow)", "ui-sans-serif", "sans-serif"],
         mono: ["var(--font-plex-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"]
       },
       boxShadow: {
-        card: "0 1px 2px rgba(15,23,42,0.04), 0 8px 24px rgba(37,99,235,0.06)"
+        card: "0 1px 2px rgba(32,41,35,0.04), 0 8px 24px rgba(23,107,82,0.06)"
       },
       keyframes: {
         "fade-in": {
