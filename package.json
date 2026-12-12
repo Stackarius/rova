@@ -8,5 +8,9 @@
     "build": "pnpm --filter @rova/web build",
     "lint": "pnpm --filter @rova/web lint"
   },
-  "packageManager": "pnpm@10.17.1"
+  "packageManager": "pnpm@10.17.1",
+  "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23"
+  }
 }

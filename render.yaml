@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: rova-api
+    runtime: go
+    plan: free
+    rootDir: api
+    buildCommand: go build -o server ./cmd/server
+    startCommand: ./server
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: PAYMENT_PROVIDER
+        value: mock
+      - key: API_ADDR
+        value: ":10000"
