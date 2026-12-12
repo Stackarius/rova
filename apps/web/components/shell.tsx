@@ -71,11 +71,52 @@ function UserChip() {
   );
 }
 
+function DesktopLogout() {
+  const { logout } = useAuth();
+  const router = useRouter();
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        logout();
+        router.replace("/login");
+      }}
+      className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/15 text-sm font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/10 focus-ring"
+    >
+      <LogOut className="h-4 w-4" />
+      Log out
+    </button>
+  );
+}
+
+function StaffDesktopLogout() {
+  const { logout } = useAuth();
+  const router = useRouter();
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        logout();
+        router.replace("/login");
+      }}
+      className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-semibold text-ink-muted transition-colors hover:border-primary-light hover:bg-primary-soft hover:text-primary focus-ring"
+    >
+      <LogOut className="h-4 w-4" />
+      Log out
+    </button>
+  );
+}
+
 export function StudentShell({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
   const wide =
-    pathname === "/app" || pathname === "/app/stations" || pathname === "/app/profile";
+    pathname === "/app" ||
+    pathname === "/app/tickets" ||
+    pathname === "/app/stations" ||
+    pathname === "/app/profile";
   const initials = (user?.name ?? "OAU Seat")
     .split(" ")
     .map((n) => n[0])
@@ -104,6 +145,7 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
             </p>
             <p className="mt-1">Simulated campus telemetry</p>
           </div>
+          <DesktopLogout />
           <Link
             href="/app/profile"
             className="flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/5"
@@ -184,8 +226,11 @@ export function StaffShell({
           </div>
         </div>
         <SideNav items={nav} />
-        <div className="mt-auto rounded-xl border border-line bg-surface-muted p-3 text-[11px] text-ink-muted">
-          Demonstration build. Operational data is labelled demo.
+        <div className="mt-auto space-y-3">
+          <div className="rounded-xl border border-line bg-surface-muted p-3 text-[11px] text-ink-muted">
+            Demonstration build. Operational data is labelled demo.
+          </div>
+          <StaffDesktopLogout />
         </div>
       </aside>
 

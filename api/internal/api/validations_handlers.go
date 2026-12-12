@@ -169,6 +169,12 @@ func (s *Server) handleValidation(w http.ResponseWriter, r *http.Request, vt dom
 		httpx.Error(w, err)
 		return
 	}
+	if vt == domain.ValidationBoarding {
+		if err := removeBoardedPassenger(r.Context(), tx, req.StationID, t.UserID); err != nil {
+			httpx.Error(w, err)
+			return
+		}
+	}
 
 	if err := tx.Commit(r.Context()); err != nil {
 		httpx.Error(w, err)

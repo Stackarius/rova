@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays, Mail, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
@@ -81,10 +82,16 @@ function UserRow({ user, onChanged }: { user: User; onChanged: () => void }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold">{user.name}</p>
-            <p className="text-xs text-ink-muted">{user.email}</p>
-            <p className="text-[11px] text-ink-muted">Joined {formatDateTime(user.createdAt)}</p>
+            <p className="flex items-center gap-1 text-xs text-ink-muted">
+              <Mail className="h-3 w-3" /> {user.email}
+            </p>
+            <p className="flex items-center gap-1 text-[11px] text-ink-muted">
+              <CalendarDays className="h-3 w-3" /> Joined {formatDateTime(user.createdAt)}
+            </p>
           </div>
-          <Badge tone={roleTone[user.role]}>{user.role}</Badge>
+          <Badge tone={roleTone[user.role]}>
+            <ShieldCheck className="h-3 w-3" /> {user.role}
+          </Badge>
         </div>
         <div className="flex items-end gap-2">
           <div className="flex-1">

@@ -20,8 +20,11 @@ type Config struct {
 	PaymentProvider string
 	NovacBaseURL    string
 	NovacAPIKey     string
-	NovacWebhookKey string
-	PublicWebURL    string
+	// NovacWebhookIPs are the source addresses allowed to call the webhook.
+	NovacWebhookIPs    []string
+	PublicWebURL       string
+	QueueCheckInTTL    time.Duration
+	QueueSpacingMetres float64
 }
 
 // Load reads configuration from environment variables and validates required values.
@@ -34,7 +37,7 @@ func Load() (*Config, error) {
 		PaymentProvider: envOr("PAYMENT_PROVIDER", "mock"),
 		NovacBaseURL:    os.Getenv("NOVAC_BASE_URL"),
 		NovacAPIKey:     os.Getenv("NOVAC_API_KEY"),
-		NovacWebhookKey: os.Getenv("NOVAC_WEBHOOK_SECRET"),
+		NovacWebhookIPs: splitCSV(envOr("NOVAC_WEBHOOK_IPS", "18.233.137.110")),
 		PublicWebURL:    envOr("PUBLIC_WEB_URL", "http://localhost:3000"),
 	}
 
@@ -56,6 +59,18 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("TICKET_VALIDITY_HOURS must be a positive integer")
 	}
 	cfg.TicketValidity = time.Duration(validityHours) * time.Hour
+
+	queueTTLMinutes, err := strconv.Atoi(envOr("QUEUE_CHECKIN_TTL_MINUTES", "30"))
+	if err != nil || queueTTLMinutes <= 0 {
+		return nil, fmt.Errorf("QUEUE_CHECKIN_TTL_MINUTES must be a positive integer")
+	}
+	cfg.QueueCheckInTTL = time.Duration(queueTTLMinutes) * time.Minute
+
+	spacing, err := strconv.ParseFloat(envOr("QUEUE_SPACING_METRES", "0.8"), 64)
+	if err != nil || spacing <= 0 {
+		return nil, fmt.Errorf("QUEUE_SPACING_METRES must be positive")
+	}
+	cfg.QueueSpacingMetres = spacing
 
 	return cfg, nil
 }

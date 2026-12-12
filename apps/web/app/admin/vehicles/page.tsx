@@ -1,9 +1,10 @@
 "use client";
 
-import { Bus, Plus } from "lucide-react";
+import { Bus, Home, MapPin, Pencil, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
+import type { Station, Vehicle } from "@/lib/types";
 import { vehicleStatus } from "@/lib/status";
 import {
   Alert,
@@ -117,24 +118,122 @@ export default function AdminVehiclesPage() {
           {data?.vehicles.map((v) => {
             const s = vehicleStatus(v.status);
             return (
-              <div key={v.id} className="flex items-center justify-between rounded-xl border border-line bg-white px-3.5 py-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-secondary">
-                    <Bus className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold">{v.registrationNumber}</p>
-                    <p className="text-xs text-ink-muted">
-                      {v.capacity} seats · home {v.homeStationName} · current {v.currentStationName}
-                    </p>
+              <Card key={v.id}>
+                <CardBody className="space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-secondary">
+                        <Bus className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold">{v.registrationNumber}</p>
+                        <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
+                          <span>{v.capacity} seats</span>
+                          <span className="flex items-center gap-0.5">
+                            <Home className="h-3 w-3" /> {v.homeStationName}
+                          </span>
+                          <span className="flex items-center gap-0.5">
+                            <MapPin className="h-3 w-3" /> {v.currentStationName}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <Badge tone={s.tone}>{s.label}</Badge>
                   </div>
-                </div>
-                <Badge tone={s.tone}>{s.label}</Badge>
-              </div>
+                  <VehicleEditor vehicle={v} stations={data?.stations ?? []} onChanged={reload} />
+                </CardBody>
+              </Card>
             );
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+function VehicleEditor({
+  vehicle,
+  stations,
+  onChanged
+}: {
+  vehicle: Vehicle;
+  stations: Station[];
+  onChanged: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [capacity, setCapacity] = useState(String(vehicle.capacity));
+  const [homeStationId, setHomeStationId] = useState(vehicle.homeStationId);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function save() {
+    const cap = Number(capacity);
+    if (!Number.isFinite(cap) || cap <= 0) {
+      setErr("Capacity must be a positive number.");
+      return;
+    }
+    setBusy(true);
+    setErr("");
+    try {
+      await api.admin.updateVehicle(vehicle.id, { capacity: Math.floor(cap), homeStationId });
+      setOpen(false);
+      onChanged();
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "Could not update vehicle.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+        <Pencil className="h-3.5 w-3.5" /> Edit
+      </Button>
+    );
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-line bg-surface-muted p-3">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <Input
+          label="Capacity"
+          name={`capacity-${vehicle.id}`}
+          type="number"
+          min={1}
+          value={capacity}
+          onChange={(e) => setCapacity(e.target.value)}
+          className="h-10 text-sm"
+        />
+        <Select
+          label="Home station"
+          name={`home-${vehicle.id}`}
+          value={homeStationId}
+          onChange={(e) => setHomeStationId(e.target.value)}
+          className="h-10 text-sm"
+          disabled={Boolean(vehicle.activeDeploymentId)}
+          hint={
+            vehicle.activeDeploymentId
+              ? "Home is locked while a transfer is active."
+              : "If the bus is at its old home, it moves with the change."
+          }
+        >
+          {stations.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {err && <p className="text-xs text-danger">{err}</p>}
+      <div className="flex gap-2">
+        <Button size="sm" onClick={save} loading={busy}>
+          Save
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
+          <X className="h-3.5 w-3.5" /> Cancel
+        </Button>
+      </div>
     </div>
   );
 }

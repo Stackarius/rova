@@ -24,7 +24,7 @@ func main() {
 		log.Fatalf("config: %v", err)
 	}
 
-	provider, err := payments.New(cfg.PaymentProvider, cfg.NovacBaseURL, cfg.NovacAPIKey, cfg.NovacWebhookKey)
+	provider, err := payments.New(cfg.PaymentProvider, cfg.NovacBaseURL, cfg.NovacAPIKey, cfg.NovacWebhookIPs)
 	if err != nil {
 		log.Fatalf("payment provider: %v", err)
 	}
@@ -41,6 +41,13 @@ func main() {
 	}
 
 	srv := api.New(pool, cfg, provider)
+
+	// Periodic housekeeping (expired tickets, abandoned checkouts) runs
+	// alongside the HTTP server and stops on shutdown.
+	maintCtx, stopMaintenance := context.WithCancel(context.Background())
+	defer stopMaintenance()
+	go srv.RunMaintenance(maintCtx, 5*time.Minute)
+
 	httpServer := &http.Server{
 		Addr:              cfg.APIAddr,
 		Handler:           srv.Routes(),

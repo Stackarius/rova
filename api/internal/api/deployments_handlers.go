@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -36,13 +37,27 @@ func (s *Server) loadDeployment(ctx context.Context, id string) (domain.Deployme
 
 func (s *Server) handleListDeployments(w http.ResponseWriter, r *http.Request) {
 	status := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("status")))
+	vehicleID := strings.TrimSpace(r.URL.Query().Get("vehicleId"))
+	limit := queryInt(r, "limit", 200, 1, 500)
+	offset := queryInt(r, "offset", 0, 0, 1_000_000)
+
 	q := deploymentSelect
 	args := []any{}
+	conds := []string{}
 	if status != "" {
-		q += ` WHERE d.status=$1`
 		args = append(args, status)
+		conds = append(conds, `d.status=$`+strconv.Itoa(len(args)))
 	}
-	q += ` ORDER BY d.created_at DESC LIMIT 200`
+	if vehicleID != "" && validUUID(vehicleID) {
+		args = append(args, vehicleID)
+		conds = append(conds, `d.vehicle_id=$`+strconv.Itoa(len(args)))
+	}
+	if len(conds) > 0 {
+		q += ` WHERE ` + strings.Join(conds, ` AND `)
+	}
+	args = append(args, limit, offset)
+	q += ` ORDER BY d.created_at DESC LIMIT $` + strconv.Itoa(len(args)-1) +
+		` OFFSET $` + strconv.Itoa(len(args))
 
 	rows, err := s.pool.Query(r.Context(), q, args...)
 	if err != nil {
@@ -60,7 +75,12 @@ func (s *Server) handleListDeployments(w http.ResponseWriter, r *http.Request) {
 		}
 		items = append(items, d)
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"deployments": items})
+	httpx.JSON(w, http.StatusOK, map[string]any{
+		"deployments": items,
+		"limit":       limit,
+		"offset":      offset,
+		"hasMore":     len(items) == limit,
+	})
 }
 
 func (s *Server) handleGetDeployment(w http.ResponseWriter, r *http.Request) {

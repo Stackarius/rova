@@ -117,6 +117,48 @@ func (s *Server) handleGetTicket(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]any{"ticket": t})
 }
 
+// handleCancelTicket lets a student abandon an unused ticket. Once boarded the
+// ticket is IN_USE and must be completed at drop-off instead.
+func (s *Server) handleCancelTicket(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	id := r.PathValue("id")
+	if !validUUID(id) {
+		httpx.Error(w, httpx.BadRequest("invalid ticket id"))
+		return
+	}
+
+	var t domain.Ticket
+	err := s.pool.QueryRow(r.Context(),
+		`UPDATE tickets SET status='CANCELLED', updated_at=now()
+		 WHERE id=$1 AND user_id=$2 AND status='ACTIVE'
+		 RETURNING id, ticket_code, user_id, ticket_price_id, payment_id, price_kobo,
+		           currency, status, qr_token, issued_at, expires_at, redeemed_at, created_at`,
+		id, u.ID).Scan(&t.ID, &t.TicketCode, &t.UserID, &t.TicketPriceID, &t.PaymentID, &t.PriceKobo,
+		&t.Currency, &t.Status, &t.QRToken, &t.IssuedAt, &t.ExpiresAt, &t.RedeemedAt, &t.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Either it isn't theirs, doesn't exist, or is no longer ACTIVE.
+		var status string
+		checkErr := s.pool.QueryRow(r.Context(),
+			`SELECT status FROM tickets WHERE id=$1 AND user_id=$2`, id, u.ID).Scan(&status)
+		if errors.Is(checkErr, pgx.ErrNoRows) {
+			httpx.Error(w, httpx.NotFound("ticket not found"))
+			return
+		}
+		if checkErr != nil {
+			httpx.Error(w, checkErr)
+			return
+		}
+		httpx.Error(w, httpx.Conflict("only ACTIVE tickets can be cancelled (current: "+status+")"))
+		return
+	}
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	s.audit(r.Context(), u.ID, "ticket.cancel", "ticket", t.ID, nil)
+	httpx.JSON(w, http.StatusOK, map[string]any{"ticket": t})
+}
+
 func scanTicket(row pgx.Row, t *domain.Ticket) error {
 	return row.Scan(&t.ID, &t.TicketCode, &t.UserID, &t.TicketPriceID, &t.PaymentID, &t.PriceKobo,
 		&t.Currency, &t.Status, &t.QRToken, &t.TicketType, &t.IssuedAt, &t.ExpiresAt, &t.RedeemedAt, &t.CreatedAt)

@@ -68,13 +68,22 @@ func (s *Server) Routes() http.Handler {
 	// Reference data
 	mux.Handle("GET /api/v1/ticket-prices", s.auth(all, s.handleListTicketPrices))
 	mux.Handle("GET /api/v1/stations", s.auth(all, s.handleListStations))
+	mux.Handle("GET /api/v1/routes", s.auth(all, s.handleListRoutes))
 	mux.Handle("GET /api/v1/queue-observations", s.auth(all, s.handleListQueueObservations))
 	mux.Handle("POST /api/v1/queue-observations", s.auth(all, s.handleCreateQueueObservation))
+	mux.Handle("POST /api/v1/queue-observations/{id}/verify", s.auth(coordinator, s.handleVerifyQueueObservation))
 	mux.Handle("GET /api/v1/station-demand", s.auth(all, s.handleStationDemand))
+	mux.Handle("POST /api/v1/stations/{id}/queue/join", s.auth(student, s.handleJoinQueue))
+	mux.Handle("POST /api/v1/stations/{id}/queue/leave", s.auth(student, s.handleLeaveQueue))
+	mux.Handle("POST /api/v1/stations/{id}/queue/renew", s.auth(student, s.handleRenewQueue))
+	mux.Handle("GET /api/v1/stations/{id}/queue/live", s.auth(all, s.handleQueueLive))
+	mux.Handle("GET /api/v1/stations/{id}/queue/me", s.auth(student, s.handleQueueMe))
+	mux.Handle("PATCH /api/v1/queue/check-ins/{id}/position", s.auth(student, s.handleCorrectQueuePosition))
 
 	// Tickets
 	mux.Handle("GET /api/v1/tickets", s.auth(all, s.handleListTickets))
 	mux.Handle("GET /api/v1/tickets/{id}", s.auth(all, s.handleGetTicket))
+	mux.Handle("POST /api/v1/tickets/{id}/cancel", s.auth(student, s.handleCancelTicket))
 
 	// Payments
 	mux.Handle("POST /api/v1/payments/initialize", s.auth(student, s.handleInitializePayment))
@@ -83,6 +92,9 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/v1/payments/webhook", s.public(s.handleWebhook))
 
 	// Operator validation
+	mux.Handle("GET /api/v1/operator/assignment", s.auth(operator, s.handleGetOperatorAssignment))
+	mux.Handle("PUT /api/v1/operator/assignment", s.auth(operator, s.handleSetOperatorAssignment))
+	mux.Handle("DELETE /api/v1/operator/assignment", s.auth(operator, s.handleClearOperatorAssignment))
 	mux.Handle("POST /api/v1/validations/boarding", s.auth(operator, s.handleBoarding))
 	mux.Handle("POST /api/v1/validations/dropoff", s.auth(operator, s.handleDropoff))
 	mux.Handle("GET /api/v1/validations", s.auth(operator, s.handleListValidations))
@@ -107,7 +119,10 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("PATCH /api/v1/admin/stations/{id}", s.auth(admin, s.handleAdminUpdateStation))
 	mux.Handle("POST /api/v1/admin/ticket-prices", s.auth(admin, s.handleAdminCreatePrice))
 	mux.Handle("PATCH /api/v1/admin/ticket-prices/{id}", s.auth(admin, s.handleAdminUpdatePrice))
+	mux.Handle("POST /api/v1/admin/routes", s.auth(admin, s.handleAdminCreateRoute))
+	mux.Handle("PATCH /api/v1/admin/routes/{id}", s.auth(admin, s.handleAdminUpdateRoute))
 	mux.Handle("POST /api/v1/admin/vehicles", s.auth(admin, s.handleAdminCreateVehicle))
+	mux.Handle("PATCH /api/v1/admin/vehicles/{id}", s.auth(admin, s.handleAdminUpdateVehicle))
 	mux.Handle("GET /api/v1/admin/audit-logs", s.auth(admin, s.handleAdminAuditLogs))
 	mux.Handle("GET /api/v1/admin/stats", s.auth(admin, s.handleAdminStats))
 
@@ -122,7 +137,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
 	dbStatus := "ok"
-	if err := s.pool.Ping(ctx); err != nil {
+	if s.pool == nil || s.pool.Ping(ctx) != nil {
 		dbStatus = "unavailable"
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{

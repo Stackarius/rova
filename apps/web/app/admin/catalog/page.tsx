@@ -1,10 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Route as RouteIcon } from "lucide-react";
 import { useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
-import type { Station, TicketPrice } from "@/lib/types";
+import type { Route, Station, TicketPrice } from "@/lib/types";
 import { formatNaira } from "@/lib/format";
 import {
   Alert,
@@ -15,19 +15,24 @@ import {
   Divider,
   Input,
   ScreenHeader,
+  Select,
   Skeleton,
   Textarea
 } from "@/components/ui";
 
 export default function AdminCatalogPage() {
   const { data, loading, error, reload } = useAsync(async () => {
-    const [stations, prices] = await Promise.all([api.stations.list(), api.ticketPrices.list(true)]);
-    return { stations: stations.stations, prices: prices.ticketPrices };
+    const [stations, prices, routes] = await Promise.all([
+      api.stations.list(),
+      api.ticketPrices.list(true),
+      api.routes.list()
+    ]);
+    return { stations: stations.stations, prices: prices.ticketPrices, routes: routes.routes };
   }, []);
 
   return (
     <div className="space-y-6">
-      <ScreenHeader title="Catalog" subtitle="Stations and ticket prices." />
+      <ScreenHeader title="Catalog" subtitle="Stations, routes and ticket prices." />
 
       {error && <Alert tone="danger">{error.message}</Alert>}
 
@@ -48,6 +53,26 @@ export default function AdminCatalogPage() {
       <Divider />
 
       <section className="space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Routes</h2>
+        {loading ? (
+          <Skeleton className="h-20 w-full rounded-2xl" />
+        ) : data && data.routes.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line bg-surface-muted p-4 text-sm text-ink-muted">
+            No routes yet. Add one to describe a station-to-station connection.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {data?.routes.map((rt) => (
+              <RouteRow key={rt.id} route={rt} onChanged={reload} />
+            ))}
+          </div>
+        )}
+        <CreateRouteForm stations={data?.stations ?? []} onCreated={reload} />
+      </section>
+
+      <Divider />
+
+      <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Ticket prices</h2>
         {loading ? (
           <Skeleton className="h-24 w-full rounded-2xl" />
@@ -61,6 +86,142 @@ export default function AdminCatalogPage() {
         <CreatePriceForm onCreated={reload} />
       </section>
     </div>
+  );
+}
+
+function RouteRow({ route, onChanged }: { route: Route; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function toggle() {
+    setBusy(true);
+    setErr("");
+    try {
+      await api.admin.updateRoute(route.id, { active: !route.active });
+      onChanged();
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "Update failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardBody className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 truncate text-sm font-semibold">
+            <RouteIcon className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+            {route.name}
+          </p>
+          <p className="truncate text-xs text-ink-muted">
+            {route.originStationName} → {route.destinationStationName}
+          </p>
+          {err && <p className="text-xs text-danger">{err}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Badge tone={route.active ? "success" : "neutral"}>
+            {route.active ? "Active" : "Inactive"}
+          </Badge>
+          <Button size="sm" variant="secondary" onClick={toggle} loading={busy}>
+            {route.active ? "Deactivate" : "Activate"}
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+function CreateRouteForm({ stations, onCreated }: { stations: Station[]; onCreated: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ name: "", originStationId: "", destinationStationId: "" });
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    try {
+      await api.admin.createRoute(form);
+      setForm({ name: "", originStationId: "", destinationStationId: "" });
+      setOpen(false);
+      onCreated();
+    } catch (e2) {
+      setErr(e2 instanceof ApiError ? e2.message : "Could not create route.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+        <Plus className="h-4 w-4" /> Add route
+      </Button>
+    );
+  }
+  const activeStations = stations.filter((s) => s.active);
+  return (
+    <Card>
+      <CardBody>
+        <form onSubmit={submit} className="space-y-3">
+          <Input
+            label="Route name"
+            name="routeName"
+            required
+            value={form.name}
+            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            placeholder="e.g. Main Gate → Awolowo Hall"
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select
+              label="Origin"
+              name="originStationId"
+              required
+              value={form.originStationId}
+              onChange={(e) => setForm((f) => ({ ...f, originStationId: e.target.value }))}
+            >
+              <option value="">Select origin</option>
+              {activeStations.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </Select>
+            <Select
+              label="Destination"
+              name="destinationStationId"
+              required
+              value={form.destinationStationId}
+              onChange={(e) => setForm((f) => ({ ...f, destinationStationId: e.target.value }))}
+            >
+              <option value="">Select destination</option>
+              {activeStations
+                .filter((s) => s.id !== form.originStationId)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+            </Select>
+          </div>
+          {err && <p className="text-xs text-danger">{err}</p>}
+          <div className="flex gap-2">
+            <Button
+              type="submit"
+              loading={busy}
+              disabled={!form.name || !form.originStationId || !form.destinationStationId}
+            >
+              Create route
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </CardBody>
+    </Card>
   );
 }
 

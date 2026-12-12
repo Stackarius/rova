@@ -88,14 +88,14 @@ function CampusMap({
 
   return (
     <>
-      <color attach="background" args={["#f6f6f3"]} />
-      <fog attach="fog" args={["#f6f6f3", 10, 18]} />
+      <color attach="background" args={["#F8FAFC"]} />
+      <fog attach="fog" args={["#F8FAFC", 10, 18]} />
       <ambientLight intensity={1.7} />
       <directionalLight position={[5, 8, 4]} intensity={2.2} />
 
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.06, 0]} receiveShadow>
         <circleGeometry args={[7.8, 64]} />
-        <meshStandardMaterial color="#ecece8" roughness={1} />
+        <meshStandardMaterial color="#EFF6FF" roughness={1} />
       </mesh>
 
       {stations.map((station, index) => {
@@ -121,7 +121,7 @@ function CampusMap({
             }}
           >
             <boxGeometry args={[distance, 0.025, 0.11]} />
-            <meshStandardMaterial color="#b8b8b2" />
+            <meshStandardMaterial color="#BFDBFE" />
           </mesh>
         );
       })}
@@ -184,7 +184,7 @@ function StationMarker({
 }) {
   const demand =
     station.queueSize >= 25 ? "high" : station.queueSize >= 10 ? "moderate" : "low";
-  const color = demand === "high" ? "#111111" : demand === "moderate" ? "#77776f" : "#b4b4ad";
+  const color = demand === "high" ? "#0F172A" : demand === "moderate" ? "#2563EB" : "#60A5FA";
 
   return (
     <group
@@ -196,7 +196,7 @@ function StationMarker({
     >
       <mesh position={[0, 0.22, 0]} castShadow>
         <cylinderGeometry args={[0.45, 0.58, 0.44, 24]} />
-        <meshStandardMaterial color={selected ? "#00843d" : color} roughness={0.65} />
+        <meshStandardMaterial color={selected ? "#2563EB" : color} roughness={0.65} />
       </mesh>
       <mesh position={[0, 0.49, 0]}>
         <cylinderGeometry args={[0.52, 0.52, 0.025, 24]} />
@@ -221,7 +221,7 @@ function QueueVisualization({ queueSize }: { queueSize: number }) {
             castShadow
           >
             <sphereGeometry args={[0.08, 8, 8]} />
-            <meshStandardMaterial color="#1f1f1f" />
+            <meshStandardMaterial color="#2563EB" />
           </mesh>
         );
       })}
@@ -297,7 +297,7 @@ function BusController({
       {vehicle.status === "BOARDING" && (
         <mesh position={[0, 1.05, 0]}>
           <sphereGeometry args={[0.09, 10, 10]} />
-          <meshStandardMaterial color="#00843d" />
+          <meshStandardMaterial color="#16A34A" />
         </mesh>
       )}
     </group>
@@ -342,7 +342,7 @@ function FallbackBus() {
     <group>
       <mesh position={[0, 0.22, 0]} castShadow>
         <boxGeometry args={[1.15, 0.48, 0.58]} />
-        <meshStandardMaterial color="#151515" roughness={0.55} />
+        <meshStandardMaterial color="#0F172A" roughness={0.55} />
       </mesh>
       <mesh position={[0, 0.58, 0]}>
         <boxGeometry args={[0.78, 0.28, 0.54]} />
@@ -369,10 +369,10 @@ function TwoDMap({
   onSelectVehicle
 }: TransportSceneProps) {
   return (
-    <div className="relative h-full min-h-[260px] overflow-hidden rounded-xl bg-[#f1f1ed]">
-      <div className="absolute inset-5 rounded-full border border-dashed border-[#c8c8c1]" />
-      <div className="absolute left-1/2 top-1/2 h-px w-[82%] -translate-x-1/2 -translate-y-1/2 rotate-12 bg-[#c8c8c1]" />
-      <div className="absolute left-1/2 top-1/2 h-px w-[72%] -translate-x-1/2 -translate-y-1/2 -rotate-[32deg] bg-[#c8c8c1]" />
+    <div className="relative h-full min-h-[260px] overflow-hidden rounded-xl bg-primary-soft">
+      <div className="absolute inset-5 rounded-full border border-dashed border-primary-light/50" />
+      <div className="absolute left-1/2 top-1/2 h-px w-[82%] -translate-x-1/2 -translate-y-1/2 rotate-12 bg-primary-light/40" />
+      <div className="absolute left-1/2 top-1/2 h-px w-[72%] -translate-x-1/2 -translate-y-1/2 -rotate-[32deg] bg-primary-light/40" />
       {stations.slice(0, 4).map((station, index) => {
         const positions = [
           "left-[15%] top-[26%]",

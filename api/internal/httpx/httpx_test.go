@@ -21,6 +21,21 @@ func TestRateLimiterAllow(t *testing.T) {
 	}
 }
 
+func TestRateLimiterEvictsExpiredBuckets(t *testing.T) {
+	rl := NewRateLimiter(5, 10*time.Millisecond)
+	for i := 0; i < 50; i++ {
+		rl.Allow(string(rune('a'+i%26)) + string(rune('a'+i/26)))
+	}
+	time.Sleep(20 * time.Millisecond)
+	rl.Allow("trigger-sweep")
+	rl.mu.Lock()
+	size := len(rl.buckets)
+	rl.mu.Unlock()
+	if size > 1 {
+		t.Fatalf("expired buckets should be evicted, still have %d", size)
+	}
+}
+
 func TestRateLimiterMiddleware(t *testing.T) {
 	rl := NewRateLimiter(1, time.Minute)
 	h := rl.Middleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

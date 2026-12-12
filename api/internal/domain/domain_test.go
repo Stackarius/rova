@@ -91,6 +91,25 @@ func TestEstimateWait(t *testing.T) {
 	}
 }
 
+func TestEstimateQueueDistance(t *testing.T) {
+	minM, maxM := EstimateQueueDistance(5, 0.8)
+	if minM < 2.3 || minM > 2.5 || maxM < 3.9 || maxM > 4.1 {
+		t.Fatalf("unexpected estimated range: %.1f–%.1fm", minM, maxM)
+	}
+}
+
+func TestQueueActivity(t *testing.T) {
+	if QueueActivity([]int{40, 30}) != "GROWING" {
+		t.Fatal("expected growing queue")
+	}
+	if QueueActivity([]int{10, 20}) != "SHRINKING" {
+		t.Fatal("expected shrinking queue")
+	}
+	if QueueActivity([]int{12, 11}) != "STABLE" {
+		t.Fatal("expected stable queue")
+	}
+}
+
 func TestAllocationPreservesCoverage(t *testing.T) {
 	stations := []StationDemand{
 		{StationID: "A", StationName: "High Demand", QueueSize: 60, AgeMinutes: 2, HasObservation: true},

@@ -17,15 +17,16 @@ fleet distribution and recommended bus transfers.
 
 - **Digital ticketing (core product).** Students buy a ticket, pay (Novac-ready, mock in dev),
   receive a secure QR ticket, and redeem it by scanning.
-- **Operator validation.** Operators select a bus and station, scan a QR (or enter a code), and get
-  high-contrast boarding / drop-off results. Every transition is enforced by the backend.
+- **Operator validation.** Operators check in against a bus and station (saved server-side), scan a
+  QR (or enter a code), and get high-contrast boarding / drop-off results. Every transition is
+  enforced by the backend.
 - **Stations & queue intelligence.** Manually reported queue observations with explicit source and
   freshness (Recent / Aging / Stale), plus an explainable wait-time estimate.
 - **Fleet management.** Buses have a permanent **home station** and a **current station**, separate
   operational status, and temporary deployments that always return home.
 - **Allocation recommendations.** A transparent, rule-based engine recommends transfers. It never
   dispatches a bus; a **coordinator** approves, dispatches and completes every transfer.
-- **Admin.** Users & roles, stations, ticket prices, vehicles, and audit logs.
+- **Admin.** Users & roles, stations, routes, ticket prices, vehicles, and audit logs.
 
 ---
 
@@ -36,7 +37,7 @@ fleet distribution and recommended bus transfers.
 | Frontend  | Next.js 14 (App Router), TypeScript, Tailwind, Lucide, PWA         |
 | Backend   | Go (net/http, modular monolith), pgx v5                            |
 | Database  | PostgreSQL (local), SQL migrations embedded in the Go binary       |
-| Payments  | Provider interface; **mock** for local dev, **Novac** adapter stub |
+| Payments  | Provider interface; **mock** for local dev, **Novac** adapter (official API) |
 
 No Docker, Redis, Kafka, microservices, GPS or AI prediction is used.
 
@@ -62,6 +63,7 @@ oau-seat/
 │   ├── internal/payments/    # provider interface, mock, Novac stub
 │   └── internal/database/    # pool + embedded migrations
 ├── docs/DEMO_RUNBOOK.md
+├── scripts/                  # e2e API verification (Node + PowerShell)
 ├── .env.example
 └── pnpm-workspace.yaml
 ```
@@ -162,16 +164,21 @@ ticket code.
 
 ## Payments (honest implementation)
 
-- `PAYMENT_PROVIDER=mock` (default) simulates payment. The checkout screen is clearly labelled
+- `PAYMENT_PROVIDER=mock` (default) simulates payment. The checkout screen clearly labels it
   **Demo payment**, no card details are collected, and no real money moves.
-- Tickets are issued **server-side only** inside a database transaction after the payment is marked
-  successful. A ticket is unique per payment (`UNIQUE(payment_id)`) and idempotent on retries.
-- The `NovacProvider` adapter is intentionally a **stub**. No Novac endpoints, headers, signatures
-  or payloads are invented. Selecting `PAYMENT_PROVIDER=novac` without a documented contract fails
-  loudly with a clear error. Implement the adapter from official Novac documentation, then wire
-  `Initialize`, `Verify` and `ParseWebhook`.
-- The webhook endpoint rejects mock/unknown webhooks. Real webhook signature verification must be
-  implemented against the official provider contract before use.
+- Tickets are issued **server-side only** inside a database transaction after the payment is
+  marked successful. A ticket is unique per payment (`UNIQUE(payment_id)`) and idempotent on retries.
+- A real provider's own reference is stored at initialization, and `FAILED` / `ABANDONED` states
+  are applied when the provider reports them. Pending checkouts older than the ticket validity
+  window are abandoned automatically.
+- The `NovacProvider` adapter implements the documented Novac checkout contract
+  (`https://developer.novacpayment.com`): `POST /api/v1/initiate` to create a checkout,
+  `GET /api/v1/checkout/{reference}/verify` for authoritative status, and the transaction
+  webhook. Novac does not sign webhooks, so callers are checked against Novac's published IP
+  allowlist (`NOVAC_WEBHOOK_IPS`) and every callback is re-verified server-side before a ticket
+  is issued or a payment is closed. The mock provider still rejects external webhooks.
+- Amounts cross the provider boundary in major units: Novac transacts in NGN, OAU Seat stores
+  kobo. The adapter converts both ways.
 
 ---
 
@@ -222,7 +229,10 @@ GET  /health
 POST /api/v1/auth/register        POST /api/v1/auth/login        GET /api/v1/auth/me
 
 GET  /api/v1/ticket-prices
+GET  /api/v1/stations
+GET  /api/v1/routes
 GET  /api/v1/tickets              GET  /api/v1/tickets/:id
+POST /api/v1/tickets/:id/cancel
 
 POST /api/v1/payments/initialize
 GET  /api/v1/payments/:reference/verify
@@ -236,21 +246,28 @@ GET  /api/v1/validations/lookup?code=
 
 GET  /api/v1/stations
 GET  /api/v1/queue-observations   POST /api/v1/queue-observations
+POST /api/v1/queue-observations/:id/verify
 GET  /api/v1/station-demand
 
-GET  /api/v1/vehicles             PATCH /api/v1/vehicles/:id/status
+GET  /api/v1/operator/assignment  PUT /api/v1/operator/assignment
+DELETE /api/v1/operator/assignment
+
+GET  /api/v1/vehicles?status=&stationId=     PATCH /api/v1/vehicles/:id/status
 GET  /api/v1/fleet/overview
 
 GET  /api/v1/allocations/recommendations
-GET  /api/v1/deployments          POST /api/v1/deployments
+GET  /api/v1/deployments?status=&vehicleId=&limit=&offset=
+POST /api/v1/deployments
 GET  /api/v1/deployments/:id
 POST /api/v1/deployments/:id/{approve|reject|dispatch|serve|return|complete|cancel}
 
 GET  /api/v1/admin/users          PATCH /api/v1/admin/users/:id/role
 POST /api/v1/admin/stations       PATCH /api/v1/admin/stations/:id
 POST /api/v1/admin/ticket-prices  PATCH /api/v1/admin/ticket-prices/:id
-POST /api/v1/admin/vehicles
-GET  /api/v1/admin/audit-logs     GET /api/v1/admin/stats
+POST /api/v1/admin/routes        PATCH /api/v1/admin/routes/:id
+POST /api/v1/admin/vehicles      PATCH /api/v1/admin/vehicles/:id
+GET  /api/v1/admin/audit-logs?limit=&offset=&action=
+GET  /api/v1/admin/stats
 ```
 
 Errors are structured: `{ "error": { "code": "...", "message": "...", "details": {...} } }`.
@@ -260,7 +277,7 @@ Errors are structured: `{ "error": { "code": "...", "message": "...", "details":
 ## Testing
 
 ```powershell
-# Backend business-logic tests (ticket lifecycle, deployment lifecycle, allocation, wait model)
+# Backend business-logic + HTTP-layer tests
 cd api
 go test ./...
 
@@ -269,12 +286,20 @@ go build ./...
 
 # Frontend type-check + production build
 pnpm --filter @oau-seat/web build
+
+# End-to-end API verification (requires a running API + seeded database)
+node scripts/e2e.mjs
 ```
 
 Covered by tests: ticket `ACTIVE → IN_USE → REDEEMED` transitions and duplicate-scan rejection;
 deployment state machine (no dispatch before approval, no completion before return); queue
 freshness; wait-estimate behaviour; allocation engine preserving donor coverage and lowering
-confidence for stale data.
+confidence for stale data; rate-limiter eviction; role guards and structured error shapes.
+
+The `scripts/e2e.mjs` script (Node 20+, cross-platform) exercises the demo flows against a live
+API: login for all four roles, mock ticket purchase, boarding/drop-off with duplicate rejection,
+the full deployment lifecycle and role enforcement. It runs in CI against a Postgres service.
+`scripts/e2e.ps1` is the equivalent PowerShell variant for local Windows use.
 
 ---
 
@@ -292,7 +317,20 @@ confidence for stale data.
 
 ## Known limitations / next steps
 
-- Novac adapter and webhook verification are stubs pending official API documentation.
-- Operator-to-bus assignment is demonstration-only (operators pick from active buses).
-- Ticket expiry is modelled in the schema but not automatically enforced.
-- Desktop dashboards could add richer filtering and pagination for large fleets.
+- A reversed/refunded payment on an already-redeemed ticket is recorded but not auto-reversed;
+  reconciling that needs a manual refund flow.
+- Payments only transition `PENDING → SUCCESSFUL` in the mock flow; `FAILED` / `ABANDONED`
+  handling exists for real providers (webhook + verify) and stale pending payments are
+  auto-abandoned by the maintenance worker and on read.
+- The web app has no automated test runner yet (lint + production build only); API-level e2e
+  coverage lives in `scripts/e2e.mjs`.
+
+Queue position intelligence is a first pass: students can join, leave, renew and correct
+their estimated position at a station, and a boarding scan removes their check-in. Queue
+length uses a fixed spacing constant (`QUEUE_SPACING_METRES`, default 0.8 m) and confidence
+is a freshness/participant heuristic. The next iteration is calibration from observed
+boarding throughput plus a proper confidence score.
+
+Housekeeping runs in the background while the API is up: ACTIVE tickets past their validity
+window become EXPIRED and stuck PENDING checkouts become ABANDONED (every 5 minutes, plus
+lazily on read).

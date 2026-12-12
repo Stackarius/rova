@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   Bus,
+  ChevronDown,
   Clock,
   Minus,
   Send,
@@ -11,13 +12,14 @@ import {
   User,
   X
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
-import type { QueueObservation, StationDemand } from "@/lib/types";
+import type { QueueLive, QueueMe, QueueObservation, StationDemand } from "@/lib/types";
 import { formatWait, freshnessLabel, timeAgo } from "@/lib/format";
 import { Alert, Button, Input, Skeleton, cn } from "@/components/ui";
 import { MotionBar, Reveal } from "@/components/motion";
+import { motion } from "framer-motion";
 
 type QueueLevel = "LOW" | "MODERATE" | "HIGH" | "UNKNOWN";
 type QueueTrend = "increasing" | "improving" | "steady";
@@ -68,6 +70,91 @@ export default function StationsPage() {
   const maxQueue = Math.max(1, ...demand.map((s) => s.queueSize));
   const selectedStation = demand.find((s) => s.stationId === selectedId) ?? sortedStations[0];
   const selectedMeta = selectedStation ? stationMeta(selectedStation, obsByStation) : undefined;
+  const [queueLive, setQueueLive] = useState<QueueLive | null>(null);
+  const [queueMe, setQueueMe] = useState<QueueMe | null>(null);
+  const [joinConfirm, setJoinConfirm] = useState(false);
+  const [queueActionError, setQueueActionError] = useState("");
+  const [queueActionLoading, setQueueActionLoading] = useState(false);
+  const [correctionOpen, setCorrectionOpen] = useState(false);
+
+  useEffect(() => {
+    if (!selectedStation) return;
+    let cancelled = false;
+    async function refreshQueue() {
+      try {
+        const [live, me] = await Promise.all([
+          api.queues.live(selectedStation!.stationId),
+          api.queues.me(selectedStation!.stationId)
+        ]);
+        if (!cancelled) {
+          setQueueLive(live.queue);
+          setQueueMe(me.me);
+          setQueueActionError("");
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setQueueActionError(err instanceof ApiError ? err.message : "Could not refresh queue position.");
+        }
+      }
+    }
+    refreshQueue();
+    const timer = window.setInterval(refreshQueue, 10000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [selectedStation?.stationId]);
+
+  async function joinQueue() {
+    if (!selectedStation) return;
+    setQueueActionLoading(true);
+    setQueueActionError("");
+    try {
+      await api.queues.join(selectedStation.stationId);
+      setJoinConfirm(false);
+      const [live, me] = await Promise.all([
+        api.queues.live(selectedStation.stationId),
+        api.queues.me(selectedStation.stationId)
+      ]);
+      setQueueLive(live.queue);
+      setQueueMe(me.me);
+    } catch (err) {
+      setQueueActionError(err instanceof ApiError ? err.message : "Could not join the queue.");
+    } finally {
+      setQueueActionLoading(false);
+    }
+  }
+
+  async function leaveQueue() {
+    if (!selectedStation) return;
+    setQueueActionLoading(true);
+    setQueueActionError("");
+    try {
+      await api.queues.leave(selectedStation.stationId);
+      setQueueMe({ active: false, status: "NOT_CHECKED_IN" });
+      const live = await api.queues.live(selectedStation.stationId);
+      setQueueLive(live.queue);
+    } catch (err) {
+      setQueueActionError(err instanceof ApiError ? err.message : "Could not leave the queue.");
+    } finally {
+      setQueueActionLoading(false);
+    }
+  }
+
+  async function renewQueue() {
+    if (!selectedStation) return;
+    setQueueActionLoading(true);
+    setQueueActionError("");
+    try {
+      await api.queues.renew(selectedStation.stationId);
+      const me = await api.queues.me(selectedStation.stationId);
+      setQueueMe(me.me);
+    } catch (err) {
+      setQueueActionError(err instanceof ApiError ? err.message : "Could not renew your queue check-in.");
+    } finally {
+      setQueueActionLoading(false);
+    }
+  }
 
   const tickets = data?.tickets ?? [];
   const activeTicket = tickets.find((t) => t.status === "ACTIVE" || t.status === "IN_USE");
@@ -78,27 +165,19 @@ export default function StationsPage() {
   const alerts = buildAlerts(demand, obsByStation);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <div className="space-y-5">
+      <div className="flex items-end justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Queue Intelligence</h1>
-            <span className="rounded border border-line bg-white px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-ink-muted">
-              Estimates &amp; student reports
-            </span>
-          </div>
-          <p className="mt-1 max-w-2xl text-sm text-ink-muted">
-            Rider reports paired with operator boarding scans.
-          </p>
+          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#0F172A]">Queue intelligence</h1>
         </div>
-        <Button
-          pill
-          className="shrink-0"
+        <button
+          type="button"
+          className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#2563EB] px-4 text-sm font-bold text-white disabled:bg-[#94A3B8]"
           disabled={!selectedStation}
           onClick={() => selectedStation && setReporting(selectedStation)}
         >
-          Report queue
-        </Button>
+          <Send className="h-4 w-4" /> Report
+        </button>
       </div>
 
       {error && (
@@ -111,7 +190,7 @@ export default function StationsPage() {
       )}
 
       {loading ? (
-        <Skeleton className="h-[420px] w-full rounded-2xl" />
+        <Skeleton className="h-[150px] w-full rounded-[22px]" />
       ) : selectedStation && selectedMeta ? (
         <Reveal>
           <QueueHero
@@ -120,6 +199,8 @@ export default function StationsPage() {
             journeyStep={journeyStep}
             hasJourney={Boolean(activeTicket || completedTicket)}
             onReport={() => setReporting(selectedStation)}
+            stations={sortedStations}
+            onStationChange={setSelectedId}
           />
         </Reveal>
       ) : (
@@ -131,64 +212,99 @@ export default function StationsPage() {
         </div>
       )}
 
-      <Reveal delay={0.08} className="grid gap-6 xl:grid-cols-[1.7fr_1fr]">
+      {selectedStation && (
+        <Reveal delay={0.04}>
+          <QueuePositionPanel
+            station={selectedStation}
+            live={queueLive}
+            me={queueMe}
+            loading={queueActionLoading}
+            error={queueActionError}
+            onJoin={() => setJoinConfirm(true)}
+            onLeave={leaveQueue}
+            onRenew={renewQueue}
+            onCorrect={() => setCorrectionOpen(true)}
+          />
+        </Reveal>
+      )}
+
+      <Reveal delay={0.08}>
         <section>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold tracking-tight">Station Queue Overview</h2>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
-              Low • Moderate • High • Unknown
-            </p>
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <h2 className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#0F172A]">Queue alerts</h2>
+            </div>
+            {alerts.length > 0 && (
+              <span className="rounded-full bg-[#FEF2F2] px-2.5 py-1 text-[9px] font-bold text-[#DC2626]">
+                {alerts.length} active
+              </span>
+            )}
           </div>
 
-          {loading ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {[0, 1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-[140px] rounded-2xl" />
-              ))}
-            </div>
-          ) : (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {sortedStations.map((station) => {
-                const meta = stationMeta(station, obsByStation);
-                return (
-                  <QueueStationCard
-                    key={station.stationId}
-                    station={station}
-                    meta={meta}
-                    maxQueue={maxQueue}
-                    selected={station.stationId === selectedStation?.stationId}
-                    onSelect={() => setSelectedId(station.stationId)}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        <section>
-          <h2 className="text-xl font-bold tracking-tight">Queue Alerts</h2>
-          <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
+          <div className="mt-3 space-y-2">
             {alerts.length === 0 ? (
-              <p className="p-5 text-sm text-ink-muted">
-                No active alerts. Station reports look current.
-              </p>
+              <div className="rounded-[18px] border border-[#D1FAE5] bg-[#ECFDF5] p-4">
+                <p className="text-sm font-bold text-[#15803D]">Conditions look steady</p>
+                <p className="mt-1 text-xs text-[#64748B]">No urgent station alerts right now.</p>
+              </div>
             ) : (
-              alerts.map((alert, i) => (
+              alerts.slice(0, 4).map((alert, i) => (
                 <div
                   key={`${alert.title}-${i}`}
-                  className="flex gap-3 border-t border-line p-4 first:border-t-0"
+                  className={cn(
+                    "flex gap-3 rounded-[18px] border p-4",
+                    i === 0
+                      ? "border-[#2563EB] bg-[#0F172A] text-white"
+                      : "border-[#E2E8F0] bg-white text-[#0F172A]"
+                  )}
                 >
-                  <alert.icon className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" />
-                  <div>
-                    <p className="text-sm font-semibold">{alert.title}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{alert.body}</p>
+                  <span className={cn(
+                    "grid h-9 w-9 shrink-0 place-items-center rounded-[10px]",
+                    i === 0 ? "bg-[#2563EB] text-white" : "bg-[#EFF6FF] text-[#2563EB]"
+                  )}>
+                    <alert.icon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold">{alert.title}</p>
+                    <p className={cn("mt-1 text-xs leading-relaxed", i === 0 ? "text-white/58" : "text-[#64748B]")}>
+                      {alert.body}
+                    </p>
                   </div>
                 </div>
               ))
             )}
           </div>
         </section>
+
       </Reveal>
+
+      {joinConfirm && selectedStation && (
+        <JoinQueueModal
+          stationName={selectedStation.stationName}
+          loading={queueActionLoading}
+          onClose={() => setJoinConfirm(false)}
+          onConfirm={joinQueue}
+        />
+      )}
+
+      {correctionOpen && selectedStation && queueMe?.active && queueMe.checkInId && (
+        <PositionCorrectionModal
+          stationName={selectedStation.stationName}
+          checkInId={queueMe.checkInId}
+          currentPosition={queueMe.estimatedPosition ?? 1}
+          activeCount={queueLive?.estimatedQueueSize ?? 1}
+          onClose={() => setCorrectionOpen(false)}
+          onCorrected={async () => {
+            setCorrectionOpen(false);
+            const [live, me] = await Promise.all([
+              api.queues.live(selectedStation.stationId),
+              api.queues.me(selectedStation.stationId)
+            ]);
+            setQueueLive(live.queue);
+            setQueueMe(me.me);
+          }}
+        />
+      )}
 
       {reporting && (
         <QueueReportModal
@@ -204,160 +320,372 @@ export default function StationsPage() {
 
 /* --------------------------------- Hero ---------------------------------- */
 
+function QueuePositionPanel({
+  station,
+  live,
+  me,
+  loading,
+  error,
+  onJoin,
+  onLeave,
+  onRenew,
+  onCorrect
+}: {
+  station: StationDemand;
+  live: QueueLive | null;
+  me: QueueMe | null;
+  loading: boolean;
+  error: string;
+  onJoin: () => void;
+  onLeave: () => void;
+  onRenew: () => void;
+  onCorrect: () => void;
+}) {
+  const queueSize = live?.estimatedQueueSize ?? station.queueSize;
+  const activity = live?.activity ?? "STABLE";
+  const confidence = live?.confidence ?? "LOW";
+  const wait = live?.waitEstimate ?? station.waitEstimate;
+  const lengthMin = live?.queueLengthMinMetres;
+  const lengthMax = live?.queueLengthMaxMetres;
+  const currentPosition = me?.active ? me.estimatedPosition : undefined;
+  const peopleAhead = me?.active ? me.peopleAhead : undefined;
+  const markerCount = Math.min(10, Math.max(queueSize > 0 ? 5 : 0, Math.min(queueSize, 10)));
+
+  return (
+    <section className="overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white">
+      <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3 sm:px-5">
+        <div>
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Live position</p>
+          <p className="mt-0.5 text-sm font-bold text-[#0F172A]">{station.stationName}</p>
+        </div>
+        <span className={cn(
+          "rounded-full px-2.5 py-1 text-[8px] font-bold uppercase",
+          confidence === "HIGH" ? "bg-[#DCFCE7] text-[#15803D]" : confidence === "MEDIUM" ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#F1F5F9] text-[#64748B]"
+        )}>
+          {confidence} confidence
+        </span>
+      </div>
+
+      <div className="grid lg:grid-cols-[1.25fr_0.75fr]">
+        <div className="relative min-h-[300px] overflow-hidden bg-[#F8FAFC] p-4 sm:p-5">
+          <div className="absolute left-1/2 top-5 h-[1px] w-[78%] -translate-x-1/2 bg-[#CBD5E1]" />
+          <div className="relative z-10 mx-auto flex h-16 w-28 items-center justify-center rounded-[12px] border-[3px] border-white bg-[#2563EB] text-white shadow-[0_12px_30px_rgba(37,99,235,0.18)]">
+            <Bus className="h-7 w-7" />
+            <span className="absolute -bottom-2 h-3 w-3 rounded-full border-2 border-[#F8FAFC] bg-[#60A5FA]" />
+          </div>
+
+          <div className="absolute left-1/2 top-[92px] h-[15px] w-[15px] -translate-x-1/2 rounded-full bg-[#2563EB]">
+            <span className="absolute left-1/2 top-full h-[72px] w-px -translate-x-1/2 border-l border-dashed border-[#94A3B8]" />
+          </div>
+
+          <div className="absolute inset-x-4 bottom-10 flex items-end justify-center gap-2 sm:gap-3">
+            {Array.from({ length: markerCount }).map((_, index) => {
+              const positionFromFront = index + 1;
+              const isCurrent = currentPosition === positionFromFront;
+              const isBehindVisibleCount = queueSize > markerCount && index === markerCount - 1;
+              return (
+                <div key={index} className="relative flex flex-col items-center">
+                  {isBehindVisibleCount && (
+                    <span className="absolute -top-6 whitespace-nowrap text-[8px] font-bold text-[#64748B]">+{queueSize - markerCount + 1}</span>
+                  )}
+                  <motion.span
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    className={cn(
+                      "grid h-9 w-9 place-items-center rounded-full border-[3px] border-white text-[9px] font-bold shadow-sm",
+                      isCurrent ? "h-11 w-11 bg-[#2563EB] text-white" : "bg-[#BFDBFE] text-[#1E40AF]"
+                    )}
+                  >
+                    {isCurrent ? "YOU" : positionFromFront}
+                  </motion.span>
+                </div>
+              );
+            })}
+          </div>
+          <p className="absolute bottom-4 left-0 right-0 text-center text-[8px] font-bold uppercase tracking-[0.14em] text-[#94A3B8]">
+            End of estimated queue
+          </p>
+        </div>
+
+        <div className="border-t border-[#E2E8F0] p-4 lg:border-l lg:border-t-0 lg:p-5">
+          {me?.active ? (
+            <>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Your estimate</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Metric label="Position" value={`#${currentPosition}`} />
+                <Metric label="Ahead" value={`${peopleAhead ?? 0}`} />
+                <Metric
+                  label="From front"
+                  value={me.distanceMinMetres != null ? `~${me.distanceMinMetres.toFixed(1)}–${me.distanceMaxMetres?.toFixed(1)}m` : "Estimating"}
+                />
+                <Metric label="Queue" value={`${queueSize}`} />
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Metric label="Queue length" value={lengthMin != null ? `~${lengthMin.toFixed(1)}–${lengthMax?.toFixed(1)}m` : "Estimating"} />
+                <Metric
+                  label="Activity"
+                  value={activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Stable"}
+                />
+              </div>
+              <p className="mt-3 text-[10px] leading-relaxed text-[#64748B]">
+                Estimated with approximately 0.8 metres of spacing. This is not exact physical tracking.
+              </p>
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <button type="button" onClick={onRenew} disabled={loading} className="h-10 rounded-full border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">Renew</button>
+                <button type="button" onClick={onCorrect} className="h-10 rounded-full border border-[#BFDBFE] text-xs font-bold text-[#2563EB]">Correct</button>
+                <button type="button" onClick={onLeave} disabled={loading} className="h-10 rounded-full border border-[#FECACA] text-xs font-bold text-[#DC2626]">Leave</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#2563EB]">Before you join</p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Metric label="People waiting" value={`${queueSize}`} />
+                <Metric
+                  label="Est. wait"
+                  value={wait.available ? `${wait.minMinutes}–${wait.maxMinutes} min` : "Not enough data"}
+                />
+                <Metric label="Queue length" value={lengthMin != null ? `~${lengthMin.toFixed(1)}–${lengthMax?.toFixed(1)}m` : "Estimating"} />
+                <Metric label="Activity" value={activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Stable"} />
+              </div>
+              <button type="button" onClick={onJoin} className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white">
+                Join this queue <ArrowRight className="h-4 w-4" />
+              </button>
+              <p className="mt-3 text-[10px] leading-relaxed text-[#64748B]">
+                Only join if you are physically at this station and joining the line.
+              </p>
+            </>
+          )}
+          {error && <p className="mt-3 text-xs font-medium text-[#DC2626]">{error}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+      <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#94A3B8]">{label}</p>
+      <p className="mt-1 text-sm font-bold text-[#0F172A]">{value}</p>
+    </div>
+  );
+}
+
+function JoinQueueModal({
+  stationName,
+  loading,
+  onClose,
+  onConfirm
+}: {
+  stationName: string;
+  loading: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/50 sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Confirm queue join"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-md rounded-t-[28px] bg-white px-5 pb-[calc(var(--safe-bottom)+20px)] pt-3 sm:rounded-[28px] sm:pb-5">
+        <div className="mx-auto h-1 w-10 rounded-full bg-[#CBD5E1]" />
+        <div className="mt-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#0F172A]">Join {stationName}?</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#64748B]">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p className="mt-4 text-sm leading-relaxed text-[#64748B]">
+          Confirm that you are physically at this station and joining the physical line. Your position is an estimate, not exact tracking.
+        </p>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={loading}
+          className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white disabled:bg-[#94A3B8]"
+        >
+          {loading ? "Joining…" : "I am joining this queue"}
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PositionCorrectionModal({
+  stationName,
+  checkInId,
+  currentPosition,
+  activeCount,
+  onClose,
+  onCorrected
+}: {
+  stationName: string;
+  checkInId: string;
+  currentPosition: number;
+  activeCount: number;
+  onClose: () => void;
+  onCorrected: () => void;
+}) {
+  const [position, setPosition] = useState(currentPosition);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const count = Math.max(1, activeCount);
+
+  async function submit() {
+    setSubmitting(true);
+    setError("");
+    try {
+      await api.queues.correctPosition(checkInId, position);
+      onCorrected();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not update your position.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/50 sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Correct queue position"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-md rounded-t-[28px] bg-white px-5 pb-[calc(var(--safe-bottom)+20px)] pt-3 sm:rounded-[28px] sm:pb-5">
+        <div className="mx-auto h-1 w-10 rounded-full bg-[#CBD5E1]" />
+        <div className="mt-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="mt-1 text-xl font-bold text-[#0F172A]">Where are you in line?</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#64748B]"><X className="h-4 w-4" /></button>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-[#64748B]">
+          Adjust your estimated place at {stationName}. This changes only your queue estimate and is limited to the active queue.
+        </p>
+        <label className="mt-5 block">
+          <span className="mb-2 block text-xs font-bold text-[#0F172A]">Estimated position</span>
+          <Input
+            name="queuePosition"
+            type="number"
+            min={1}
+            max={count}
+            value={String(position)}
+            onChange={(event) => setPosition(Math.max(1, Math.min(count, Number(event.target.value) || 1)))}
+          />
+        </label>
+        {error && <p className="mt-3 text-xs font-medium text-[#DC2626]">{error}</p>}
+        <button type="button" onClick={submit} disabled={submitting} className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white disabled:bg-[#94A3B8]">
+          {submitting ? "Updating…" : "Update estimated position"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function QueueHero({
   station,
   meta,
   journeyStep,
   hasJourney,
-  onReport
+  onReport,
+  stations,
+  onStationChange
 }: {
   station: StationDemand;
   meta: StationMeta;
   journeyStep: number;
   hasJourney: boolean;
   onReport: () => void;
+  stations: StationDemand[];
+  onStationChange: (stationId: string) => void;
 }) {
-  const capacity = station.avgCapacity > 0 ? Math.round(station.avgCapacity) : 18;
-  const wave1 = Math.min(station.queueSize, capacity);
-  const wave2 = Math.max(station.queueSize - capacity, 0);
-  const cycles = Math.max(1, Math.ceil(station.queueSize / capacity));
-  const loadPct = Math.min(100, Math.round((station.queueSize / (capacity * 2)) * 100));
   const TrendIcon =
     meta.trend === "increasing" ? TrendingUp : meta.trend === "improving" ? TrendingDown : Minus;
+  const [stationMenuOpen, setStationMenuOpen] = useState(false);
 
   return (
-    <div className="rounded-2xl bg-ink p-4 text-white sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50">
-              {meta.level} queue
-            </span>
-            <span
-              className={cn(
-                "rounded px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide",
-                freshnessBadge(station.freshness, true)
-              )}
+    <div className="grid gap-3 rounded-[22px] bg-[#0F172A] p-4 text-white sm:grid-cols-[1fr_auto] sm:items-center sm:px-5">
+      <div className="min-w-0">
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-[#2563EB]">
+            <Bus className="h-4 w-4" />
+          </span>
+          <div className="relative min-w-0 flex-1">
+            <span className="mb-1 block text-[8px] font-bold uppercase tracking-[0.14em] text-white/40">Selected station</span>
+            <button
+              type="button"
+              onClick={() => setStationMenuOpen((open) => !open)}
+              aria-haspopup="listbox"
+              aria-expanded={stationMenuOpen}
+              className="flex h-9 w-full max-w-[280px] items-center justify-between gap-2 rounded-[10px] border border-white/10 bg-white/[0.08] px-3 text-left text-sm font-bold text-white outline-none"
             >
-              {freshnessLabel(station.freshness)}
-              {station.hasObservation ? ` • ${timeAgo(stationAge(station.ageMinutes))}` : ""}
-            </span>
-          </div>
+              <span className="truncate">{station.stationName}</span>
+              <ChevronDown className={cn("h-4 w-4 shrink-0 text-white/55 transition-transform", stationMenuOpen && "rotate-180")} />
+            </button>
 
-          <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-            {station.stationName} Boarding Bay
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-white/45 sm:text-sm">
-            {station.hasObservation
-              ? `${sourceLabel(meta.source)} estimate (${station.queueSize} waiting)`
-              : "No recent rider reports for this station"}
-            {station.availableBuses > 0
-              ? ` • ${station.availableBuses} shuttle${station.availableBuses === 1 ? "" : "s"} available`
-              : ""}
-            {station.hasObservation
-              ? ` • Last report ${timeAgo(stationAge(station.ageMinutes))}`
-              : ""}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-end gap-8">
-          <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-              Est. wait range
-            </p>
-            <p className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{meta.waitLabel}</p>
+            {stationMenuOpen && (
+              <div
+                role="listbox"
+                aria-label="Switch station"
+                className="absolute left-0 top-[54px] z-50 max-h-[280px] w-full max-w-[280px] overflow-y-auto rounded-[14px] border border-white/10 bg-white p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.28)]"
+              >
+                {stations.map((item) => {
+                  const selected = item.stationId === station.stationId;
+                  return (
+                    <button
+                      key={item.stationId}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      onClick={() => {
+                        onStationChange(item.stationId);
+                        setStationMenuOpen(false);
+                      }}
+                      className={cn(
+                        "flex w-full items-center justify-between rounded-[9px] px-3 py-2.5 text-left text-xs font-bold",
+                        selected ? "bg-[#EFF6FF] text-[#2563EB]" : "text-[#0F172A] hover:bg-[#F8FAFC]"
+                      )}
+                    >
+                      <span className="truncate">{item.stationName}</span>
+                      {selected && <span className="ml-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-              Trend
-            </p>
-            <p className="mt-1 flex items-center gap-1 text-sm font-semibold capitalize">
-              <TrendIcon className="h-4 w-4" /> {meta.trend}
-            </p>
-          </div>
         </div>
+        <p className="mt-2 text-[10px] text-white/45">
+          {station.hasObservation ? `${sourceLabel(meta.source)} • ${timeAgo(stationAge(station.ageMinutes))}` : "No recent reports"}
+        </p>
       </div>
 
-      <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex w-[120px] flex-col items-center rounded-lg border border-white/10 px-3 py-3">
-            <Bus className="h-6 w-6" />
-            <p className="mt-2 text-center text-[8px] font-semibold uppercase tracking-wide text-white/45">
-              Bay 01 • Next wave
-            </p>
-          </div>
-          <ArrowRight className="h-4 w-4 text-white/40" />
-          <div className="flex flex-wrap gap-2">
-            <WaveChip label={`Wave 1 (~${wave1})`} active />
-            {wave2 > 0 && <WaveChip label={`Wave 2 (~${wave2})`} />}
-          </div>
+      <div className="grid grid-cols-3 divide-x divide-white/10 rounded-[14px] border border-white/10">
+        <div className="px-3 py-2 text-center sm:px-5">
+          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/40">Queue</p>
+          <p className="mt-1 text-sm font-bold">{station.queueSize}</p>
         </div>
-
-        <div className="mt-5 flex items-center justify-between gap-2 text-[9px] font-semibold uppercase tracking-wide text-white/40">
-          <span>
-            Estimated queue load: {meta.level} ({station.queueSize} passengers)
-          </span>
-          <span>
-            ~{cycles} shuttle {cycles === 1 ? "cycle" : "cycles"}
-          </span>
+        <div className="px-3 py-2 text-center sm:px-5">
+          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/40">Wait</p>
+          <p className="mt-1 whitespace-nowrap text-sm font-bold">{meta.waitLabel}</p>
         </div>
-        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-white" style={{ width: `${loadPct}%` }} />
-        </div>
-      </div>
-
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-            Student queue check-in
-          </p>
-          <p className="mt-2 text-base font-semibold">Are you joining this queue?</p>
-          <p className="mt-0.5 text-xs text-white/40">
-            {station.stationName} • You can leave the queue anytime.
-          </p>
-          <Button variant="inverse" pill fullWidth className="mt-3" onClick={onReport}>
-            Confirm: submit queue report
-          </Button>
-        </div>
-
-        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
-              Journey status
-            </p>
-            <p className="text-[10px] text-white/35">
-              {hasJourney
-                ? "Boarding & drop-off confirmed via operator QR scan"
-                : "No active ticket"}
-            </p>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            {JOURNEY_STEPS.map((step, i) => {
-              const active = journeyStep === i + 1;
-              return (
-                <div
-                  key={step.title}
-                  className={cn(
-                    "rounded-md border px-2 py-2",
-                    active ? "border-white/60 bg-white/5" : "border-white/10"
-                  )}
-                >
-                  <p
-                    className={cn(
-                      "text-[8px] font-semibold uppercase tracking-wide",
-                      active ? "text-white/70" : "text-white/30"
-                    )}
-                  >
-                    {String(i + 1).padStart(2, "0")} {step.title}
-                  </p>
-                  <p className={cn("mt-0.5 text-[9px]", active ? "text-white" : "text-white/35")}>
-                    {step.detail}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <button type="button" onClick={onReport} className="px-3 py-2 text-center sm:px-5">
+          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#60A5FA]">Update</p>
+          <p className="mt-1 flex items-center justify-center text-sm font-bold"><TrendIcon className="mr-1 h-3.5 w-3.5" /> Report</p>
+        </button>
       </div>
     </div>
   );
@@ -406,46 +734,30 @@ function QueueStationCard({
       type="button"
       onClick={onSelect}
       className={cn(
-        "rounded-2xl border-2 bg-white p-4 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-card",
-        selected ? "border-ink" : "border-line hover:border-ink/40"
+        "min-h-[82px] rounded-[16px] border bg-white p-3.5 text-left transition",
+        selected
+          ? "border-[#2563EB] shadow-[0_8px_24px_rgba(37,99,235,0.08)]"
+          : "border-[#E2E8F0] hover:border-[#BFDBFE]"
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="truncate text-base font-bold tracking-tight">{station.stationName}</p>
-        <span className="shrink-0 rounded border border-line px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-ink-muted">
+        <p className="truncate text-sm font-bold text-[#0F172A]">{station.stationName}</p>
+        <span className={cn(
+          "shrink-0 rounded-full px-2 py-0.5 text-[8px] font-bold uppercase",
+          meta.level === "HIGH" ? "bg-[#FEF2F2] text-[#DC2626]" : meta.level === "MODERATE" ? "bg-[#FFFBEB] text-[#D97706]" : "bg-[#EFF6FF] text-[#2563EB]"
+        )}>
           {meta.level}
         </span>
       </div>
 
-      <MotionBar
-        value={station.hasObservation ? barPct : 0}
-        className="mt-3 h-1.5 w-full bg-surface-secondary"
-        barClassName="bg-ink"
-      />
-
       <div className="mt-3 flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs text-ink-muted">
-          {stale
-            ? "Insufficient recent reports"
-            : `${station.queueSize} waiting • ${meta.waitLabel}`}
+        <p className="text-xs text-[#64748B]">
+          {stale ? "Needs update" : `${station.queueSize} waiting`}
         </p>
-        <span
-          className={cn(
-            "shrink-0 rounded px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide",
-            freshnessBadge(station.freshness)
-          )}
-        >
-          {freshnessLabel(station.freshness)}
-        </span>
+        <p className="text-[10px] font-bold text-[#2563EB]">
+          {stale ? freshnessLabel(station.freshness) : meta.waitLabel}
+        </p>
       </div>
-
-      <p className="mt-3 text-[9px] font-semibold uppercase tracking-wide text-ink-muted">
-        {stale
-          ? station.hasObservation
-            ? `Last report ${station.ageMinutes}m ago`
-            : "No recent report"
-          : `${sourceLabel(meta.source)} • ${meta.trend}`}
-      </p>
     </button>
   );
 }
@@ -502,9 +814,6 @@ function QueueReportModal({
       <form onSubmit={submit} className="w-full max-w-md rounded-t-[32px] bg-white p-6 sm:rounded-[32px]">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-muted">
-              Rider report
-            </p>
             <h2 className="mt-1 text-2xl font-bold">Report queue</h2>
           </div>
           <button

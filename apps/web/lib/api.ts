@@ -3,9 +3,13 @@ import type {
   AuditLog,
   CheckoutInfo,
   Deployment,
+  OperatorAssignment,
   Payment,
   QueueObservation,
+  QueueLive,
+  QueueMe,
   Recommendation,
+  Route,
   Station,
   StationDemand,
   Ticket,
@@ -133,6 +137,20 @@ export const api = {
   stations: {
     list: () => request<{ stations: Station[] }>("/api/v1/stations")
   },
+  routes: {
+    list: () => request<{ routes: Route[] }>("/api/v1/routes")
+  },
+  operator: {
+    getAssignment: () =>
+      request<{ assignment: OperatorAssignment | null }>("/api/v1/operator/assignment"),
+    assign: (body: { vehicleId: string; stationId: string }) =>
+      request<{ assignment: OperatorAssignment }>("/api/v1/operator/assignment", {
+        method: "PUT",
+        body
+      }),
+    clearAssignment: () =>
+      request<{ assignment: null }>("/api/v1/operator/assignment", { method: "DELETE" })
+  },
   queues: {
     list: (params?: { stationId?: string; limit?: number }) => {
       const q = new URLSearchParams();
@@ -147,13 +165,43 @@ export const api = {
       request<{ observation: QueueObservation }>("/api/v1/queue-observations", {
         method: "POST",
         body
-      })
+      }),
+    join: (stationId: string) =>
+      request<{ checkInId: string; sessionId: string; estimatedPosition: number }>(
+        `/api/v1/stations/${stationId}/queue/join`,
+        { method: "POST", body: { confirmed: true } }
+      ),
+    leave: (stationId: string) =>
+      request<{ left: boolean }>(`/api/v1/stations/${stationId}/queue/leave`, {
+        method: "POST",
+        body: {}
+      }),
+    renew: (stationId: string) =>
+      request<{ renewed: boolean; expiresAt: string }>(
+        `/api/v1/stations/${stationId}/queue/renew`,
+        { method: "POST", body: {} }
+      ),
+    live: (stationId: string) =>
+      request<{ queue: QueueLive }>(`/api/v1/stations/${stationId}/queue/live`),
+    me: (stationId: string) =>
+      request<{ me: QueueMe }>(`/api/v1/stations/${stationId}/queue/me`),
+    correctPosition: (checkInId: string, position: number) =>
+      request<{ corrected: boolean; estimatedPosition: number }>(
+        `/api/v1/queue/check-ins/${checkInId}/position`,
+        { method: "PATCH", body: { position } }
+      )
   },
   demand: {
     list: () => request<{ stations: StationDemand[] }>("/api/v1/station-demand")
   },
   vehicles: {
-    list: () => request<{ vehicles: Vehicle[] }>("/api/v1/vehicles"),
+    list: (params?: { status?: string; stationId?: string }) => {
+      const q = new URLSearchParams();
+      if (params?.status) q.set("status", params.status);
+      if (params?.stationId) q.set("stationId", params.stationId);
+      const qs = q.toString();
+      return request<{ vehicles: Vehicle[] }>(`/api/v1/vehicles${qs ? `?${qs}` : ""}`);
+    },
     updateStatus: (id: string, status: VehicleStatus) =>
       request<{ vehicle: Vehicle }>(`/api/v1/vehicles/${id}/status`, {
         method: "PATCH",
@@ -176,10 +224,23 @@ export const api = {
       )
   },
   deployments: {
-    list: (status?: string) =>
-      request<{ deployments: Deployment[] }>(
-        `/api/v1/deployments${status ? `?status=${status}` : ""}`
-      ),
+    list: (params?: string | { status?: string; vehicleId?: string; limit?: number; offset?: number }) => {
+      const q = new URLSearchParams();
+      if (typeof params === "string" && params) q.set("status", params);
+      if (typeof params === "object" && params) {
+        if (params.status) q.set("status", params.status);
+        if (params.vehicleId) q.set("vehicleId", params.vehicleId);
+        if (params.limit) q.set("limit", String(params.limit));
+        if (params.offset) q.set("offset", String(params.offset));
+      }
+      const qs = q.toString();
+      return request<{
+        deployments: Deployment[];
+        limit?: number;
+        offset?: number;
+        hasMore?: boolean;
+      }>(`/api/v1/deployments${qs ? `?${qs}` : ""}`);
+    },
     get: (id: string) => request<{ deployment: Deployment; events: any[] }>(`/api/v1/deployments/${id}`),
     create: (body: { vehicleId: string; toStationId: string; reason: string }) =>
       request<{ deployment: Deployment }>("/api/v1/deployments", { method: "POST", body }),
@@ -230,8 +291,14 @@ export const api = {
         method: "PATCH",
         body
       }),
+    createRoute: (body: { name: string; originStationId: string; destinationStationId: string }) =>
+      request<{ route: Route }>("/api/v1/admin/routes", { method: "POST", body }),
+    updateRoute: (id: string, body: { name?: string; active?: boolean }) =>
+      request<{ route: Route }>(`/api/v1/admin/routes/${id}`, { method: "PATCH", body }),
     createVehicle: (body: { registrationNumber: string; capacity: number; homeStationId: string }) =>
       request<{ vehicleId: string }>("/api/v1/admin/vehicles", { method: "POST", body }),
+    updateVehicle: (id: string, body: { capacity?: number; homeStationId?: string }) =>
+      request<{ vehicle: Vehicle }>(`/api/v1/admin/vehicles/${id}`, { method: "PATCH", body }),
     auditLogs: (limit = 100) =>
       request<{ auditLogs: AuditLog[] }>(`/api/v1/admin/audit-logs?limit=${limit}`),
     stats: () => request<{ stats: Record<string, number> }>("/api/v1/admin/stats")

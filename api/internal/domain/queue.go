@@ -29,6 +29,34 @@ func IsStale(age time.Duration) bool {
 	return age > time.Duration(FreshAgingMinutes)*time.Minute
 }
 
+// EstimateQueueDistance returns a deliberately approximate range. It is based
+// only on estimated queue position and configurable person spacing.
+func EstimateQueueDistance(position int, spacingMetres float64) (float64, float64) {
+	if position < 1 {
+		return 0, 0
+	}
+	if spacingMetres <= 0 {
+		spacingMetres = 0.8
+	}
+	point := float64(position-1) * spacingMetres
+	return math.Round(point*0.75*10) / 10, math.Round(point*1.25*10) / 10
+}
+
+// QueueActivity compares the latest and previous queue observations.
+func QueueActivity(previousSizes []int) string {
+	if len(previousSizes) < 2 {
+		return "STABLE"
+	}
+	difference := previousSizes[0] - previousSizes[1]
+	if difference >= 3 {
+		return "GROWING"
+	}
+	if difference <= -3 {
+		return "SHRINKING"
+	}
+	return "STABLE"
+}
+
 func minutesToDuration(m int) time.Duration {
 	return time.Duration(m) * time.Minute
 }

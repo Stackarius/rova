@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, RefreshCw, Send, Signal } from "lucide-react";
+import { AlertTriangle, Bus, Clock, RefreshCw, Send, Signal } from "lucide-react";
 import { useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
@@ -20,8 +20,18 @@ import {
 
 export default function CoordinatorQueuesPage() {
   const { data, loading, error, reload } = useAsync(async () => {
-    const res = await api.demand.list();
-    return res.stations;
+    const demand = await api.demand.list();
+    const live = await Promise.all(
+      demand.stations.map(async (station) => {
+        try {
+          const res = await api.queues.live(station.stationId);
+          return [station.stationId, res.queue] as const;
+        } catch {
+          return [station.stationId, null] as const;
+        }
+      })
+    );
+    return { stations: demand.stations, live: new Map(live) };
   }, []);
 
   const [stationId, setStationId] = useState("");
@@ -54,7 +64,9 @@ export default function CoordinatorQueuesPage() {
     }
   }
 
-  const sorted = [...(data ?? [])].sort((a, b) => b.waitEstimate.pointMinutes - a.waitEstimate.pointMinutes);
+  const stations = data?.stations ?? [];
+  const liveByStation = data?.live;
+  const sorted = [...stations].sort((a, b) => b.waitEstimate.pointMinutes - a.waitEstimate.pointMinutes);
 
   return (
     <div className="space-y-6">
@@ -91,7 +103,7 @@ export default function CoordinatorQueuesPage() {
                 onChange={(e) => setStationId(e.target.value)}
               >
                 <option value="">Select a station</option>
-                {data?.map((s) => (
+                {stations.map((s) => (
                   <option key={s.stationId} value={s.stationId}>
                     {s.stationName}
                   </option>
@@ -141,6 +153,7 @@ export default function CoordinatorQueuesPage() {
           {sorted.map((s) => {
             const w = s.waitEstimate;
             const stale = s.freshness === "STALE";
+            const live = liveByStation?.get(s.stationId);
             return (
               <Card key={s.stationId}>
                 <CardBody className="space-y-3">
@@ -163,14 +176,30 @@ export default function CoordinatorQueuesPage() {
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded-lg bg-surface-muted p-2.5">
-                      <p className="text-[10px] uppercase tracking-wide text-ink-muted">Est. wait</p>
+                      <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-ink-muted">
+                        <Clock className="h-3 w-3" /> Est. wait
+                      </p>
                       <p className="mt-0.5 text-sm font-semibold">
                         {w.available ? formatWait(w.minMinutes, w.maxMinutes) : "Insufficient data"}
                       </p>
                     </div>
                     <div className="rounded-lg bg-surface-muted p-2.5">
-                      <p className="text-[10px] uppercase tracking-wide text-ink-muted">Available buses</p>
+                      <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-ink-muted">
+                        <Bus className="h-3 w-3" /> Available buses
+                      </p>
                       <p className="mt-0.5 text-sm font-semibold">{s.availableBuses}</p>
+                    </div>
+                    <div className="rounded-lg bg-primary-soft p-2.5">
+                      <p className="text-[10px] uppercase tracking-wide text-primary">Active check-ins</p>
+                      <p className="mt-0.5 text-sm font-semibold text-ink">
+                        {live?.participants.length ?? 0} anonymous
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-surface-muted p-2.5">
+                      <p className="text-[10px] uppercase tracking-wide text-ink-muted">Estimated length</p>
+                      <p className="mt-0.5 text-sm font-semibold">
+                        {live ? `~${live.queueLengthMinMetres.toFixed(1)}–${live.queueLengthMaxMetres.toFixed(1)}m` : "No estimate"}
+                      </p>
                     </div>
                   </div>
 

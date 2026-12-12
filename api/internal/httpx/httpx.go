@@ -158,10 +158,11 @@ func CORS(allowed []string) Middleware {
 
 // RateLimiter is a simple in-memory fixed-window limiter per key (IP).
 type RateLimiter struct {
-	mu      sync.Mutex
-	window  time.Duration
-	limit   int
-	buckets map[string]*bucket
+	mu        sync.Mutex
+	window    time.Duration
+	limit     int
+	buckets   map[string]*bucket
+	lastSweep time.Time
 }
 
 type bucket struct {
@@ -179,6 +180,7 @@ func (rl *RateLimiter) Allow(key string) bool {
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
 	now := time.Now()
+	rl.evictLocked(now)
 	b, ok := rl.buckets[key]
 	if !ok || now.After(b.reset) {
 		rl.buckets[key] = &bucket{count: 1, reset: now.Add(rl.window)}
@@ -189,6 +191,24 @@ func (rl *RateLimiter) Allow(key string) bool {
 	}
 	b.count++
 	return true
+}
+
+// evictLocked drops expired buckets so the map doesn't grow without bound when
+// many distinct clients hit the API. Sweeps at most once per window.
+func (rl *RateLimiter) evictLocked(now time.Time) {
+	interval := rl.window
+	if interval <= 0 {
+		interval = time.Minute
+	}
+	if now.Sub(rl.lastSweep) < interval {
+		return
+	}
+	rl.lastSweep = now
+	for key, b := range rl.buckets {
+		if now.After(b.reset) {
+			delete(rl.buckets, key)
+		}
+	}
 }
 
 // Middleware applies rate limiting keyed by client IP.

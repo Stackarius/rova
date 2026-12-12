@@ -3,6 +3,8 @@ package api
 import (
 	"errors"
 	"net/http"
+	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -24,7 +26,26 @@ func scanVehicle(row pgx.Row, v *domain.Vehicle) error {
 }
 
 func (s *Server) handleListVehicles(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.pool.Query(r.Context(), vehicleSelect+` ORDER BY v.registration_number ASC`)
+	status := strings.ToUpper(strings.TrimSpace(r.URL.Query().Get("status")))
+	stationID := strings.TrimSpace(r.URL.Query().Get("stationId"))
+
+	q := vehicleSelect
+	args := []any{}
+	conds := []string{}
+	if status != "" {
+		args = append(args, status)
+		conds = append(conds, `v.status=$`+strconv.Itoa(len(args)))
+	}
+	if stationID != "" && validUUID(stationID) {
+		args = append(args, stationID)
+		conds = append(conds, `(v.current_station_id=$`+strconv.Itoa(len(args))+` OR v.home_station_id=$`+strconv.Itoa(len(args))+`)`)
+	}
+	if len(conds) > 0 {
+		q += ` WHERE ` + strings.Join(conds, ` AND `)
+	}
+	q += ` ORDER BY v.registration_number ASC`
+
+	rows, err := s.pool.Query(r.Context(), q, args...)
 	if err != nil {
 		httpx.Error(w, err)
 		return
@@ -174,9 +195,15 @@ func (s *Server) handleFleetOverview(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var pendingDeployments int
-	_ = s.pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM deployments WHERE status='PROPOSED'`).Scan(&pendingDeployments)
+	if err := s.pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM deployments WHERE status='PROPOSED'`).Scan(&pendingDeployments); err != nil {
+		httpx.Error(w, err)
+		return
+	}
 	var activeDeployments int
-	_ = s.pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM deployments WHERE status IN ('APPROVED','DISPATCHED','SERVING','RETURNING')`).Scan(&activeDeployments)
+	if err := s.pool.QueryRow(r.Context(), `SELECT COUNT(*) FROM deployments WHERE status IN ('APPROVED','DISPATCHED','SERVING','RETURNING')`).Scan(&activeDeployments); err != nil {
+		httpx.Error(w, err)
+		return
+	}
 
 	httpx.JSON(w, http.StatusOK, map[string]any{
 		"totals":             totals,

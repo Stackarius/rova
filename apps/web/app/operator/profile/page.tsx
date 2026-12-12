@@ -65,8 +65,8 @@ export default function OperatorProfilePage() {
       </Card>
 
       <p className="rounded-xl border border-line bg-surface-muted p-3 text-[11px] text-ink-muted">
-        Operator bus assignment is demonstration-only. In production, operators would be linked to
-        specific vehicles by an administrator.
+        Your assignment is saved to your operator account, so it follows you across devices. A
+        coordinator can see which bus and station you are manning.
       </p>
 
       <Button

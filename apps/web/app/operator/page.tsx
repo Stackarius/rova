@@ -44,9 +44,9 @@ export default function OperatorHomePage() {
   const selectedStation = data?.stations.find((s) => s.id === stationId);
   const canSave = Boolean(selectedVehicle && selectedStation);
 
-  function onSave() {
+  async function onSave() {
     if (!selectedVehicle || !selectedStation) return;
-    save({
+    await save({
       vehicleId: selectedVehicle.id,
       stationId: selectedStation.id,
       vehicleLabel: `${selectedVehicle.registrationNumber} (${selectedVehicle.capacity} seats)`,

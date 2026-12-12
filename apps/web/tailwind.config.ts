@@ -11,24 +11,24 @@ const config: Config = {
     extend: {
       colors: {
         ink: {
-          DEFAULT: "#111111",
-          soft: "#171717",
-          muted: "#737373"
+          DEFAULT: "#0F172A",
+          soft: "#1E293B",
+          muted: "#64748B"
         },
         primary: {
-          DEFAULT: "#00843D",
-          dark: "#006B31",
-          light: "#3DDC84",
-          soft: "#E8F5EE"
+          DEFAULT: "#2563EB",
+          dark: "#1D4ED8",
+          light: "#60A5FA",
+          soft: "#EFF6FF"
         },
         surface: {
           DEFAULT: "#FFFFFF",
-          secondary: "#F5F5F5",
-          muted: "#FAFAFA"
+          secondary: "#F1F5F9",
+          muted: "#F8FAFC"
         },
-        line: "#E5E5E5",
+        line: "#E2E8F0",
         success: "#15803D",
-        danger: "#B91C1C",
+        danger: "#DC2626",
         warn: "#B45309"
       },
       borderRadius: {
@@ -36,19 +36,12 @@ const config: Config = {
         "2xl": "1.125rem"
       },
       fontFamily: {
-        sans: [
-          "ui-sans-serif",
-          "system-ui",
-          "-apple-system",
-          "Segoe UI",
-          "Roboto",
-          "Helvetica Neue",
-          "Arial",
-          "sans-serif"
-        ]
+        sans: ["var(--font-barlow)", "ui-sans-serif", "system-ui", "Segoe UI", "sans-serif"],
+        display: ["var(--font-barlow-condensed)", "var(--font-barlow)", "ui-sans-serif", "sans-serif"],
+        mono: ["var(--font-plex-mono)", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"]
       },
       boxShadow: {
-        card: "0 1px 2px rgba(17,17,17,0.04), 0 8px 24px rgba(17,17,17,0.06)"
+        card: "0 1px 2px rgba(15,23,42,0.04), 0 8px 24px rgba(37,99,235,0.06)"
       },
       keyframes: {
         "fade-in": {

@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -23,6 +25,22 @@ func randomHex(nBytes int) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(b), nil
+}
+
+// clientIP returns the caller's address. X-Forwarded-For is honoured first
+// because the API is commonly deployed behind a reverse proxy; only run behind
+// a proxy you control, otherwise the header is spoofable.
+func clientIP(r *http.Request) string {
+	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+		if first := strings.TrimSpace(strings.Split(xff, ",")[0]); first != "" {
+			return first
+		}
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }
 
 type initializePaymentRequest struct {
@@ -77,27 +95,41 @@ func (s *Server) handleInitializePayment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	init, err := s.provider.Initialize(payments.InitRequest{
-		Reference:   p.Reference,
-		AmountKobo:  p.AmountKobo,
-		Currency:    p.Currency,
-		Email:       u.Email,
-		Description: price.Name,
+	// The provider redirects the customer back to our checkout screen, which
+	// polls the verify endpoint until the payment resolves.
+	webBase := strings.TrimRight(s.cfg.PublicWebURL, "/")
+	if origin := strings.TrimRight(r.Header.Get("Origin"), "/"); origin != "" {
+		webBase = origin
+	}
+
+	init, err := s.provider.Initialize(r.Context(), payments.InitRequest{
+		Reference:    p.Reference,
+		AmountKobo:   p.AmountKobo,
+		Currency:     p.Currency,
+		Email:        u.Email,
+		CustomerName: u.Name,
+		Description:  price.Name,
+		RedirectURL:  webBase + "/app/checkout/" + p.Reference,
 	})
 	if err != nil {
 		httpx.Error(w, httpx.NewError(http.StatusBadGateway, "PAYMENT_INIT_FAILED", err.Error()))
 		return
 	}
 
+	// Persist the provider's own reference when it gives us one, so support and
+	// reconciliation can match our rows against the gateway's dashboard.
+	if init.ProviderReference != "" {
+		_, _ = s.pool.Exec(r.Context(),
+			`UPDATE payments SET provider_reference=$1, updated_at=now() WHERE id=$2`,
+			init.ProviderReference, p.ID)
+		p.ProviderReference = init.ProviderReference
+	}
+
 	checkoutURL := ""
 	if init.IsMock {
 		// Prefer the origin the request came from so the link works whether the
 		// app is opened via localhost, a LAN IP, or a phone.
-		base := strings.TrimRight(s.cfg.PublicWebURL, "/")
-		if origin := strings.TrimRight(r.Header.Get("Origin"), "/"); origin != "" {
-			base = origin
-		}
-		checkoutURL = base + "/app/checkout/" + p.Reference
+		checkoutURL = webBase + "/app/checkout/" + p.Reference
 	} else if init.CheckoutURL != "" {
 		checkoutURL = init.CheckoutURL
 	}
@@ -137,6 +169,10 @@ func (s *Server) handleVerifyPayment(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	ref := r.PathValue("reference")
 
+	// Opportunistically tidy abandoned checkouts on read; cheap and keeps the
+	// demo database honest without a background worker.
+	s.expireStalePendingPayments(r.Context())
+
 	var p domain.Payment
 	err := s.pool.QueryRow(r.Context(),
 		`SELECT id, reference, user_id, ticket_price_id, amount_kobo, currency, status, provider, created_at, updated_at
@@ -157,12 +193,13 @@ func (s *Server) handleVerifyPayment(w http.ResponseWriter, r *http.Request) {
 
 	// For a real provider, verify server-side and fulfil if successful.
 	if p.Status == domain.PaymentPending && !s.provider.IsMock() {
-		res, verr := s.provider.Verify(p.Reference)
+		res, verr := s.provider.Verify(r.Context(), p.Reference)
 		if verr != nil {
 			httpx.Error(w, httpx.NewError(http.StatusBadGateway, "PAYMENT_VERIFY_FAILED", verr.Error()))
 			return
 		}
-		if payments.Status(res.Status) == payments.StatusSuccessful {
+		switch payments.Status(res.Status) {
+		case payments.StatusSuccessful:
 			if res.AmountKobo != 0 && res.AmountKobo != p.AmountKobo {
 				httpx.Error(w, httpx.Conflict("payment amount mismatch"))
 				return
@@ -172,6 +209,18 @@ func (s *Server) handleVerifyPayment(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			p, _, err = s.completePayment(r.Context(), p.Reference, p.UserID, true)
+			if err != nil {
+				httpx.Error(w, err)
+				return
+			}
+		case payments.StatusFailed:
+			p, err = s.closePayment(r.Context(), p, domain.PaymentFailed)
+			if err != nil {
+				httpx.Error(w, err)
+				return
+			}
+		case payments.StatusAbandoned:
+			p, err = s.closePayment(r.Context(), p, domain.PaymentAbandoned)
 			if err != nil {
 				httpx.Error(w, err)
 				return
@@ -199,44 +248,101 @@ func (s *Server) handleVerifyPayment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleWebhook(w http.ResponseWriter, r *http.Request) {
-	body := make([]byte, 0)
-	buf := make([]byte, 4096)
-	for {
-		n, err := r.Body.Read(buf)
-		if n > 0 {
-			body = append(body, buf[:n]...)
-		}
-		if err != nil {
-			break
-		}
-		if len(body) > 1<<20 {
-			httpx.Error(w, httpx.BadRequest("payload too large"))
-			return
-		}
+	// Bound the read: webhook payloads are small and this endpoint is public.
+	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	if err != nil {
+		httpx.Error(w, httpx.BadRequest("could not read payload"))
+		return
 	}
 	headers := map[string]string{}
 	for k := range r.Header {
 		headers[strings.ToLower(k)] = r.Header.Get(k)
 	}
-	reference, err := s.provider.ParseWebhook(headers, body)
+	reference, err := s.provider.ParseWebhook(clientIP(r), headers, body)
 	if err != nil {
 		httpx.Error(w, httpx.NewError(http.StatusBadRequest, "WEBHOOK_REJECTED", err.Error()))
 		return
 	}
 
-	var ownerID string
-	if err := s.pool.QueryRow(r.Context(), `SELECT user_id FROM payments WHERE reference=$1`, reference).Scan(&ownerID); err != nil {
+	var current domain.Payment
+	err = s.pool.QueryRow(r.Context(),
+		`SELECT id, reference, user_id, ticket_price_id, amount_kobo, currency, status, provider, created_at, updated_at
+		 FROM payments WHERE reference=$1`, reference).
+		Scan(&current.ID, &current.Reference, &current.UserID, &current.TicketPriceID, &current.AmountKobo,
+			&current.Currency, &current.Status, &current.Provider, &current.CreatedAt, &current.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, httpx.NotFound("payment not found"))
 		return
 	}
-
-	p, _, err := s.completePayment(r.Context(), reference, ownerID, false)
 	if err != nil {
 		httpx.Error(w, err)
 		return
 	}
-	s.audit(r.Context(), "", "payment.webhook", "payment", p.ID, map[string]any{"reference": reference})
-	httpx.JSON(w, http.StatusOK, map[string]any{"received": true})
+
+	// The webhook only tells us *which* payment changed. The provider's verify
+	// endpoint stays the source of truth for status, amount and currency, so a
+	// forged or replayed callback cannot mint a ticket on its own.
+	res, verr := s.provider.Verify(r.Context(), reference)
+	if verr != nil {
+		httpx.Error(w, httpx.NewError(http.StatusBadGateway, "PAYMENT_VERIFY_FAILED", verr.Error()))
+		return
+	}
+	var p domain.Payment
+	switch payments.Status(res.Status) {
+	case payments.StatusSuccessful:
+		if res.AmountKobo != 0 && res.AmountKobo != current.AmountKobo {
+			httpx.Error(w, httpx.Conflict("payment amount mismatch"))
+			return
+		}
+		if res.Currency != "" && !strings.EqualFold(res.Currency, current.Currency) {
+			httpx.Error(w, httpx.Conflict("payment currency mismatch"))
+			return
+		}
+		p, _, err = s.completePayment(r.Context(), reference, current.UserID, true)
+	case payments.StatusFailed, payments.StatusAbandoned:
+		target := domain.PaymentFailed
+		if payments.Status(res.Status) == payments.StatusAbandoned {
+			target = domain.PaymentAbandoned
+		}
+		p, err = s.closePayment(r.Context(), current, target)
+	default:
+		// Pending or unknown status: acknowledge without changing anything.
+		httpx.JSON(w, http.StatusOK, map[string]any{"received": true, "status": res.Status})
+		return
+	}
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	s.audit(r.Context(), "", "payment.webhook", "payment", p.ID, map[string]any{"reference": reference, "status": res.Status})
+	httpx.JSON(w, http.StatusOK, map[string]any{"received": true, "status": res.Status})
+}
+
+// closePayment moves a still-pending payment to a terminal failure state. It is
+// a no-op (returns the current row) if the payment already left PENDING, so a
+// race with a late success webhook can never downgrade a paid payment.
+func (s *Server) closePayment(ctx context.Context, p domain.Payment, status domain.PaymentStatus) (domain.Payment, error) {
+	err := s.pool.QueryRow(ctx,
+		`UPDATE payments SET status=$1, updated_at=now()
+		 WHERE id=$2 AND status='PENDING'
+		 RETURNING status, updated_at`, status, p.ID).Scan(&p.Status, &p.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, nil
+	}
+	return p, err
+}
+
+// expireStalePendingPayments abandons pending payments older than the given age
+// so the checkout screen stops waiting on checkouts the user never finished.
+func (s *Server) expireStalePendingPayments(ctx context.Context) {
+	maxAge := s.cfg.TicketValidity
+	if maxAge < time.Hour {
+		maxAge = time.Hour
+	}
+	_, _ = s.pool.Exec(ctx,
+		`UPDATE payments SET status='ABANDONED', updated_at=now()
+		 WHERE status='PENDING' AND created_at < now() - $1::interval`,
+		fmt.Sprintf("%d seconds", int(maxAge.Seconds())))
 }
 
 // completePayment atomically (1) optionally marks a PENDING payment SUCCESSFUL,
@@ -265,11 +371,17 @@ func (s *Server) completePayment(ctx context.Context, reference, ownerID string,
 	}
 
 	if markSuccessful && p.Status == domain.PaymentPending {
+		// A real provider's reference is stored at initialize time; only the
+		// mock path needs to synthesise one here.
+		providerRef := "MOCK-" + reference
+		if p.Provider != "" && p.Provider != "mock" && p.ProviderReference != "" {
+			providerRef = p.ProviderReference
+		}
 		err = tx.QueryRow(ctx,
 			`UPDATE payments SET status='SUCCESSFUL', verified_at=now(), updated_at=now(),
-			       provider_reference=COALESCE(provider_reference, 'MOCK-'||reference)
+			       provider_reference=COALESCE(provider_reference, $2)
 			 WHERE id=$1 RETURNING status, updated_at`,
-			p.ID).Scan(&p.Status, &p.UpdatedAt)
+			p.ID, providerRef).Scan(&p.Status, &p.UpdatedAt)
 		if err != nil {
 			return p, nil, err
 		}

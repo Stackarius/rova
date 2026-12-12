@@ -185,6 +185,43 @@ type QueueObservation struct {
 	IsDemo     bool   `json:"isDemo"`
 }
 
+type QueueParticipant struct {
+	CheckInID         string    `json:"checkInId,omitempty"`
+	EstimatedPosition int       `json:"estimatedPosition"`
+	JoinedAt          time.Time `json:"joinedAt,omitempty"`
+	IsCurrentUser     bool      `json:"isCurrentUser"`
+}
+
+type QueueLive struct {
+	SessionID          string             `json:"sessionId"`
+	StationID          string             `json:"stationId"`
+	StationName        string             `json:"stationName"`
+	EstimatedQueueSize int                `json:"estimatedQueueSize"`
+	QueueLengthMinM    float64            `json:"queueLengthMinMetres"`
+	QueueLengthMaxM    float64            `json:"queueLengthMaxMetres"`
+	SpacingMetres      float64            `json:"spacingMetres"`
+	Activity           string             `json:"activity"`
+	Freshness          string             `json:"freshness"`
+	AgeMinutes         int                `json:"ageMinutes"`
+	Confidence         string             `json:"confidence"`
+	Wait               WaitEstimate       `json:"waitEstimate"`
+	Participants       []QueueParticipant `json:"participants"`
+	LastUpdatedAt      time.Time          `json:"lastUpdatedAt"`
+}
+
+type QueueMe struct {
+	Active              bool       `json:"active"`
+	CheckInID           string     `json:"checkInId,omitempty"`
+	SessionID           string     `json:"sessionId,omitempty"`
+	EstimatedPosition   int        `json:"estimatedPosition,omitempty"`
+	PeopleAhead         int        `json:"peopleAhead,omitempty"`
+	DistanceMinM        float64    `json:"distanceMinMetres"`
+	DistanceMaxM        float64    `json:"distanceMaxMetres"`
+	ExpiresAt           time.Time  `json:"expiresAt,omitempty"`
+	PositionCorrectedAt *time.Time `json:"positionCorrectedAt,omitempty"`
+	Status              string     `json:"status,omitempty"`
+}
+
 // Deployment is a temporary transfer of a bus between stations.
 type Deployment struct {
 	ID            string           `json:"id"`

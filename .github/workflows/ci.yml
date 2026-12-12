@@ -29,6 +29,56 @@ jobs:
       - name: Build
         run: go build ./...
 
+  e2e:
+    name: E2E (API against Postgres)
+    runs-on: ubuntu-latest
+    needs: backend
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: oau_seat
+          POSTGRES_PASSWORD: oau_seat
+          POSTGRES_DB: oau_seat
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oau_seat"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://oau_seat:oau_seat@localhost:5432/oau_seat?sslmode=disable
+      JWT_SECRET: ci-only-not-a-real-secret
+      PAYMENT_PROVIDER: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache: true
+          cache-dependency-path: api/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Seed database
+        working-directory: api
+        run: go run ./cmd/seed
+      - name: Start API and run e2e
+        working-directory: api
+        run: |
+          go build -o /tmp/oau-seat-server ./cmd/server
+          /tmp/oau-seat-server &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/health > /dev/null; then break; fi
+            sleep 1
+          done
+          node ../scripts/e2e.mjs
+          RESULT=$?
+          kill $SERVER_PID || true
+          exit $RESULT
+
   frontend:
     name: Frontend (Next.js)
     runs-on: ubuntu-latest

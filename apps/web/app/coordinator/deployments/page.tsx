@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Plus, Truck } from "lucide-react";
+import { ArrowRight, Check, Home, MapPin, Plus, RotateCcw, Truck, X } from "lucide-react";
 import { useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
@@ -226,17 +226,17 @@ function DeploymentCard({ deployment, onAction }: { deployment: Deployment; onAc
           {deployment.status === "PROPOSED" && (
             <>
               <Button size="sm" onClick={() => act("approve")} loading={busy === "approve"}>
-                Approve
+                <Check className="h-3.5 w-3.5" /> Approve
               </Button>
               <Button size="sm" variant="danger" onClick={() => act("reject")} loading={busy === "reject"}>
-                Reject
+                <X className="h-3.5 w-3.5" /> Reject
               </Button>
             </>
           )}
           {deployment.status === "APPROVED" && (
             <>
               <Button size="sm" onClick={() => act("dispatch")} loading={busy === "dispatch"}>
-                Dispatch bus
+                <Truck className="h-3.5 w-3.5" /> Dispatch bus
               </Button>
               <Button size="sm" variant="ghost" onClick={() => act("cancel")} loading={busy === "cancel"}>
                 Cancel
@@ -245,17 +245,17 @@ function DeploymentCard({ deployment, onAction }: { deployment: Deployment; onAc
           )}
           {deployment.status === "DISPATCHED" && (
             <Button size="sm" onClick={() => act("serve")} loading={busy === "serve"}>
-              Mark serving at destination
+              <MapPin className="h-3.5 w-3.5" /> Mark serving at destination
             </Button>
           )}
           {deployment.status === "SERVING" && (
             <Button size="sm" onClick={() => act("return")} loading={busy === "return"}>
-              Initiate return home
+              <RotateCcw className="h-3.5 w-3.5" /> Initiate return home
             </Button>
           )}
           {deployment.status === "RETURNING" && (
             <Button size="sm" onClick={() => act("complete")} loading={busy === "complete"}>
-              Confirm return to home
+              <Home className="h-3.5 w-3.5" /> Confirm return to home
             </Button>
           )}
         </div>

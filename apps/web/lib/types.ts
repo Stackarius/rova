@@ -40,6 +40,25 @@ export interface Station {
   createdAt: string;
 }
 
+export interface Route {
+  id: string;
+  name: string;
+  originStationId: string;
+  originStationName?: string;
+  destinationStationId: string;
+  destinationStationName?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface OperatorAssignment {
+  vehicleId: string;
+  stationId: string;
+  vehicleLabel: string;
+  stationName: string;
+  updatedAt: string;
+}
+
 export interface TicketPrice {
   id: string;
   name: string;
@@ -125,6 +144,43 @@ export interface StationDemand {
   avgCapacity: number;
   freshness: Freshness;
   waitEstimate: WaitEstimate;
+}
+
+export interface QueueParticipant {
+  checkInId?: string;
+  estimatedPosition: number;
+  joinedAt?: string;
+  isCurrentUser: boolean;
+}
+
+export interface QueueLive {
+  sessionId: string;
+  stationId: string;
+  stationName: string;
+  estimatedQueueSize: number;
+  queueLengthMinMetres: number;
+  queueLengthMaxMetres: number;
+  spacingMetres: number;
+  activity: "GROWING" | "STABLE" | "SHRINKING";
+  freshness: Freshness;
+  ageMinutes: number;
+  confidence: "LOW" | "MEDIUM" | "HIGH";
+  waitEstimate: WaitEstimate;
+  participants: QueueParticipant[];
+  lastUpdatedAt: string;
+}
+
+export interface QueueMe {
+  active: boolean;
+  checkInId?: string;
+  sessionId?: string;
+  estimatedPosition?: number;
+  peopleAhead?: number;
+  distanceMinMetres?: number;
+  distanceMaxMetres?: number;
+  expiresAt?: string;
+  positionCorrectedAt?: string;
+  status?: string;
 }
 
 export interface Vehicle {

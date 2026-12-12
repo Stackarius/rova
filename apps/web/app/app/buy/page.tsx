@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, CreditCard, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -8,15 +8,12 @@ import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
 import type { TicketPrice } from "@/lib/types";
 import { formatNaira } from "@/lib/format";
-import { Alert, Badge, Button, EmptyState, Skeleton } from "@/components/ui";
+import { Alert, Skeleton, cn } from "@/components/ui";
 
 export default function BuyPage() {
   const router = useRouter();
-  const { data, loading, error } = useAsync(async () => {
-    const res = await api.ticketPrices.list();
-    return res.ticketPrices;
-  }, []);
-  const [selected, setSelected] = useState<string>("");
+  const { data, loading, error } = useAsync(async () => (await api.ticketPrices.list()).ticketPrices, []);
+  const [selected, setSelected] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState("");
 
@@ -26,13 +23,9 @@ export default function BuyPage() {
     setPayError("");
     try {
       const res = await api.payments.initialize(selected);
-      if (res.checkout.isMock) {
-        router.push(`/app/checkout/${res.payment.reference}`);
-      } else if (res.checkoutUrl) {
-        window.location.href = res.checkoutUrl;
-      } else {
-        router.push(`/app/checkout/${res.payment.reference}`);
-      }
+      if (res.checkout.isMock) router.push(`/app/checkout/${res.payment.reference}`);
+      else if (res.checkoutUrl) window.location.href = res.checkoutUrl;
+      else router.push(`/app/checkout/${res.payment.reference}`);
     } catch (err) {
       setPayError(err instanceof ApiError ? err.message : "Could not start payment.");
     } finally {
@@ -41,101 +34,77 @@ export default function BuyPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Link href="/app" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-surface-secondary">
-          <ArrowLeft className="h-5 w-5" />
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <Link href="/app" className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] bg-white text-[#64748B]">
+          <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Buy a ticket</h1>
-          <p className="text-xs text-ink-muted">Select a ticket type to continue.</p>
+          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#0F172A]">Buy a ticket</h1>
         </div>
       </div>
 
-      <Alert tone="warn">
-        Ticket prices shown are demonstration values. Buying a ticket does not reserve a seat or a
-        specific departure — buses depart when full.
-      </Alert>
+      <div className="relative overflow-hidden rounded-[22px] bg-[#0F172A] p-5 text-white">
+        <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full border-[28px] border-white/[0.05]" />
+        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#60A5FA]">Popular route</p>
+        <p className="mt-3 flex items-center gap-2 text-xl font-bold">Campus Gate <ArrowRight className="h-4 w-4 text-[#60A5FA]" /> SUB Hub</p>
+        <p className="mt-2 text-xs text-white/45">Choose a ticket below to continue to secure checkout.</p>
+      </div>
 
-      {loading && (
-        <div className="space-y-3">
-          <Skeleton className="h-24 w-full rounded-2xl" />
-          <Skeleton className="h-24 w-full rounded-2xl" />
+      {loading && <div className="grid gap-3"><Skeleton className="h-28 rounded-[18px]" /><Skeleton className="h-28 rounded-[18px]" /></div>}
+      {error && <Alert tone="danger" title="Couldn't load ticket prices">{error.message}</Alert>}
+      {!loading && data?.length === 0 && (
+        <div className="rounded-[18px] border border-dashed border-[#CBD5E1] bg-white py-10 text-center">
+          <p className="text-sm font-bold text-[#0F172A]">No tickets available</p>
         </div>
       )}
 
-      {error && (
-        <Alert tone="danger" title="Couldn’t load ticket prices">
-          {error.message}
-        </Alert>
-      )}
-
-      {!loading && data && data.length === 0 && (
-        <EmptyState title="No tickets available" description="An administrator has not configured any ticket prices yet." />
-      )}
-
-      <div className="space-y-3">
+      <div className="grid gap-3">
         {data?.map((price) => (
-          <PriceCard
-            key={price.id}
-            price={price}
-            selected={selected === price.id}
-            onSelect={() => setSelected(price.id)}
-          />
+          <PriceCard key={price.id} price={price} selected={selected === price.id} onSelect={() => setSelected(price.id)} />
         ))}
       </div>
-
       {payError && <Alert tone="danger">{payError}</Alert>}
 
       {data && data.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 p-4 backdrop-blur safe-bottom">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white/95 px-4 py-3 safe-bottom backdrop-blur">
           <div className="mx-auto max-w-md">
-            <Button fullWidth size="lg" onClick={onContinue} loading={submitting} disabled={!selected}>
-              <CreditCard className="h-4 w-4" />
-              Continue to payment
-            </Button>
-            <p className="mt-2 flex items-center justify-center gap-1 text-[11px] text-ink-muted">
-              <ShieldCheck className="h-3 w-3" /> Payment is verified on the server before a ticket is issued.
+            <button
+              onClick={onContinue}
+              disabled={!selected || submitting}
+              className="flex h-[52px] w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white disabled:bg-[#94A3B8]"
+            >
+              <span className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Continue to payment</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-[#64748B]">
+              <ShieldCheck className="h-3 w-3" /> Server-verified payment
             </p>
           </div>
         </div>
       )}
-      <div className="h-20" />
+      <div className="h-24" />
     </div>
   );
 }
 
-function PriceCard({
-  price,
-  selected,
-  onSelect
-}: {
-  price: TicketPrice;
-  selected: boolean;
-  onSelect: () => void;
-}) {
+function PriceCard({ price, selected, onSelect }: { price: TicketPrice; selected: boolean; onSelect: () => void }) {
   return (
     <button
       onClick={onSelect}
-      className={`w-full rounded-2xl border p-4 text-left transition-colors focus-ring ${
-        selected ? "border-ink bg-surface-muted" : "border-line bg-white hover:bg-surface-muted"
-      }`}
+      className={cn(
+        "w-full rounded-[18px] border p-4 text-left transition",
+        selected ? "border-[#2563EB] bg-[#EFF6FF] shadow-[0_10px_28px_rgba(37,99,235,0.08)]" : "border-[#E2E8F0] bg-white hover:border-[#BFDBFE]"
+      )}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <p className="text-base font-semibold text-ink">{price.name}</p>
-            {price.description.includes("DEMO") && <Badge tone="outline">Demo</Badge>}
-          </div>
-          <p className="mt-1 text-sm text-ink-muted">{price.description.replace("[DEMO]", "").trim()}</p>
+          <p className="text-base font-bold text-[#0F172A]">{price.name}</p>
+          <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-[#64748B]">{price.description.replace("[DEMO]", "").trim()}</p>
         </div>
         <div className="text-right">
-          <p className="text-lg font-bold tracking-tight">{formatNaira(price.amountKobo)}</p>
-          <span
-            className={`mt-1 inline-flex h-5 w-5 items-center justify-center rounded-full border ${
-              selected ? "border-ink bg-ink text-white" : "border-line"
-            }`}
-          >
+          <p className="text-lg font-bold text-[#0F172A]">{formatNaira(price.amountKobo)}</p>
+          <span className={cn("ml-auto mt-2 flex h-6 w-6 items-center justify-center rounded-full border", selected ? "border-[#2563EB] bg-[#2563EB] text-white" : "border-[#CBD5E1]")}>
             {selected && <Check className="h-3 w-3" />}
           </span>
         </div>

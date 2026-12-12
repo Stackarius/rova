@@ -1,9 +1,36 @@
 "use client";
 
+import {
+  Activity,
+  Bus,
+  CreditCard,
+  LogIn,
+  Route,
+  ShieldCheck,
+  Ticket,
+  Tags,
+  UserCog,
+  type LucideIcon
+} from "lucide-react";
 import { useAsync } from "@/hooks/use-async";
 import { api } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import { Alert, Card, CardBody, ScreenHeader, Skeleton } from "@/components/ui";
+
+// Map an audit action ("ticket.boarding", "user.role_change", ...) to a glyph so
+// the log scans quickly by shape before you read the text.
+function actionIcon(action: string): LucideIcon {
+  if (action.startsWith("payment.")) return CreditCard;
+  if (action.startsWith("ticket.")) return Ticket;
+  if (action.startsWith("deployment.")) return Route;
+  if (action.startsWith("vehicle.")) return Bus;
+  if (action.startsWith("station.") || action.startsWith("route.")) return Tags;
+  if (action.startsWith("ticket_price.")) return Tags;
+  if (action.startsWith("user.")) return UserCog;
+  if (action.startsWith("auth.")) return LogIn;
+  if (action.startsWith("queue.")) return Activity;
+  return ShieldCheck;
+}
 
 export default function AdminAuditPage() {
   const { data, loading, error, reload } = useAsync(async () => {
@@ -40,7 +67,13 @@ export default function AdminAuditPage() {
             <Card key={a.id}>
               <CardBody className="space-y-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-mono text-xs font-semibold text-ink">{a.action}</p>
+                  <p className="flex items-center gap-1.5 font-mono text-xs font-semibold text-ink">
+                    {(() => {
+                      const Icon = actionIcon(a.action);
+                      return <Icon className="h-3.5 w-3.5 text-ink-muted" />;
+                    })()}
+                    {a.action}
+                  </p>
                   <span className="text-[11px] text-ink-muted">{formatDateTime(a.createdAt)}</span>
                 </div>
                 <p className="text-xs text-ink-muted">

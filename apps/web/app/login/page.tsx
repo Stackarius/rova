@@ -7,6 +7,7 @@ import { useAuth, roleHome } from "@/features/auth/auth-context";
 import { Alert, Button, Card, CardBody, Input, ScreenHeader } from "@/components/ui";
 import { LogoMark } from "@/components/nav";
 import { ApiError } from "@/lib/api";
+import { Bus, MapPin, QrCode, ShieldCheck } from "lucide-react";
 
 const DEMO_ACCOUNTS = [
   { label: "Student", email: "student@oau-seat.demo", password: "Student123!" },
@@ -40,13 +41,38 @@ function LoginForm() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 py-8 safe-top">
-      <div className="mb-8 flex items-center gap-2.5">
-        <LogoMark />
-        <span className="text-sm font-bold tracking-tight">OAU Seat</span>
-      </div>
-      <ScreenHeader title="Welcome back" subtitle="Log in to buy tickets and manage trips." />
-      <Card>
+    <div className="grid min-h-[100dvh] bg-[#F8FAFC] lg:grid-cols-[1fr_480px]">
+      <section className="relative hidden overflow-hidden bg-[#0F172A] p-12 text-white lg:flex lg:flex-col">
+        <Link href="/" className="relative flex items-center gap-2.5">
+          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#2563EB]" />
+          <span className="text-sm font-bold">OAU Seat</span>
+        </Link>
+        <div className="relative my-auto max-w-xl">
+          <h2 className="text-[64px] font-bold leading-[0.92] tracking-[-0.06em]">
+            Your campus.<br />One connected<br /><span className="text-[#60A5FA]">journey.</span>
+          </h2>
+          <div className="mt-10 grid max-w-lg grid-cols-3 gap-3">
+            {[{ icon: QrCode, label: "Digital tickets" }, { icon: MapPin, label: "Live stations" }, { icon: ShieldCheck, label: "Secure access" }].map((item) => (
+              <div key={item.label} className="rounded-[16px] border border-white/10 bg-white/[0.04] p-4">
+                <item.icon className="h-5 w-5 text-[#60A5FA]" />
+                <p className="mt-3 text-xs font-bold">{item.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <p className="relative text-xs text-white/60">Obafemi Awolowo University</p>
+      </section>
+
+      <main className="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col px-5 py-7 safe-top lg:max-w-[480px] lg:justify-center lg:px-10">
+        <Link href="/" className="mb-8 flex items-center gap-2.5 lg:mb-10">
+          <LogoMark className="h-9 w-9 rounded-[11px] bg-[#0F172A]" />
+          <span className="text-sm font-bold lg:hidden">OAU Seat</span>
+        </Link>
+        <div>
+          <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#0F172A]">Welcome back</h1>
+          <p className="mt-2 text-sm text-[#64748B]">Log in to buy tickets and manage trips.</p>
+        </div>
+        <Card className="mt-7 border-[#E2E8F0] shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
         <CardBody className="space-y-4">
           <form onSubmit={onSubmit} className="space-y-4">
             <Input
@@ -70,9 +96,9 @@ function LoginForm() {
               placeholder="••••••••"
             />
             {error && <Alert tone="danger">{error}</Alert>}
-            <Button type="submit" fullWidth size="lg" loading={submitting}>
+            <button type="submit" disabled={submitting} className="flex h-[52px] w-full items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white disabled:bg-[#94A3B8]">
               Log in
-            </Button>
+            </button>
           </form>
           <p className="text-center text-sm text-ink-muted">
             New student?{" "}
@@ -84,9 +110,7 @@ function LoginForm() {
       </Card>
 
       <div className="mt-6">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-          Demo accounts
-        </p>
+        <p className="mb-2 text-xs font-semibold text-ink-muted">Demo accounts</p>
         <div className="grid grid-cols-2 gap-2">
           {DEMO_ACCOUNTS.map((a) => (
             <button
@@ -108,6 +132,7 @@ function LoginForm() {
           Tap a demo account to fill the form. These are demonstration credentials only.
         </p>
       </div>
+      </main>
     </div>
   );
 }

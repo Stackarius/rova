@@ -5,6 +5,7 @@ import { Bus, ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
 export interface NavItem {
   href: string;
@@ -32,36 +33,50 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
+/**
+ * Floating iOS-style tab bar. The bar itself is a translucent "liquid glass"
+ * pill; the active tab is marked by a sliding capsule behind its icon.
+ */
 export function BottomNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const reduce = useReducedMotion();
+  const activeIndex = items.findIndex((item) => isActive(pathname, item.href));
+
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur"
-      style={{ paddingBottom: "var(--safe-bottom)" }}
+      className="fixed inset-x-0 bottom-0 z-30 px-4"
+      style={{ paddingBottom: "calc(var(--safe-bottom) + 0.75rem)" }}
       aria-label="Primary"
     >
-      <ul className="mx-auto flex w-full max-w-md items-stretch justify-between px-2">
+      <ul className="glass relative mx-auto flex w-full max-w-md items-stretch rounded-[26px] border border-white/50 px-1.5 py-1.5">
+        {activeIndex >= 0 && (
+          <motion.span
+            aria-hidden
+            className="glass-pill absolute bottom-1.5 left-1.5 top-1.5 rounded-[20px] shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]"
+            style={{ width: `calc((100% - 0.75rem) / ${items.length})` }}
+            initial={false}
+            animate={{ x: `${activeIndex * 100}%` }}
+            transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
+          />
+        )}
         {items.map((item) => {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
           return (
-            <li key={item.href} className="flex-1">
+            <li key={item.href} className="relative z-10 flex-1">
               <Link
                 href={item.href}
+                aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors",
+                  "flex flex-col items-center gap-0.5 rounded-[20px] px-1 py-1.5 text-[10px] font-medium transition-colors",
                   active ? "text-ink" : "text-ink-muted hover:text-ink"
                 )}
               >
-                <span
-                  className={clsx(
-                    "flex h-8 w-12 items-center justify-center rounded-full transition-colors",
-                    active && "bg-surface-secondary"
-                  )}
-                >
-                  <Icon className="h-[18px] w-[18px]" strokeWidth={active ? 2.4 : 2} />
-                </span>
-                {item.label}
+                <Icon
+                  className={clsx("h-[21px] w-[21px] transition-transform", active && "scale-105")}
+                  strokeWidth={active ? 2.4 : 1.9}
+                />
+                <span className={clsx("truncate", active && "font-semibold")}>{item.label}</span>
               </Link>
             </li>
           );

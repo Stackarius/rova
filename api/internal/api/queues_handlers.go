@@ -1,9 +1,12 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"oauseat/api/internal/domain"
 	"oauseat/api/internal/httpx"
@@ -78,7 +81,9 @@ func (s *Server) handleCreateQueueObservation(w http.ResponseWriter, r *http.Req
 
 	source := string(u.Role)
 	verification := "UNVERIFIED"
-	if u.Role == domain.RoleCoordinator || u.Role == domain.RoleAdmin {
+	// A student is a single unverified data point; staff on the ground are
+	// treated as verified sources (see DEMO_RUNBOOK Part D).
+	if u.Role == domain.RoleOperator || u.Role == domain.RoleCoordinator || u.Role == domain.RoleAdmin {
 		verification = "VERIFIED"
 	}
 
@@ -97,6 +102,51 @@ func (s *Server) handleCreateQueueObservation(w http.ResponseWriter, r *http.Req
 	o.AgeMinutes = 0
 	s.audit(r.Context(), u.ID, "queue.observe", "station", o.StationID, map[string]any{"queueSize": o.QueueSize})
 	httpx.JSON(w, http.StatusCreated, map[string]any{"observation": o})
+}
+
+type verifyObservationRequest struct {
+	Status string `json:"status"`
+}
+
+// handleVerifyQueueObservation lets a coordinator vouch for (or dismiss) a
+// rider-submitted queue report after checking it against reality.
+func (s *Server) handleVerifyQueueObservation(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	id := r.PathValue("id")
+	if !validUUID(id) {
+		httpx.Error(w, httpx.BadRequest("invalid observation id"))
+		return
+	}
+	var req verifyObservationRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	status := strings.ToUpper(strings.TrimSpace(req.Status))
+	if status != "VERIFIED" && status != "REJECTED" {
+		httpx.Error(w, httpx.BadRequest("status must be VERIFIED or REJECTED"))
+		return
+	}
+
+	var o domain.QueueObservation
+	err := s.pool.QueryRow(r.Context(),
+		`UPDATE queue_observations SET verification_status=$1 WHERE id=$2
+		 RETURNING id, station_id, queue_size, source, COALESCE(reporter_id::text,''),
+		           verification_status, notes, observed_at, created_at`, status, id).
+		Scan(&o.ID, &o.StationID, &o.QueueSize, &o.Source, &o.ReporterID,
+			&o.VerificationStatus, &o.Notes, &o.ObservedAt, &o.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, httpx.NotFound("observation not found"))
+		return
+	}
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	s.audit(r.Context(), u.ID, "queue.verify", "station", o.StationID, map[string]any{
+		"observationId": o.ID, "status": status,
+	})
+	httpx.JSON(w, http.StatusOK, map[string]any{"observation": o})
 }
 
 // handleStationDemand returns per-station demand, availability, and wait estimates.

@@ -1,14 +1,26 @@
 "use client";
 
-import { Bus, Home, MapPin, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { Bus, Home, MapPin, RefreshCw, Search } from "lucide-react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
 import type { Vehicle, VehicleStatus } from "@/lib/types";
 import { vehicleStatus } from "@/lib/status";
 import { timeAgo } from "@/lib/format";
-import { Alert, Badge, Button, Card, CardBody, ScreenHeader, Select, Skeleton, Stat, Textarea } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  Input,
+  ScreenHeader,
+  Select,
+  Skeleton,
+  Stat,
+  Textarea
+} from "@/components/ui";
 
 const TransportScene = dynamic(
   () => import("@/components/transport/TransportScene").then((module) => module.TransportScene),
@@ -46,6 +58,21 @@ export default function FleetPage() {
   const [dispatchReason, setDispatchReason] = useState("");
   const [creating, setCreating] = useState(false);
   const [dispatchError, setDispatchError] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+
+  const filteredVehicles = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return (data?.vehicles ?? []).filter((vehicle) => {
+      if (statusFilter && vehicle.status !== statusFilter) return false;
+      if (!term) return true;
+      return (
+        vehicle.registrationNumber.toLowerCase().includes(term) ||
+        (vehicle.homeStationName ?? "").toLowerCase().includes(term) ||
+        (vehicle.currentStationName ?? "").toLowerCase().includes(term)
+      );
+    });
+  }, [data, search, statusFilter]);
 
   async function proposeDispatch() {
     if (!selectedVehicleId || !destinationId) return;
@@ -183,15 +210,63 @@ export default function FleetPage() {
         )}
       </div>
 
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <Input
+            label="Search buses"
+            name="fleetSearch"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Registration or station"
+            className="h-10 text-sm"
+          />
+        </div>
+        <div className="sm:w-56">
+          <Select
+            label="Status"
+            name="fleetStatus"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="h-10 text-sm"
+          >
+            <option value="">All statuses</option>
+            {MANUAL_STATUSES.concat(["TEMPORARILY_DEPLOYED", "RETURNING_HOME"]).map((s) => (
+              <option key={s} value={s}>
+                {vehicleStatus(s).label}
+              </option>
+            ))}
+          </Select>
+        </div>
+        {(search || statusFilter) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-10"
+            onClick={() => {
+              setSearch("");
+              setStatusFilter("");
+            }}
+          >
+            Clear
+          </Button>
+        )}
+      </div>
+
       {loading ? (
         <div className="grid gap-3 md:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-32 w-full rounded-2xl" />
           ))}
         </div>
+      ) : filteredVehicles.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
+          <Search className="mx-auto mb-2 h-5 w-5 text-ink-muted" />
+          <p className="text-sm font-semibold">No buses match</p>
+          <p className="mt-1 text-xs text-ink-muted">Try a different search term or status.</p>
+        </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {data?.vehicles.map((v) => (
+          {filteredVehicles.map((v) => (
             <VehicleCard key={v.id} vehicle={v} onChanged={reload} />
           ))}
         </div>

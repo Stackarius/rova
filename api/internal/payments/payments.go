@@ -1,6 +1,7 @@
 package payments
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -18,11 +19,14 @@ const (
 
 // InitRequest is the input to provider initialization.
 type InitRequest struct {
-	Reference   string
-	AmountKobo  int64
-	Currency    string
-	Email       string
-	Description string
+	Reference    string
+	AmountKobo   int64
+	Currency     string
+	Email        string
+	CustomerName string
+	Description  string
+	// RedirectURL is where the provider sends the customer after checkout.
+	RedirectURL string
 }
 
 // InitResult is the checkout information returned to the frontend.
@@ -43,14 +47,17 @@ type VerifyResult struct {
 }
 
 // Provider abstracts a payment gateway. Implementations must be authoritative:
-// the backend never trusts a frontend "paid" signal.
+// the backend never trusts a frontend "paid" signal. A context is passed so a
+// real HTTP adapter can honour request timeouts and cancellation.
 type Provider interface {
 	Name() string
 	IsMock() bool
-	Initialize(req InitRequest) (InitResult, error)
-	Verify(reference string) (VerifyResult, error)
-	// ParseWebhook validates an incoming webhook and returns the affected reference.
-	ParseWebhook(headers map[string]string, body []byte) (reference string, err error)
+	Initialize(ctx context.Context, req InitRequest) (InitResult, error)
+	Verify(ctx context.Context, reference string) (VerifyResult, error)
+	// ParseWebhook validates an incoming webhook and returns the affected
+	// reference. clientIP is the caller's address (webhooks are authenticated
+	// by source address where the provider supports no signatures).
+	ParseWebhook(clientIP string, headers map[string]string, body []byte) (reference string, err error)
 }
 
 // ErrNotConfigured indicates a real provider is selected but not configured.
@@ -66,7 +73,7 @@ func NewMockProvider() *MockProvider { return &MockProvider{} }
 func (m *MockProvider) Name() string { return "mock" }
 func (m *MockProvider) IsMock() bool { return true }
 
-func (m *MockProvider) Initialize(req InitRequest) (InitResult, error) {
+func (m *MockProvider) Initialize(ctx context.Context, req InitRequest) (InitResult, error) {
 	return InitResult{
 		ProviderReference: "MOCK-" + req.Reference,
 		IsMock:            true,
@@ -78,53 +85,22 @@ func (m *MockProvider) Initialize(req InitRequest) (InitResult, error) {
 
 // Verify is authoritative only for mock payments that the backend has already
 // marked successful via the mock-confirm endpoint. It never confirms on its own.
-func (m *MockProvider) Verify(reference string) (VerifyResult, error) {
+func (m *MockProvider) Verify(ctx context.Context, reference string) (VerifyResult, error) {
 	return VerifyResult{Reference: reference, Status: StatusPending}, nil
 }
 
-func (m *MockProvider) ParseWebhook(headers map[string]string, body []byte) (string, error) {
+func (m *MockProvider) ParseWebhook(clientIP string, headers map[string]string, body []byte) (string, error) {
 	return "", errors.New("mock provider does not accept external webhooks")
 }
 
-// NovacProvider is a placeholder adapter. The official Novac API contract has
-// not been supplied to this project, so no endpoints, headers, or signatures
-// are invented here. Selecting this provider without configuration fails loudly.
-type NovacProvider struct {
-	BaseURL       string
-	APIKey        string
-	WebhookSecret string
-}
-
-// NewNovacProvider builds the Novac adapter if configured.
-func NewNovacProvider(baseURL, apiKey, webhookSecret string) (*NovacProvider, error) {
-	if baseURL == "" || apiKey == "" {
-		return nil, fmt.Errorf("%w: NOVAC_BASE_URL and NOVAC_API_KEY must be set, or use PAYMENT_PROVIDER=mock", ErrNotConfigured)
-	}
-	return &NovacProvider{BaseURL: baseURL, APIKey: apiKey, WebhookSecret: webhookSecret}, nil
-}
-
-func (n *NovacProvider) Name() string { return "novac" }
-func (n *NovacProvider) IsMock() bool { return false }
-
-func (n *NovacProvider) Initialize(req InitRequest) (InitResult, error) {
-	return InitResult{}, fmt.Errorf("%w: the Novac initialization contract must be implemented from official documentation before use", ErrNotConfigured)
-}
-
-func (n *NovacProvider) Verify(reference string) (VerifyResult, error) {
-	return VerifyResult{}, fmt.Errorf("%w: the Novac verification contract must be implemented from official documentation", ErrNotConfigured)
-}
-
-func (n *NovacProvider) ParseWebhook(headers map[string]string, body []byte) (string, error) {
-	return "", fmt.Errorf("%w: the Novac webhook signature contract must be implemented from official documentation", ErrNotConfigured)
-}
-
-// New selects a provider from configuration.
-func New(kind, baseURL, apiKey, webhookSecret string) (Provider, error) {
+// New selects a provider from configuration. webhookIPs is only used by
+// providers that authenticate callbacks by source address (Novac).
+func New(kind, baseURL, apiKey string, webhookIPs []string) (Provider, error) {
 	switch kind {
 	case "", "mock":
 		return NewMockProvider(), nil
 	case "novac":
-		return NewNovacProvider(baseURL, apiKey, webhookSecret)
+		return NewNovacProvider(baseURL, apiKey, webhookIPs)
 	default:
 		return nil, fmt.Errorf("unknown PAYMENT_PROVIDER %q", kind)
 	}

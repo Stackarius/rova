@@ -99,9 +99,9 @@ export function CardBody({ className, children }: { className?: string; children
 type BadgeTone = "neutral" | "success" | "danger" | "warn" | "outline" | "dark";
 const badgeTones: Record<BadgeTone, string> = {
   neutral: "bg-surface-secondary text-ink",
-  success: "bg-green-50 text-success",
-  danger: "bg-red-50 text-danger",
-  warn: "bg-amber-50 text-warn",
+  success: "bg-green-50 text-green-700",
+  danger: "bg-red-50 text-red-700",
+  warn: "bg-amber-50 text-amber-800",
   outline: "border border-line text-ink-muted",
   dark: "bg-ink text-white"
 };
@@ -118,7 +118,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
         badgeTones[tone],
         className
       )}
@@ -307,7 +307,7 @@ export function SectionTitle({
 }) {
   return (
     <div className="mb-3 flex items-center justify-between">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">{children}</h2>
+      <h2 className="text-sm font-semibold text-ink-muted">{children}</h2>
       {action}
     </div>
   );
@@ -328,7 +328,7 @@ export function Stat({
     tone === "danger" ? "text-danger" : tone === "warn" ? "text-warn" : tone === "success" ? "text-success" : "text-ink";
   return (
     <div className="rounded-2xl border border-line bg-white p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{label}</p>
+      <p className="text-xs font-medium text-ink-muted">{label}</p>
       <p className={cn("mt-1 text-2xl font-bold tracking-tight", toneClass)}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-ink-muted">{hint}</p>}
     </div>

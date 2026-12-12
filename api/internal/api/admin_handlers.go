@@ -297,13 +297,120 @@ func (s *Server) handleAdminCreateVehicle(w http.ResponseWriter, r *http.Request
 	httpx.JSON(w, http.StatusCreated, map[string]any{"vehicleId": id})
 }
 
+type updateVehicleRequest struct {
+	Capacity      *int    `json:"capacity"`
+	HomeStationID *string `json:"homeStationId"`
+}
+
+func (s *Server) handleAdminUpdateVehicle(w http.ResponseWriter, r *http.Request) {
+	actor := currentUser(r)
+	id := r.PathValue("id")
+	if !validUUID(id) {
+		httpx.Error(w, httpx.BadRequest("invalid vehicle id"))
+		return
+	}
+	var req updateVehicleRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	if req.Capacity != nil && *req.Capacity <= 0 {
+		httpx.Error(w, httpx.BadRequest("capacity must be greater than zero"))
+		return
+	}
+	if req.HomeStationID != nil && !validUUID(*req.HomeStationID) {
+		httpx.Error(w, httpx.BadRequest("valid homeStationId is required"))
+		return
+	}
+	if req.Capacity == nil && req.HomeStationID == nil {
+		httpx.Error(w, httpx.BadRequest("nothing to update"))
+		return
+	}
+
+	tx, err := s.pool.Begin(r.Context())
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	defer tx.Rollback(r.Context())
+
+	var oldHome, current, activeDep string
+	err = tx.QueryRow(r.Context(),
+		`SELECT home_station_id, current_station_id, COALESCE(active_deployment_id::text,'')
+		 FROM vehicles WHERE id=$1 FOR UPDATE`, id).Scan(&oldHome, &current, &activeDep)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, httpx.NotFound("vehicle not found"))
+		return
+	}
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	// A bus mid-transfer has its home pinned: it must return before home changes.
+	if req.HomeStationID != nil && activeDep != "" {
+		httpx.Error(w, httpx.Conflict("vehicle has an active deployment; home station cannot change until it returns"))
+		return
+	}
+
+	newHome := oldHome
+	if req.HomeStationID != nil {
+		newHome = *req.HomeStationID
+	}
+	// Only move the current station if the bus was sitting at its old home;
+	// otherwise a deployed/boarding bus would be teleported.
+	newCurrent := current
+	if req.HomeStationID != nil && current == oldHome {
+		newCurrent = newHome
+	}
+	if _, err := tx.Exec(r.Context(),
+		`UPDATE vehicles SET capacity=COALESCE($1, capacity), home_station_id=$2,
+		     current_station_id=$3, last_activity_at=now()
+		 WHERE id=$4`, req.Capacity, newHome, newCurrent, id); err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		httpx.Error(w, err)
+		return
+	}
+
+	s.audit(r.Context(), actor.ID, "vehicle.update", "vehicle", id, map[string]any{
+		"homeStationId": newHome, "capacity": req.Capacity,
+	})
+
+	var v domain.Vehicle
+	rows, err := s.pool.Query(r.Context(), vehicleSelect+` WHERE v.id=$1`, id)
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	defer rows.Close()
+	if rows.Next() {
+		if err := scanVehicle(rows, &v); err != nil {
+			httpx.Error(w, err)
+			return
+		}
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"vehicle": v})
+}
+
 func (s *Server) handleAdminAuditLogs(w http.ResponseWriter, r *http.Request) {
 	limit := queryInt(r, "limit", 100, 1, 500)
+	offset := queryInt(r, "offset", 0, 0, 1_000_000)
+	action := strings.TrimSpace(r.URL.Query().Get("action"))
+
+	where := ""
+	args := []any{}
+	if action != "" {
+		args = append(args, action+"%")
+		where = ` WHERE a.action LIKE $1`
+	}
+	args = append(args, limit, offset)
 	rows, err := s.pool.Query(r.Context(),
 		`SELECT a.id, COALESCE(a.actor_id::text,''), COALESCE(u.name,'system'), a.action,
 		        a.entity_type, a.entity_id, a.metadata, a.created_at
-		 FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id
-		 ORDER BY a.created_at DESC LIMIT $1`, limit)
+		 FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id`+where+`
+		 ORDER BY a.created_at DESC LIMIT $`+itoa(len(args)-1)+` OFFSET $`+itoa(len(args)), args...)
 	if err != nil {
 		httpx.Error(w, err)
 		return
@@ -334,7 +441,12 @@ func (s *Server) handleAdminAuditLogs(w http.ResponseWriter, r *http.Request) {
 		a.Metadata = meta
 		logs = append(logs, a)
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"auditLogs": logs})
+	httpx.JSON(w, http.StatusOK, map[string]any{
+		"auditLogs": logs,
+		"limit":     limit,
+		"offset":    offset,
+		"hasMore":   len(logs) == limit,
+	})
 }
 
 func (s *Server) handleAdminStats(w http.ResponseWriter, r *http.Request) {
