@@ -203,6 +203,10 @@ func FindByIdempotencyKey(ctx context.Context, tx pgx.Tx, walletID, key string) 
 
 // SettleFunding credits a pending FUNDING entry exactly once. The returned
 // boolean reports whether this call performed the credit (false on replays).
+//
+// FAILED entries may still be settled: Novac documents that a failed or
+// abandoned payment can become successful later (late confirmation), and the
+// status guard under the row lock makes the credit happen at most once.
 func SettleFunding(ctx context.Context, tx pgx.Tx, reference string) (domain.WalletTransaction, bool, error) {
 	t, err := FindByReference(ctx, tx, reference, true)
 	if err != nil {
@@ -211,11 +215,11 @@ func SettleFunding(ctx context.Context, tx pgx.Tx, reference string) (domain.Wal
 	if t.Status == domain.WalletSuccessful {
 		return t, false, nil
 	}
-	if t.Status != domain.WalletPending {
+	if t.Status != domain.WalletPending && t.Status != domain.WalletFailed {
 		return t, false, ErrNotPending
 	}
 	if t.Type != domain.WalletFunding || t.Direction != domain.WalletCredit {
-		return t, false, fmt.Errorf("%w: only pending funding credits can be settled", ErrNotPending)
+		return t, false, fmt.Errorf("%w: only funding credits can be settled", ErrNotPending)
 	}
 	if err := Credit(ctx, tx, t.WalletID, t.AmountKobo); err != nil {
 		return t, false, err

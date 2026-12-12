@@ -187,9 +187,8 @@ func TestFailFundingLeavesBalanceUntouched(t *testing.T) {
 	if cached != 0 {
 		t.Fatalf("failed funding must not change the balance, got %d", cached)
 	}
-	if _, credited, _ := wallet.SettleFunding(ctx, tx, funding.Reference); credited {
-		t.Fatal("a failed funding entry must never be settled")
-	}
+	// A failed entry may still be settled on a late provider confirmation;
+	// that path is covered by TestSettleFundingAfterLateConfirmation.
 }
 
 func TestRefundRecordedOnce(t *testing.T) {
@@ -333,5 +332,32 @@ func TestConcurrentDebitsCannotOverspend(t *testing.T) {
 	}
 	if balance != 2000 {
 		t.Fatalf("expected 2000 remaining, got %d", balance)
+	}
+}
+
+func TestSettleFundingAfterLateConfirmation(t *testing.T) {
+	ctx, tx := dbTx(t)
+	userID := newUser(t, ctx, tx)
+	w, _ := wallet.Ensure(ctx, tx, userID, "NGN")
+	funding, err := wallet.Record(ctx, tx, wallet.Entry{
+		WalletID: w.ID, Reference: "TEST-FUND-LATE", Type: domain.WalletFunding,
+		Direction: domain.WalletCredit, AmountKobo: 7000, Status: domain.WalletPending,
+	})
+	if err != nil {
+		t.Fatalf("record: %v", err)
+	}
+	if _, err := wallet.FailFunding(ctx, tx, funding.Reference); err != nil {
+		t.Fatalf("fail: %v", err)
+	}
+	// Novac documents that a failed payment can become successful later; the
+	// late confirmation must still credit, exactly once.
+	if _, credited, err := wallet.SettleFunding(ctx, tx, funding.Reference); err != nil || !credited {
+		t.Fatalf("late confirmation: credited=%v err=%v", credited, err)
+	}
+	if _, credited, _ := wallet.SettleFunding(ctx, tx, funding.Reference); credited {
+		t.Fatal("late confirmation must credit only once")
+	}
+	if cached, _, _ := wallet.VerifyLedger(ctx, tx, w.ID); cached != 7000 {
+		t.Fatalf("expected 7000 credited, got %d", cached)
 	}
 }
