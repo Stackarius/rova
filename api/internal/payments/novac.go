@@ -101,9 +101,21 @@ func (n *NovacProvider) do(ctx context.Context, method, path string, payload, ou
 		return res.StatusCode, fmt.Errorf("novac returned an empty response (HTTP %d)", res.StatusCode)
 	}
 	if err := json.Unmarshal(data, out); err != nil {
-		return res.StatusCode, fmt.Errorf("novac response could not be parsed (HTTP %d): %w", res.StatusCode, err)
+		return res.StatusCode, fmt.Errorf("novac response could not be parsed (HTTP %d): %w; body: %q", res.StatusCode, err, responseSnippet(data))
 	}
 	return res.StatusCode, nil
+}
+
+// responseSnippet returns a short, whitespace-collapsed preview of a body that
+// failed to parse, so configuration mistakes (wrong base URL, HTML error page,
+// plain-text gateway message) are visible without logging the whole response.
+func responseSnippet(data []byte) string {
+	s := strings.Join(strings.Fields(string(data)), " ")
+	runes := []rune(s)
+	if len(runes) > 120 {
+		return string(runes[:120]) + "..."
+	}
+	return s
 }
 
 type novacInitRequest struct {

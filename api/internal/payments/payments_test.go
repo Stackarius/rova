@@ -115,6 +115,24 @@ func TestNovacInitialize(t *testing.T) {
 	}
 }
 
+// A non-JSON 200 response (wrong base URL, plain-text gateway message) must
+// surface a body snippet so the misconfiguration is diagnosable.
+func TestNovacInitializeUnparseableResponse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		_, _ = w.Write([]byte("Transaction reference already exists"))
+	}))
+	defer srv.Close()
+
+	n, _ := NewNovacProvider(srv.URL, "k", nil)
+	_, err := n.Initialize(context.Background(), InitRequest{
+		Reference: "ROVA-1", AmountKobo: 100, Currency: "NGN", Email: "ada@example.com",
+	})
+	if err == nil || !strings.Contains(err.Error(), "Transaction reference already exists") {
+		t.Fatalf("expected the response body in the error, got %v", err)
+	}
+}
+
 func TestNovacInitializeFailure(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
