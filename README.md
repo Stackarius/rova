@@ -1,4 +1,4 @@
-﻿# ROVA
+# ROVA
 
 **Digital campus transport ticketing and fleet intelligence for Obafemi Awolowo University.**
 

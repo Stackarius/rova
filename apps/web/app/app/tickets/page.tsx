@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { ArrowRight, CalendarClock, QrCode, Ticket as TicketIcon, TicketPlus, X } from "lucide-react";
 import { useState } from "react";

@@ -1,4 +1,4 @@
-﻿-- 0001_init.sql
+-- 0001_init.sql
 -- Core schema for ROVA.
 -- Money is stored in integer kobo (1 NGN = 100 kobo) to avoid float error.
 

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import clsx from "clsx";
 import { Bus, ChevronRight, type LucideIcon } from "lucide-react";

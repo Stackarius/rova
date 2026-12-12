@@ -1,4 +1,4 @@
-﻿# ROVA — Demo Runbook
+# ROVA — Demo Runbook
 
 A tight, repeatable demo that shows the full value proposition:
 

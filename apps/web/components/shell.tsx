@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Bus, LogOut } from "lucide-react";
 import Link from "next/link";

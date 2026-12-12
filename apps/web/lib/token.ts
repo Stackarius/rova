@@ -1,4 +1,4 @@
-﻿const TOKEN_KEY = "rova-token";
+const TOKEN_KEY = "rova-token";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;

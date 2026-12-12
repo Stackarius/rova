@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { ArrowRight, Bus, Tags, Users } from "lucide-react";
 import Link from "next/link";
