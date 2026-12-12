@@ -116,6 +116,7 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
     pathname === "/app" ||
     pathname === "/app/tickets" ||
     pathname === "/app/stations" ||
+    pathname === "/app/wallet" ||
     pathname === "/app/profile";
   const initials = (user?.name ?? "ROVA")
     .split(" ")

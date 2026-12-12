@@ -11,6 +11,7 @@ import (
 
 	"rova/api/internal/domain"
 	"rova/api/internal/httpx"
+	"rova/api/internal/wallet"
 )
 
 func (s *Server) handleListTicketPrices(w http.ResponseWriter, r *http.Request) {
@@ -128,8 +129,15 @@ func (s *Server) handleCancelTicket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	tx, err := s.pool.Begin(r.Context())
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	defer tx.Rollback(r.Context())
+
 	var t domain.Ticket
-	err := s.pool.QueryRow(r.Context(),
+	err = tx.QueryRow(r.Context(),
 		`UPDATE tickets SET status='CANCELLED', updated_at=now()
 		 WHERE id=$1 AND user_id=$2 AND status='ACTIVE'
 		 RETURNING id, ticket_code, user_id, ticket_price_id, payment_id, price_kobo,
@@ -139,7 +147,7 @@ func (s *Server) handleCancelTicket(w http.ResponseWriter, r *http.Request) {
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Either it isn't theirs, doesn't exist, or is no longer ACTIVE.
 		var status string
-		checkErr := s.pool.QueryRow(r.Context(),
+		checkErr := tx.QueryRow(r.Context(),
 			`SELECT status FROM tickets WHERE id=$1 AND user_id=$2`, id, u.ID).Scan(&status)
 		if errors.Is(checkErr, pgx.ErrNoRows) {
 			httpx.Error(w, httpx.NotFound("ticket not found"))
@@ -156,8 +164,25 @@ func (s *Server) handleCancelTicket(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, err)
 		return
 	}
+
+	// Wallet-funded tickets are refunded with a new CREDIT ledger entry in the
+	// same transaction as the cancellation; other payment methods keep their
+	// existing (no automatic refund) behaviour.
+	refund, err := wallet.RefundTicketPurchase(r.Context(), tx, t.ID)
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		httpx.Error(w, err)
+		return
+	}
 	s.audit(r.Context(), u.ID, "ticket.cancel", "ticket", t.ID, nil)
-	httpx.JSON(w, http.StatusOK, map[string]any{"ticket": t})
+	resp := map[string]any{"ticket": t}
+	if refund != nil {
+		resp["refund"] = refund
+	}
+	httpx.JSON(w, http.StatusOK, resp)
 }
 
 func scanTicket(row pgx.Row, t *domain.Ticket) error {

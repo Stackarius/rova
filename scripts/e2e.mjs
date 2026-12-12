@@ -257,6 +257,77 @@ check(
   `participants=${live2.data.queue?.participants.length}`
 );
 
+console.log("== Mobility wallet ==");
+const w0 = await req("GET", "/api/v1/wallet", { token: student.token });
+check("wallet created on first read", w0.ok && w0.data.wallet?.currency === "NGN");
+const startingBalance = w0.data.wallet.balanceKobo;
+const fundAmount = 100000; // ₦1,000
+const fund = await req("POST", "/api/v1/wallet/fund", {
+  token: student.token,
+  body: { amountKobo: fundAmount }
+});
+const fundRef = fund.data.transaction.reference;
+check("wallet funding initialized", fund.ok && fund.data.transaction.status === "PENDING", `ref=${fundRef}`);
+const badAmount = await req("POST", "/api/v1/wallet/fund", { token: student.token, body: { amountKobo: 1 } });
+check("below-minimum funding rejected", !badAmount.ok && badAmount.status === 400);
+const confirm = await req("POST", "/api/v1/wallet/mock-confirm-funding", {
+  token: student.token,
+  body: { reference: fundRef }
+});
+check("wallet funded (mock)", confirm.ok && confirm.data.transaction.status === "SUCCESSFUL");
+const confirmAgain = await req("POST", "/api/v1/wallet/mock-confirm-funding", {
+  token: student.token,
+  body: { reference: fundRef }
+});
+const w1 = await req("GET", "/api/v1/wallet", { token: student.token });
+check(
+  "balance credited exactly once",
+  w1.ok && w1.data.wallet.balanceKobo === startingBalance + fundAmount,
+  `balance=${w1.data.wallet.balanceKobo}`
+);
+check("duplicate funding confirmation is a no-op", confirmAgain.ok);
+
+const idemKey = `e2e-wallet-${Date.now()}`;
+const purchase = await req("POST", "/api/v1/wallet/ticket-purchase", {
+  token: student.token,
+  body: { ticketPriceId: price.id, idempotencyKey: idemKey }
+});
+check("wallet ticket purchased", purchase.ok && purchase.data.ticket?.status === "ACTIVE", `code=${purchase.data.ticket?.ticketCode}`);
+const purchaseReplay = await req("POST", "/api/v1/wallet/ticket-purchase", {
+  token: student.token,
+  body: { ticketPriceId: price.id, idempotencyKey: idemKey }
+});
+check(
+  "duplicate purchase request replayed",
+  purchaseReplay.ok && purchaseReplay.data.ticket?.id === purchase.data.ticket?.id
+);
+const w2 = await req("GET", "/api/v1/wallet", { token: student.token });
+check(
+  "wallet debited once",
+  w2.data.wallet.balanceKobo === w1.data.wallet.balanceKobo - price.amountKobo,
+  `balance=${w2.data.wallet.balanceKobo}`
+);
+const cancel = await req("POST", `/api/v1/tickets/${purchase.data.ticket.id}/cancel`, {
+  token: student.token,
+  body: {}
+});
+check("wallet ticket cancelled with refund", cancel.ok && cancel.data.refund?.type === "REFUND");
+const w3 = await req("GET", "/api/v1/wallet", { token: student.token });
+check(
+  "refund restored the balance",
+  w3.data.wallet.balanceKobo === w2.data.wallet.balanceKobo + price.amountKobo,
+  `balance=${w3.data.wallet.balanceKobo}`
+);
+const cancelAgain = await req("POST", `/api/v1/tickets/${purchase.data.ticket.id}/cancel`, {
+  token: student.token,
+  body: {}
+});
+check("second cancellation rejected", !cancelAgain.ok && cancelAgain.status === 409);
+const foreignTx = await req("GET", `/api/v1/wallet/transactions/${purchase.data.transaction.id}`, {
+  token: spareToken
+});
+check("wallet transaction ownership enforced", !foreignTx.ok && foreignTx.status === 404, `http=${foreignTx.status}`);
+
 console.log("== Admin + role enforcement ==");
 const stats = await req("GET", "/api/v1/admin/stats", { token: admin.token });
 check("admin stats", Boolean(stats.data.stats));

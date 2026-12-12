@@ -48,6 +48,16 @@ func (s *Server) auth(roles []domain.Role, h http.HandlerFunc) http.Handler {
 	return httpx.Chain(handler)
 }
 
+// authLimited is auth plus the shared per-IP rate limiter, for endpoints that
+// touch money.
+func (s *Server) authLimited(roles []domain.Role, h http.HandlerFunc) http.Handler {
+	var handler http.Handler = http.HandlerFunc(h)
+	handler = auth.RequireRole(roles...)(handler)
+	handler = s.tokens.Middleware(s.pool)(handler)
+	handler = s.limiter.Middleware(handler)
+	return httpx.Chain(handler)
+}
+
 // Routes builds the versioned HTTP router.
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
@@ -79,6 +89,15 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("GET /api/v1/stations/{id}/queue/live", s.auth(all, s.handleQueueLive))
 	mux.Handle("GET /api/v1/stations/{id}/queue/me", s.auth(student, s.handleQueueMe))
 	mux.Handle("PATCH /api/v1/queue/check-ins/{id}/position", s.auth(student, s.handleCorrectQueuePosition))
+
+	// Mobility wallet (student)
+	mux.Handle("GET /api/v1/wallet", s.auth(student, s.handleGetWallet))
+	mux.Handle("GET /api/v1/wallet/transactions", s.auth(student, s.handleListWalletTransactions))
+	mux.Handle("GET /api/v1/wallet/transactions/{id}", s.auth(student, s.handleGetWalletTransaction))
+	mux.Handle("POST /api/v1/wallet/fund", s.authLimited(student, s.handleFundWallet))
+	mux.Handle("POST /api/v1/wallet/verify-funding", s.authLimited(student, s.handleVerifyWalletFunding))
+	mux.Handle("POST /api/v1/wallet/mock-confirm-funding", s.authLimited(student, s.handleMockConfirmWalletFunding))
+	mux.Handle("POST /api/v1/wallet/ticket-purchase", s.authLimited(student, s.handleWalletTicketPurchase))
 
 	// Tickets
 	mux.Handle("GET /api/v1/tickets", s.auth(all, s.handleListTickets))

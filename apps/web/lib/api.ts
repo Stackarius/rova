@@ -19,7 +19,9 @@ import type {
   ValidationResponse,
   Vehicle,
   VehicleStatus,
-  Role
+  Role,
+  Wallet,
+  WalletTransaction
 } from "./types";
 
 // Default to same-origin requests. The Next.js server proxies /api to the Go API
@@ -132,12 +134,66 @@ export const api = {
       request<{ payment: Payment; ticket: Ticket; mock: boolean }>(
         `/api/v1/payments/${encodeURIComponent(reference)}/mock-confirm`,
         { method: "POST", body: {} }
-      )
+      ),
+    cancelTicket: (id: string) =>
+      request<{ ticket: Ticket; refund?: WalletTransaction }>(`/api/v1/tickets/${id}/cancel`, {
+        method: "POST",
+        body: {}
+      })
+  },
+  wallet: {
+    get: () =>
+      request<{
+        wallet: Wallet;
+        recentTransactions: WalletTransaction[];
+        limits: { minFundingKobo: number; maxFundingKobo: number };
+      }>("/api/v1/wallet"),
+    transactions: (params?: { limit?: number; offset?: number }) => {
+      const q = new URLSearchParams();
+      if (params?.limit) q.set("limit", String(params.limit));
+      if (params?.offset) q.set("offset", String(params.offset));
+      const qs = q.toString();
+      return request<{
+        transactions: WalletTransaction[];
+        wallet: Wallet;
+        limit: number;
+        offset: number;
+        hasMore: boolean;
+      }>(`/api/v1/wallet/transactions${qs ? `?${qs}` : ""}`);
+    },
+    transaction: (id: string) =>
+      request<{ transaction: WalletTransaction; ticketCode?: string }>(
+        `/api/v1/wallet/transactions/${id}`
+      ),
+    fund: (amountKobo: number) =>
+      request<{ transaction: WalletTransaction; checkoutUrl: string; isMock: boolean }>(
+        "/api/v1/wallet/fund",
+        { method: "POST", body: { amountKobo } }
+      ),
+    verifyFunding: (reference: string) =>
+      request<{ transaction: WalletTransaction; providerStatus: string; mock: boolean }>(
+        "/api/v1/wallet/verify-funding",
+        { method: "POST", body: { reference } }
+      ),
+    mockConfirmFunding: (reference: string) =>
+      request<{ transaction: WalletTransaction; mock: boolean }>(
+        "/api/v1/wallet/mock-confirm-funding",
+        { method: "POST", body: { reference } }
+      ),
+    purchaseTicket: (ticketPriceId: string, idempotencyKey: string) =>
+      request<{
+        transaction: WalletTransaction;
+        ticket: Ticket;
+        wallet: Wallet;
+        replayed?: boolean;
+      }>("/api/v1/wallet/ticket-purchase", {
+        method: "POST",
+        body: { ticketPriceId, idempotencyKey }
+      })
   },
   stations: {
     list: () => request<{ stations: Station[] }>("/api/v1/stations")
-  },
-  routes: {
+  },  routes: {
     list: () => request<{ routes: Route[] }>("/api/v1/routes")
   },
   operator: {

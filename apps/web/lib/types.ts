@@ -272,3 +272,36 @@ export interface AuditLog {
   metadata: Record<string, unknown>;
   createdAt: string;
 }
+
+export type WalletStatus = "ACTIVE" | "FROZEN" | "CLOSED";
+export type WalletTransactionType = "FUNDING" | "TICKET_PURCHASE" | "REFUND" | "ADJUSTMENT";
+export type WalletDirection = "CREDIT" | "DEBIT";
+export type WalletTransactionStatus = "PENDING" | "SUCCESSFUL" | "FAILED" | "REVERSED";
+
+export interface Wallet {
+  id: string;
+  userId: string;
+  currency: string;
+  status: WalletStatus;
+  balanceKobo: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface WalletTransaction {
+  id: string;
+  walletId: string;
+  reference: string;
+  type: WalletTransactionType;
+  direction: WalletDirection;
+  amountKobo: number;
+  currency: string;
+  status: WalletTransactionStatus;
+  description: string;
+  provider?: string;
+  providerReference?: string;
+  relatedTicketId?: string;
+  relatedTransactionId?: string;
+  createdAt: string;
+  updatedAt: string;
+}

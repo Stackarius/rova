@@ -28,6 +28,9 @@ type Config struct {
 	// QueueBaselineBoardings is the expected boardings per hour used when
 	// calibrating queue spacing from observed throughput.
 	QueueBaselineBoardings float64
+	// Wallet funding bounds, in kobo.
+	WalletMinFundingKobo int64
+	WalletMaxFundingKobo int64
 }
 
 // Load reads configuration from environment variables and validates required values.
@@ -80,6 +83,17 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("QUEUE_BASELINE_BOARDINGS_PER_HOUR must be positive")
 	}
 	cfg.QueueBaselineBoardings = baseline
+
+	minFunding, err := strconv.ParseInt(envOr("WALLET_MIN_FUNDING_KOBO", "10000"), 10, 64)
+	if err != nil || minFunding <= 0 {
+		return nil, fmt.Errorf("WALLET_MIN_FUNDING_KOBO must be a positive integer")
+	}
+	maxFunding, err := strconv.ParseInt(envOr("WALLET_MAX_FUNDING_KOBO", "5000000"), 10, 64)
+	if err != nil || maxFunding < minFunding {
+		return nil, fmt.Errorf("WALLET_MAX_FUNDING_KOBO must be an integer >= WALLET_MIN_FUNDING_KOBO")
+	}
+	cfg.WalletMinFundingKobo = minFunding
+	cfg.WalletMaxFundingKobo = maxFunding
 
 	return cfg, nil
 }

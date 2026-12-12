@@ -271,6 +271,11 @@ func (s *Server) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		Scan(&current.ID, &current.Reference, &current.UserID, &current.TicketPriceID, &current.AmountKobo,
 			&current.Currency, &current.Status, &current.Provider, &current.CreatedAt, &current.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
+		// Novac callbacks also carry wallet top-up references; those are
+		// re-verified server-side before any credit.
+		if s.webhookWalletFunding(w, r, reference) {
+			return
+		}
 		httpx.Error(w, httpx.NotFound("payment not found"))
 		return
 	}
@@ -398,8 +403,22 @@ func (s *Server) completePayment(ctx context.Context, reference, ownerID string,
 	}
 
 	// Return an existing ticket if one was already issued (idempotency).
+	t, err := issueTicketTx(ctx, tx, p, s.cfg.TicketValidity)
+	if err != nil {
+		return p, nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return p, nil, err
+	}
+	return p, &t, nil
+}
+
+// issueTicketTx returns the ticket for a SUCCESSFUL payment, creating it exactly
+// once. It must run inside a transaction that already holds the payment row, so
+// concurrent callers cannot issue two tickets for one payment.
+func issueTicketTx(ctx context.Context, tx pgx.Tx, p domain.Payment, validity time.Duration) (domain.Ticket, error) {
 	var existing domain.Ticket
-	err = tx.QueryRow(ctx,
+	err := tx.QueryRow(ctx,
 		`SELECT t.id, t.ticket_code, t.user_id, t.ticket_price_id, t.payment_id, t.price_kobo,
 		        t.currency, t.status, t.qr_token, t.issued_at, t.expires_at, t.redeemed_at, t.created_at
 		 FROM tickets t WHERE t.payment_id=$1`, p.ID).Scan(
@@ -407,25 +426,22 @@ func (s *Server) completePayment(ctx context.Context, reference, ownerID string,
 		&existing.PriceKobo, &existing.Currency, &existing.Status, &existing.QRToken, &existing.IssuedAt,
 		&existing.ExpiresAt, &existing.RedeemedAt, &existing.CreatedAt)
 	if err == nil {
-		if err := tx.Commit(ctx); err != nil {
-			return p, nil, err
-		}
-		return p, &existing, nil
+		return existing, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
-		return p, nil, err
+		return existing, err
 	}
 
 	qrToken, err := randomHex(24)
 	if err != nil {
-		return p, nil, err
+		return existing, err
 	}
 	codeRand, err := randomHex(4)
 	if err != nil {
-		return p, nil, err
+		return existing, err
 	}
 	ticketCode := fmt.Sprintf("ROVA-%s-%s", time.Now().Format("060102"), strings.ToUpper(codeRand))
-	expiresAt := time.Now().Add(s.cfg.TicketValidity)
+	expiresAt := time.Now().Add(validity)
 
 	var t domain.Ticket
 	err = tx.QueryRow(ctx,
@@ -435,12 +451,5 @@ func (s *Server) completePayment(ctx context.Context, reference, ownerID string,
 		ticketCode, p.UserID, p.TicketPriceID, p.ID, p.AmountKobo, p.Currency, qrToken, expiresAt).
 		Scan(&t.ID, &t.TicketCode, &t.UserID, &t.TicketPriceID, &t.PaymentID, &t.PriceKobo,
 			&t.Currency, &t.Status, &t.QRToken, &t.IssuedAt, &t.ExpiresAt, &t.RedeemedAt, &t.CreatedAt)
-	if err != nil {
-		return p, nil, err
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return p, nil, err
-	}
-	return p, &t, nil
+	return t, err
 }

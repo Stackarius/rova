@@ -1,21 +1,32 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, CreditCard, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, ShieldCheck, Wallet as WalletIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
 import type { TicketPrice } from "@/lib/types";
 import { formatNaira } from "@/lib/format";
 import { Alert, Skeleton, cn } from "@/components/ui";
 
+type PaymentMethod = "wallet" | "checkout";
+
 export default function BuyPage() {
   const router = useRouter();
   const { data, loading, error } = useAsync(async () => (await api.ticketPrices.list()).ticketPrices, []);
+  const walletInfo = useAsync(() => api.wallet.get(), []);
   const [selected, setSelected] = useState("");
+  const [method, setMethod] = useState<PaymentMethod>("wallet");
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState("");
+  // One idempotency key per price so a retried purchase cannot debit twice.
+  const idempotencyKeys = useRef<Record<string, string>>({});
+
+  const selectedPrice = data?.find((price) => price.id === selected);
+  const balance = walletInfo.data?.wallet.balanceKobo ?? 0;
+  const walletReady = Boolean(walletInfo.data);
+  const canPayWithWallet = selectedPrice ? balance >= selectedPrice.amountKobo : false;
 
   async function onContinue() {
     if (!selected) return;
@@ -32,6 +43,34 @@ export default function BuyPage() {
       setSubmitting(false);
     }
   }
+
+  async function onPayWithWallet() {
+    if (!selectedPrice) return;
+    if (!canPayWithWallet) {
+      router.push("/app/wallet/fund");
+      return;
+    }
+    setSubmitting(true);
+    setPayError("");
+    const key =
+      idempotencyKeys.current[selectedPrice.id] ??
+      (idempotencyKeys.current[selectedPrice.id] = crypto.randomUUID());
+    try {
+      const res = await api.wallet.purchaseTicket(selectedPrice.id, key);
+      delete idempotencyKeys.current[selectedPrice.id];
+      if (res.ticket) router.push(`/app/ticket/${res.ticket.id}`);
+      else router.push("/app/tickets");
+    } catch (err) {
+      setPayError(err instanceof ApiError ? err.message : "Could not complete the wallet purchase.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const primaryAction =
+    method === "wallet"
+      ? { label: canPayWithWallet ? "Pay with wallet" : "Fund wallet to pay", onClick: onPayWithWallet, icon: WalletIcon }
+      : { label: "Continue to payment", onClick: onContinue, icon: CreditCard };
 
   return (
     <div className="space-y-5">
@@ -64,17 +103,76 @@ export default function BuyPage() {
           <PriceCard key={price.id} price={price} selected={selected === price.id} onSelect={() => setSelected(price.id)} />
         ))}
       </div>
+
+      {data && data.length > 0 && (
+        <div className="rounded-[18px] border border-[#D9E3D8] bg-white p-4">
+          <p className="text-xs font-bold text-[#202923]">Payment method</p>
+          <div className="mt-3 grid gap-2">
+            <button
+              type="button"
+              onClick={() => setMethod("wallet")}
+              className={cn(
+                "flex items-center gap-3 rounded-[14px] border p-3 text-left transition",
+                method === "wallet" ? "border-[#176B52] bg-[#EAF2ED]" : "border-[#D9E3D8]"
+              )}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#176B52] text-[#B8D96B]">
+                <WalletIcon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-[#202923]">Mobility wallet</span>
+                <span className="block text-[10px] text-[#647067]">
+                  {walletInfo.loading ? "Checking balance…" : `Balance ${formatNaira(balance)}`}
+                </span>
+              </span>
+              <span className={cn("grid h-5 w-5 place-items-center rounded-full border", method === "wallet" ? "border-[#176B52] bg-[#176B52] text-white" : "border-[#D9E3D8]")}>
+                {method === "wallet" && <Check className="h-3 w-3" />}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMethod("checkout")}
+              className={cn(
+                "flex items-center gap-3 rounded-[14px] border p-3 text-left transition",
+                method === "checkout" ? "border-[#176B52] bg-[#EAF2ED]" : "border-[#D9E3D8]"
+              )}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#E9EDE5] text-[#176B52]">
+                <CreditCard className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-[#202923]">Card or bank transfer</span>
+                <span className="block text-[10px] text-[#647067]">Secure checkout via the payment provider</span>
+              </span>
+              <span className={cn("grid h-5 w-5 place-items-center rounded-full border", method === "checkout" ? "border-[#176B52] bg-[#176B52] text-white" : "border-[#D9E3D8]")}>
+                {method === "checkout" && <Check className="h-3 w-3" />}
+              </span>
+            </button>
+          </div>
+          {method === "wallet" && selectedPrice && !canPayWithWallet && walletReady && (
+            <p className="mt-3 text-[11px] font-semibold text-[#A9650B]">
+              Wallet balance is below {formatNaira(selectedPrice.amountKobo)}. Fund it to pay instantly.
+            </p>
+          )}
+          {!walletReady && !walletInfo.loading && (
+            <p className="mt-3 text-[11px] text-[#647067]">Wallet unavailable - use card or bank transfer.</p>
+          )}
+        </div>
+      )}
+
       {payError && <Alert tone="danger">{payError}</Alert>}
 
       {data && data.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D9E3D8] bg-white/95 px-4 py-3 safe-bottom backdrop-blur">
           <div className="mx-auto max-w-md">
             <button
-              onClick={onContinue}
+              onClick={primaryAction.onClick}
               disabled={!selected || submitting}
               className="flex h-[52px] w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white disabled:bg-[#647067]"
             >
-              <span className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Continue to payment</span>
+              <span className="flex items-center gap-2">
+                <primaryAction.icon className="h-4 w-4" /> {submitting ? "Processing…" : primaryAction.label}
+              </span>
               <ArrowRight className="h-4 w-4" />
             </button>
             <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-[#647067]">
@@ -103,7 +201,7 @@ function PriceCard({ price, selected, onSelect }: { price: TicketPrice; selected
           <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-[#647067]">{price.description.replace("[DEMO]", "").trim()}</p>
         </div>
         <div className="text-right">
-          <p className="text-lg font-bold text-[#202923]">{formatNaira(price.amountKobo)}</p>
+          <p className="text-lg font-bold tabular-nums text-[#202923]">{formatNaira(price.amountKobo)}</p>
           <span className={cn("ml-auto mt-2 flex h-6 w-6 items-center justify-center rounded-full border", selected ? "border-[#176B52] bg-[#176B52] text-white" : "border-[#D9E3D8]")}>
             {selected && <Check className="h-3 w-3" />}
           </span>
