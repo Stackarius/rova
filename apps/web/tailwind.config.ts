@@ -13,7 +13,7 @@ const config: Config = {
         ink: {
           DEFAULT: "#0F172A",
           soft: "#1E293B",
-          muted: "#64748B"
+          muted: "#475569"
         },
         primary: {
           DEFAULT: "#2563EB",
@@ -27,9 +27,9 @@ const config: Config = {
           muted: "#F8FAFC"
         },
         line: "#E2E8F0",
-        success: "#15803D",
+        success: "#059669",
         danger: "#DC2626",
-        warn: "#B45309"
+        warn: "#D97706"
       },
       borderRadius: {
         xl: "0.875rem",

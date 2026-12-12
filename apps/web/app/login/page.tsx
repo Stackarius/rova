@@ -70,7 +70,7 @@ function LoginForm() {
         </Link>
         <div>
           <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#0F172A]">Welcome back</h1>
-          <p className="mt-2 text-sm text-[#64748B]">Log in to buy tickets and manage trips.</p>
+          <p className="mt-2 text-sm text-[#475569]">Log in to buy tickets and manage trips.</p>
         </div>
         <Card className="mt-7 border-[#E2E8F0] shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
         <CardBody className="space-y-4">

@@ -55,7 +55,7 @@ export default function TicketDetailPage({ params }: { params: { id: string } })
   if (error || !ticket) {
     return (
       <div className="space-y-4">
-        <Link href="/app/tickets" className="flex items-center gap-2 text-sm font-bold text-[#64748B]"><ArrowLeft className="h-4 w-4" /> Tickets</Link>
+        <Link href="/app/tickets" className="flex items-center gap-2 text-sm font-bold text-[#475569]"><ArrowLeft className="h-4 w-4" /> Tickets</Link>
         <Alert tone="danger" title="Ticket unavailable">{error || "This ticket could not be found."}</Alert>
       </div>
     );
@@ -80,7 +80,7 @@ export default function TicketDetailPage({ params }: { params: { id: string } })
         <button
           onClick={() => { setRefreshing(true); load(true); }}
           aria-label="Refresh ticket"
-          className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] bg-white text-[#64748B]"
+          className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] bg-white text-[#475569]"
         >
           <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
         </button>
@@ -95,10 +95,10 @@ export default function TicketDetailPage({ params }: { params: { id: string } })
       <article className="overflow-hidden rounded-[24px] border border-[#E2E8F0] bg-white shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
         <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">ROVA · Campus shuttle</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#475569]">ROVA · Campus shuttle</p>
             <p className="mt-1 text-sm font-bold text-[#0F172A]">{ticket.ticketType || "Standard trip"}</p>
           </div>
-          <span className={cn("rounded-full px-2.5 py-1 text-[10px] font-bold uppercase", ticket.status === "ACTIVE" || ticket.status === "IN_USE" ? "bg-[#DCFCE7] text-[#15803D]" : "bg-[#F1F5F9] text-[#64748B]")}>
+          <span className={cn("rounded-full px-2.5 py-1 text-[10px] font-bold uppercase", ticket.status === "ACTIVE" || ticket.status === "IN_USE" ? "bg-[#ECFDF5] text-[#059669]" : "bg-[#F1F5F9] text-[#475569]")}>
             {status.label}
           </span>
         </div>
@@ -112,7 +112,7 @@ export default function TicketDetailPage({ params }: { params: { id: string } })
             {qr ? <img src={qr} alt="Ticket QR code" className="h-full w-full object-contain" /> : <Spinner />}
           </div>
           <p className="mt-3 text-center font-mono text-xs font-bold text-[#0F172A]">{ticket.ticketCode}</p>
-          <p className="mt-1 text-center text-xs text-[#64748B]">{instruction}</p>
+          <p className="mt-1 text-center text-xs text-[#475569]">{instruction}</p>
         </div>
 
         <div className="grid grid-cols-2 border-t border-[#E2E8F0]">
@@ -126,7 +126,7 @@ export default function TicketDetailPage({ params }: { params: { id: string } })
       {ticket.status === "ACTIVE" && (
         <div className="rounded-[16px] border border-[#E2E8F0] bg-white p-4">
           <p className="flex items-center gap-2 text-sm font-bold text-[#0F172A]"><Clock className="h-4 w-4 text-[#2563EB]" /> Before boarding</p>
-          <p className="mt-2 text-xs leading-relaxed text-[#64748B]">Join the queue for your route. The ticket does not reserve a seat; buses depart when full.</p>
+          <p className="mt-2 text-xs leading-relaxed text-[#475569]">Join the queue for your route. The ticket does not reserve a seat; buses depart when full.</p>
         </div>
       )}
 
@@ -134,7 +134,7 @@ export default function TicketDetailPage({ params }: { params: { id: string } })
         <Link href="/app/buy" className="flex h-12 items-center justify-center rounded-full bg-[#2563EB] text-sm font-bold text-white">Buy another ticket</Link>
       )}
 
-      <p className="flex items-center justify-center gap-1 text-[10px] text-[#64748B]"><ShieldCheck className="h-3 w-3" /> One boarding scan and one drop-off scan.</p>
+      <p className="flex items-center justify-center gap-1 text-[10px] text-[#475569]"><ShieldCheck className="h-3 w-3" /> One boarding scan and one drop-off scan.</p>
     </div>
   );
 }

@@ -42,7 +42,7 @@ export default function TicketsPage() {
         <>
           {active.length > 0 ? (
             <section>
-              <h2 className="mb-3 text-sm font-semibold text-[#64748B]">Ready to use</h2>
+              <h2 className="mb-3 text-sm font-semibold text-[#475569]">Ready to use</h2>
               <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
                 {active.map((ticket) => (
                   <TicketCard
@@ -68,7 +68,7 @@ export default function TicketsPage() {
           <section>
             <div className="mb-3 flex items-end justify-between">
               <h2 className="text-lg font-bold tracking-[-0.03em] text-[#0F172A]">Recent tickets</h2>
-              <span className="text-xs text-[#64748B]">Last 5</span>
+              <span className="text-xs text-[#475569]">Last 5</span>
             </div>
 
             {history.length === 0 ? (
@@ -85,7 +85,7 @@ export default function TicketsPage() {
                       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-[#EFF6FF] text-[#2563EB]"><TicketIcon className="h-4 w-4" /></span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-[#0F172A]">{ticket.ticketType || "Campus shuttle"}</p>
-                        <p className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-[#64748B]"><CalendarClock className="h-3 w-3" /> {formatDateTime(ticket.issuedAt)}</p>
+                        <p className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-[#475569]"><CalendarClock className="h-3 w-3" /> {formatDateTime(ticket.issuedAt)}</p>
                       </div>
                       <div className="text-right">
                         <p className="text-xs font-bold text-[#0F172A]">{formatNaira(ticket.priceKobo)}</p>
@@ -116,14 +116,14 @@ function TicketCard({ ticket, onShowDetails }: { ticket: Ticket; onShowDetails: 
   return (
     <article className="overflow-hidden rounded-[22px] border border-[#E2E8F0] bg-white">
       <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#64748B]">ROVA pass</p>
-        <span className="rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-bold uppercase text-[#15803D]">{status.label}</span>
+        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#475569]">ROVA pass</p>
+        <span className="rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[10px] font-bold uppercase text-[#059669]">{status.label}</span>
       </div>
       <div className="grid grid-cols-[1fr_88px] gap-4 p-5">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#64748B]">Campus shuttle</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#475569]">Campus shuttle</p>
           <p className="mt-2 text-xl font-bold text-[#0F172A]">Gate → SUB</p>
-          <p className="mt-4 font-mono text-[10px] text-[#64748B]">{ticket.ticketCode}</p>
+          <p className="mt-4 font-mono text-[10px] text-[#475569]">{ticket.ticketCode}</p>
           <p className="mt-3 text-sm font-bold text-[#2563EB]">{formatNaira(ticket.priceKobo)}</p>
         </div>
         <span className="grid aspect-square place-items-center rounded-[16px] bg-[#0F172A] text-white"><QrCode className="h-10 w-10" /></span>
@@ -161,7 +161,7 @@ function TicketBottomSheet({ ticket, onClose }: { ticket: Ticket; onClose: () =>
             type="button"
             onClick={onClose}
             aria-label="Close ticket details"
-            className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#64748B]"
+            className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#475569]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -173,7 +173,7 @@ function TicketBottomSheet({ ticket, onClose }: { ticket: Ticket; onClose: () =>
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/70">Route</p>
               <p className="mt-1 text-lg font-bold">Campus Gate → SUB Hub</p>
             </div>
-            <span className="rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[10px] font-bold uppercase text-[#15803D]">{status.label}</span>
+            <span className="rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[10px] font-bold uppercase text-[#059669]">{status.label}</span>
           </div>
           <div className="mt-4 grid grid-cols-3 border-t border-white/10 pt-3">
             <div>

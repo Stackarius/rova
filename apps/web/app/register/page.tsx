@@ -63,7 +63,7 @@ export default function RegisterPage() {
           <span className="text-sm font-bold lg:hidden">ROVA</span>
         </Link>
         <h1 className="text-[32px] font-bold tracking-[-0.045em] text-[#0F172A]">Create account</h1>
-        <p className="mt-2 text-sm text-[#64748B]">Register to buy digital tickets.</p>
+        <p className="mt-2 text-sm text-[#475569]">Register to buy digital tickets.</p>
         <Card className="mt-6 border-[#E2E8F0] shadow-[0_18px_50px_rgba(15,23,42,0.06)]">
         <CardBody>
           <form onSubmit={onSubmit} className="space-y-4">

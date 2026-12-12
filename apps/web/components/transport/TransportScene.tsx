@@ -297,7 +297,7 @@ function BusController({
       {vehicle.status === "BOARDING" && (
         <mesh position={[0, 1.05, 0]}>
           <sphereGeometry args={[0.09, 10, 10]} />
-          <meshStandardMaterial color="#16A34A" />
+          <meshStandardMaterial color="#059669" />
         </mesh>
       )}
     </group>

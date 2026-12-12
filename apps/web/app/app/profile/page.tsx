@@ -52,7 +52,7 @@ export default function ProfilePage() {
         <span className="grid h-10 w-10 place-items-center rounded-[11px] bg-[#EFF6FF] text-[#2563EB]"><Ticket className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-[#0F172A]">Ticket history</p>
-          <p className="mt-0.5 text-xs text-[#64748B]">View your past journeys</p>
+          <p className="mt-0.5 text-xs text-[#475569]">View your past journeys</p>
         </div>
         <ChevronRight className="h-4 w-4 text-[#94A3B8]" />
       </Link>
@@ -85,7 +85,7 @@ export default function ProfilePage() {
 function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#64748B]">{title}</p>
+      <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#475569]">{title}</p>
       <div className="overflow-hidden rounded-[18px] border border-[#E2E8F0] bg-white divide-y divide-[#EEF2F7]">{children}</div>
     </section>
   );
@@ -94,9 +94,9 @@ function SettingsGroup({ title, children }: { title: string; children: ReactNode
 function SettingRow({ icon: Icon, label, right, onClick }: { icon: typeof User; label: string; right?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
-      <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#F1F5F9] text-[#64748B]"><Icon className="h-4 w-4" /></span>
+      <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-[#F1F5F9] text-[#475569]"><Icon className="h-4 w-4" /></span>
       <span className="flex-1 text-sm font-bold text-[#0F172A]">{label}</span>
-      {right && <span className="rounded-full bg-[#DCFCE7] px-2 py-1 text-[8px] font-bold uppercase text-[#15803D]">{right}</span>}
+      {right && <span className="rounded-full bg-[#ECFDF5] px-2 py-1 text-[8px] font-bold uppercase text-[#059669]">{right}</span>}
       <ChevronRight className="h-4 w-4 text-[#94A3B8]" />
     </button>
   );

@@ -244,8 +244,8 @@ export default function StationsPage() {
           <div className="mt-3 space-y-2">
             {alerts.length === 0 ? (
               <div className="rounded-[18px] border border-[#D1FAE5] bg-[#ECFDF5] p-4">
-                <p className="text-sm font-bold text-[#15803D]">Conditions look steady</p>
-                <p className="mt-1 text-xs text-[#64748B]">No urgent station alerts right now.</p>
+                <p className="text-sm font-bold text-[#059669]">Conditions look steady</p>
+                <p className="mt-1 text-xs text-[#475569]">No urgent station alerts right now.</p>
               </div>
             ) : (
               alerts.slice(0, 4).map((alert, i) => (
@@ -266,7 +266,7 @@ export default function StationsPage() {
                   </span>
                   <div className="min-w-0">
                     <p className="text-sm font-bold">{alert.title}</p>
-                    <p className={cn("mt-1 text-xs leading-relaxed", i === 0 ? "text-white/58" : "text-[#64748B]")}>
+                    <p className={cn("mt-1 text-xs leading-relaxed", i === 0 ? "text-white/58" : "text-[#475569]")}>
                       {alert.body}
                     </p>
                   </div>
@@ -363,7 +363,7 @@ function QueuePositionPanel({
           title={live?.confidenceReasons?.join(" · ")}
           className={cn(
             "rounded-full px-2.5 py-1 text-[8px] font-bold uppercase",
-            confidence === "HIGH" ? "bg-[#DCFCE7] text-[#15803D]" : confidence === "MEDIUM" ? "bg-[#FEF3C7] text-[#92400E]" : "bg-[#F1F5F9] text-[#64748B]"
+            confidence === "HIGH" ? "bg-[#ECFDF5] text-[#059669]" : confidence === "MEDIUM" ? "bg-[#FFFBEB] text-[#92400E]" : "bg-[#F1F5F9] text-[#475569]"
           )}
         >
           {confidence} confidence{live ? ` · ${live.confidenceScore}` : ""}
@@ -390,7 +390,7 @@ function QueuePositionPanel({
               return (
                 <div key={index} className="relative flex flex-col items-center">
                   {isBehindVisibleCount && (
-                    <span className="absolute -top-6 whitespace-nowrap text-[8px] font-bold text-[#64748B]">+{queueSize - markerCount + 1}</span>
+                    <span className="absolute -top-6 whitespace-nowrap text-[8px] font-bold text-[#475569]">+{queueSize - markerCount + 1}</span>
                   )}
                   <motion.span
                     initial={{ opacity: 0, y: -8 }}
@@ -432,7 +432,7 @@ function QueuePositionPanel({
                   value={activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Stable"}
                 />
               </div>
-              <p className="mt-3 text-[10px] leading-relaxed text-[#64748B]">
+              <p className="mt-3 text-[10px] leading-relaxed text-[#475569]">
                 Estimated with approximately {(me?.spacingMetres ?? live?.spacingMetres ?? 0.8).toFixed(1)} metres of spacing
                 {live?.spacingCalibrated ? `, calibrated from ${live.boardingsLastHour} recent boardings` : ""}. This is not exact physical tracking.
               </p>
@@ -457,7 +457,7 @@ function QueuePositionPanel({
               <button type="button" onClick={onJoin} className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white">
                 {queueSize > 0 ? "Join this queue" : "Start this queue"} <ArrowRight className="h-4 w-4" />
               </button>
-              <p className="mt-3 text-[10px] leading-relaxed text-[#64748B]">
+              <p className="mt-3 text-[10px] leading-relaxed text-[#475569]">
                 Only join if you are physically at this station and joining the line.
                 {queueSize === 0 ? " Starting opens the queue and puts you first." : ""}
               </p>
@@ -510,11 +510,11 @@ function JoinQueueModal({
               {starting ? `Start the queue at ${stationName}?` : `Join ${stationName}?`}
             </h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#64748B]">
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#475569]">
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-[#64748B]">
+        <p className="mt-4 text-sm leading-relaxed text-[#475569]">
           {starting
             ? "No one is checked in yet. Confirm that you are physically at this station - you will be first in line and others can join behind you."
             : "Confirm that you are physically at this station and joining the physical line. Your position is an estimate, not exact tracking."}
@@ -582,9 +582,9 @@ function PositionCorrectionModal({
           <div>
             <h2 className="mt-1 text-xl font-bold text-[#0F172A]">Where are you in line?</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#64748B]"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#F1F5F9] text-[#475569]"><X className="h-4 w-4" /></button>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-[#64748B]">
+        <p className="mt-3 text-xs leading-relaxed text-[#475569]">
           Adjust your estimated place at {stationName}. This changes only your queue estimate and is limited to the active queue.
         </p>
         <label className="mt-5 block">
@@ -763,7 +763,7 @@ function QueueStationCard({
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <p className="text-xs text-[#64748B]">
+        <p className="text-xs text-[#475569]">
           {stale ? "Needs update" : `${station.queueSize} waiting`}
         </p>
         <p className="text-[10px] font-bold text-[#2563EB]">

@@ -37,7 +37,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
   secondary: "bg-white text-ink border border-line hover:bg-surface-secondary active:bg-neutral-100",
   ghost: "bg-transparent text-ink hover:bg-surface-secondary",
   danger: "bg-danger text-white hover:bg-red-800",
-  success: "bg-success text-white hover:bg-green-800",
+  success: "bg-success text-white hover:bg-emerald-700",
   inverse: "bg-white text-ink hover:bg-white/90 active:bg-white/80",
   inverseOutline: "border border-white/25 bg-transparent text-white hover:bg-white/5 active:bg-white/10",
   dangerOutline: "border border-danger bg-white text-danger hover:bg-red-50 active:bg-red-100"
@@ -99,7 +99,7 @@ export function CardBody({ className, children }: { className?: string; children
 type BadgeTone = "neutral" | "success" | "danger" | "warn" | "outline" | "dark";
 const badgeTones: Record<BadgeTone, string> = {
   neutral: "bg-surface-secondary text-ink",
-  success: "bg-green-50 text-green-700",
+  success: "bg-emerald-50 text-emerald-700",
   danger: "bg-red-50 text-red-700",
   warn: "bg-amber-50 text-amber-800",
   outline: "border border-line text-ink-muted",
@@ -257,7 +257,7 @@ export function Alert({
 }) {
   const tones = {
     neutral: "border-line bg-surface-muted text-ink",
-    success: "border-green-200 bg-green-50 text-green-900",
+    success: "border-emerald-200 bg-emerald-50 text-emerald-900",
     danger: "border-red-200 bg-red-50 text-red-900",
     warn: "border-amber-200 bg-amber-50 text-amber-900"
   };

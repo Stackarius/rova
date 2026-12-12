@@ -36,7 +36,7 @@ export default function BuyPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center gap-3">
-        <Link href="/app" className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] bg-white text-[#64748B]">
+        <Link href="/app" className="grid h-10 w-10 place-items-center rounded-full border border-[#E2E8F0] bg-white text-[#475569]">
           <ArrowLeft className="h-4 w-4" />
         </Link>
         <div>
@@ -77,7 +77,7 @@ export default function BuyPage() {
               <span className="flex items-center gap-2"><CreditCard className="h-4 w-4" /> Continue to payment</span>
               <ArrowRight className="h-4 w-4" />
             </button>
-            <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-[#64748B]">
+            <p className="mt-2 flex items-center justify-center gap-1 text-[10px] text-[#475569]">
               <ShieldCheck className="h-3 w-3" /> Server-verified payment
             </p>
           </div>
@@ -100,7 +100,7 @@ function PriceCard({ price, selected, onSelect }: { price: TicketPrice; selected
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-base font-bold text-[#0F172A]">{price.name}</p>
-          <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-[#64748B]">{price.description.replace("[DEMO]", "").trim()}</p>
+          <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-[#475569]">{price.description.replace("[DEMO]", "").trim()}</p>
         </div>
         <div className="text-right">
           <p className="text-lg font-bold text-[#0F172A]">{formatNaira(price.amountKobo)}</p>

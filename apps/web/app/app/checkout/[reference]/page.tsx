@@ -47,7 +47,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
   if (error || !data) {
     return (
       <div className="space-y-4">
-        <Link href="/app" className="flex items-center gap-2 text-sm font-bold text-[#64748B]"><ArrowLeft className="h-4 w-4" /> Back home</Link>
+        <Link href="/app" className="flex items-center gap-2 text-sm font-bold text-[#475569]"><ArrowLeft className="h-4 w-4" /> Back home</Link>
         <Alert tone="danger" title="Payment not found">{error?.message || "We could not find this payment."}</Alert>
       </div>
     );
@@ -76,7 +76,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
             <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-white/45">Amount</p>
             <p className="mt-2 text-[32px] font-bold tracking-[-0.04em]">{formatNaira(payment.amountKobo)}</p>
           </div>
-          <span className={cn("rounded-full px-2.5 py-1 text-[8px] font-bold uppercase", payment.status === "SUCCESSFUL" ? "bg-[#DCFCE7] text-[#15803D]" : "bg-white/10 text-white/70")}>
+          <span className={cn("rounded-full px-2.5 py-1 text-[8px] font-bold uppercase", payment.status === "SUCCESSFUL" ? "bg-[#ECFDF5] text-[#059669]" : "bg-white/10 text-white/70")}>
             {status.label}
           </span>
         </div>
@@ -91,7 +91,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
 
       {payment.status === "SUCCESSFUL" ? (
         <div className="space-y-3">
-          <div className="flex items-center justify-center gap-2 rounded-[16px] bg-[#DCFCE7] px-4 py-3 text-sm font-bold text-[#15803D]"><CheckCircle2 className="h-4 w-4" /> Payment successful</div>
+          <div className="flex items-center justify-center gap-2 rounded-[16px] bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#059669]"><CheckCircle2 className="h-4 w-4" /> Payment successful</div>
           <Link href="/app/tickets" className="flex h-12 items-center justify-between rounded-full bg-[#2563EB] px-5 text-sm font-bold text-white">View my tickets <ArrowRight className="h-4 w-4" /></Link>
         </div>
       ) : payment.status === "PENDING" ? (
@@ -101,7 +101,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
             <ArrowRight className="h-4 w-4" />
           </button>
         ) : (
-          <div className="flex items-center justify-center gap-2 rounded-[16px] border border-[#E2E8F0] bg-white px-4 py-4 text-sm text-[#64748B]"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for confirmation</div>
+          <div className="flex items-center justify-center gap-2 rounded-[16px] border border-[#E2E8F0] bg-white px-4 py-4 text-sm text-[#475569]"><Loader2 className="h-4 w-4 animate-spin" /> Waiting for confirmation</div>
         )
       ) : (
         <div className="space-y-3">
@@ -110,7 +110,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
         </div>
       )}
 
-      <p className="flex items-center justify-center gap-1 text-[10px] text-[#64748B]"><ShieldCheck className="h-3 w-3" /> Ticket issued only after server verification.</p>
+      <p className="flex items-center justify-center gap-1 text-[10px] text-[#475569]"><ShieldCheck className="h-3 w-3" /> Ticket issued only after server verification.</p>
     </div>
   );
 }
@@ -118,7 +118,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
 function Row({ label, value, mono }: { label: string; value: React.ReactNode; mono?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3 py-3 text-sm">
-      <span className="text-[#64748B]">{label}</span>
+      <span className="text-[#475569]">{label}</span>
       <span className={mono ? "font-mono text-[10px] text-[#0F172A]" : "font-bold text-[#0F172A]"}>{value}</span>
     </div>
   );
