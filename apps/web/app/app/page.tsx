@@ -7,9 +7,11 @@ import {
   CheckCircle2,
   Clock3,
   MapPin,
+  Plus,
   QrCode,
   Ticket as TicketIcon,
-  Users
+  Users,
+  Wallet as WalletIcon
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -100,6 +102,10 @@ export default function StudentHomePage() {
         </Reveal>
       </div>
 
+      <Reveal delay={0.08}>
+        <WalletBalanceCard />
+      </Reveal>
+
       <section aria-labelledby="live-stations-heading">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
@@ -132,8 +138,51 @@ export default function StudentHomePage() {
   );
 }
 
-function NotificationBell() {
-  const [open, setOpen] = useState(false);
+function WalletBalanceCard() {
+  const { data, loading, error } = useAsync(() => api.wallet.get(), []);
+  if (loading && !data) {
+    return <Skeleton className="h-[132px] rounded-[22px]" />;
+  }
+  // Never block the home screen if the wallet is unavailable.
+  if (error && !data) return null;
+  const balance = data?.wallet.balanceKobo ?? 0;
+
+  return (
+    <section className="relative overflow-hidden rounded-[22px] bg-[#176B52] p-5 text-white sm:p-6">
+      <div className="absolute -right-10 -top-14 h-40 w-40 rounded-full border-[26px] border-[#B8D96B]/20" />
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#B8D96B]">
+            <WalletIcon className="h-3.5 w-3.5" /> Mobility wallet
+          </p>
+          <p className="mt-2 text-[32px] font-bold leading-none tracking-[-0.04em] tabular-nums">
+            {formatNaira(balance)}
+          </p>
+          <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">
+            {data?.wallet.currency ?? "NGN"} · available balance
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/app/wallet/fund"
+            className="flex h-11 items-center gap-2 rounded-full bg-[#B8D96B] px-5 text-sm font-bold text-[#202923]"
+          >
+            <Plus className="h-4 w-4" /> Fund wallet
+          </Link>
+          <Link
+            href="/app/wallet"
+            aria-label="Open wallet"
+            className="grid h-11 w-11 place-items-center rounded-full border border-white/25 text-white"
+          >
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function NotificationBell() {  const [open, setOpen] = useState(false);
   return (
     <div className="relative">
       <button
