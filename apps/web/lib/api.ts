@@ -447,7 +447,8 @@ export const api = {
 export async function streamQueueEvents(
   stationId: string,
   onEvent: () => void,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onOpen?: () => void
 ): Promise<void> {
   const headers: Record<string, string> = {};
   const token = getToken();
@@ -457,6 +458,7 @@ export async function streamQueueEvents(
     signal
   });
   if (!res.ok || !res.body) return;
+  onOpen?.();
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
