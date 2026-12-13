@@ -85,8 +85,9 @@ export default function StationsPage() {
         api.queues.live(selectedStationId),
         api.queues.me(selectedStationId)
       ]);
-      setQueueLive(live.queue);
-      setQueueMe(me.me);
+      // Poll/SSE refreshes only re-render when something actually changed.
+      setQueueLive((prev) => (JSON.stringify(prev) === JSON.stringify(live.queue) ? prev : live.queue));
+      setQueueMe((prev) => (JSON.stringify(prev) === JSON.stringify(me.me) ? prev : me.me));
       setQueueActionError("");
     } catch (err) {
       setQueueActionError(err instanceof ApiError ? err.message : "Could not refresh queue position.");
@@ -119,8 +120,9 @@ export default function StationsPage() {
         api.queues.live(selectedStation.stationId),
         api.queues.me(selectedStation.stationId)
       ]);
-      setQueueLive(live.queue);
-      setQueueMe(me.me);
+      // Poll/SSE refreshes only re-render when something actually changed.
+      setQueueLive((prev) => (JSON.stringify(prev) === JSON.stringify(live.queue) ? prev : live.queue));
+      setQueueMe((prev) => (JSON.stringify(prev) === JSON.stringify(me.me) ? prev : me.me));
     } catch (err) {
       setQueueActionError(err instanceof ApiError ? err.message : "Could not join the queue.");
     } finally {

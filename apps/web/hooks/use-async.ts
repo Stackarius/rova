@@ -17,6 +17,7 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]): AsyncSta
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   const mounted = useRef(true);
+  const dataRef = useRef<T | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -27,11 +28,18 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]): AsyncSta
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    // Only the first load shows a loading state: reloads keep the old data on
+    // screen and swap it in place when (and only if) it changed.
+    if (dataRef.current === null) setLoading(true);
     setError(null);
     loader()
       .then((res) => {
-        if (active && mounted.current) setDataState(res);
+        if (!(active && mounted.current)) return;
+        const previous = dataRef.current;
+        if (previous === null || JSON.stringify(previous) !== JSON.stringify(res)) {
+          dataRef.current = res;
+          setDataState(res);
+        }
       })
       .catch((err: Error) => {
         if (active && mounted.current) setError(err);
@@ -48,9 +56,11 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]): AsyncSta
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
   const setData = useCallback((updater: T | ((prev: T | null) => T | null)) => {
-    setDataState((prev) =>
-      typeof updater === "function" ? (updater as (p: T | null) => T | null)(prev) : updater
-    );
+    setDataState((prev) => {
+      const next = typeof updater === "function" ? (updater as (p: T | null) => T | null)(prev) : updater;
+      dataRef.current = next;
+      return next;
+    });
   }, []);
 
   return { data, error, loading, reload, setData };

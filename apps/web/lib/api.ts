@@ -50,17 +50,61 @@ interface RequestOptions {
   auth?: boolean;
 }
 
+// Short-lived GET cache: keeps screens stable while navigating and collapses
+// duplicate requests. Any mutation clears it so fresh data follows an action.
+const CACHE_TTL_MS = 15_000;
+type CacheEntry = { at: number; data: unknown };
+const getCache = new Map<string, CacheEntry>();
+const inFlight = new Map<string, Promise<unknown>>();
+
+export function invalidateApiCache() {
+  getCache.clear();
+  inFlight.clear();
+}
+
 async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const method = opts.method || "GET";
   const headers: Record<string, string> = { "Content-Type": "application/json" };
+  let token = "";
   if (opts.auth !== false) {
-    const token = getToken();
+    token = getToken() ?? "";
     if (token) headers.Authorization = `Bearer ${token}`;
   }
 
+  // The token is part of the key so cached data never crosses accounts.
+  const cacheKey = `${method} ${path} ${token}`;
+  if (method === "GET") {
+    const hit = getCache.get(cacheKey);
+    if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data as T;
+    const pending = inFlight.get(cacheKey);
+    if (pending) return pending as Promise<T>;
+  } else {
+    invalidateApiCache();
+  }
+
+  const run = requestUncached<T>(path, method, headers, opts);
+  if (method !== "GET") return run;
+
+  inFlight.set(cacheKey, run as Promise<unknown>);
+  try {
+    const data = await run;
+    getCache.set(cacheKey, { at: Date.now(), data });
+    return data;
+  } finally {
+    inFlight.delete(cacheKey);
+  }
+}
+
+async function requestUncached<T>(
+  path: string,
+  method: string,
+  headers: Record<string, string>,
+  opts: RequestOptions
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
-      method: opts.method || "GET",
+      method,
       headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       cache: "no-store"
