@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -287,6 +288,13 @@ func NewRateLimiter(limit int, window time.Duration) *RateLimiter {
 
 // Allow reports whether the key is within its limit.
 func (rl *RateLimiter) Allow(key string) bool {
+	ok, _ := rl.allow(key)
+	return ok
+}
+
+// allow reports whether the key is within its limit and, when it is not, how
+// long the caller should wait before retrying.
+func (rl *RateLimiter) allow(key string) (bool, time.Duration) {
 	rl.mu.Lock()
 	defer rl.mu.Unlock()
 	now := time.Now()
@@ -294,13 +302,13 @@ func (rl *RateLimiter) Allow(key string) bool {
 	b, ok := rl.buckets[key]
 	if !ok || now.After(b.reset) {
 		rl.buckets[key] = &bucket{count: 1, reset: now.Add(rl.window)}
-		return true
+		return true, 0
 	}
 	if b.count >= rl.limit {
-		return false
+		return false, time.Until(b.reset)
 	}
 	b.count++
-	return true
+	return true, 0
 }
 
 // evictLocked drops expired buckets so the map doesn't grow without bound when
@@ -321,19 +329,43 @@ func (rl *RateLimiter) evictLocked(now time.Time) {
 	}
 }
 
-// Middleware applies rate limiting keyed by client IP.
+func requestIP(r *http.Request) string {
+	ip := r.RemoteAddr
+	if i := strings.LastIndex(ip, ":"); i > 0 {
+		ip = ip[:i]
+	}
+	return ip
+}
+
+// Middleware applies rate limiting keyed by client IP and path, so a noisy
+// endpoint does not consume the budget of the rest of the API.
 func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ip := r.RemoteAddr
-		if i := strings.LastIndex(ip, ":"); i > 0 {
-			ip = ip[:i]
-		}
-		if !rl.Allow(ip + ":" + r.URL.Path) {
-			JSON(w, http.StatusTooManyRequests, map[string]any{
-				"error": map[string]any{"code": "RATE_LIMITED", "message": "too many requests, please slow down"},
-			})
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	return rl.middleware(func(r *http.Request) string {
+		return requestIP(r) + ":" + r.URL.Path
+	})(next)
+}
+
+// GlobalMiddleware limits all requests from one client IP together.
+func (rl *RateLimiter) GlobalMiddleware(next http.Handler) http.Handler {
+	return rl.middleware(requestIP)(next)
+}
+
+func (rl *RateLimiter) middleware(key func(*http.Request) string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			allowed, retryAfter := rl.allow(key(r))
+			if !allowed {
+				seconds := int(retryAfter.Seconds() + 0.999)
+				if seconds < 1 {
+					seconds = 1
+				}
+				w.Header().Set("Retry-After", strconv.Itoa(seconds))
+				JSON(w, http.StatusTooManyRequests, map[string]any{
+					"error": map[string]any{"code": "RATE_LIMITED", "message": "too many requests, please slow down"},
+				})
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }

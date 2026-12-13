@@ -23,6 +23,7 @@ type Server struct {
 	tokens         *auth.Manager
 	provider       payments.Provider
 	limiter        *httpx.RateLimiter
+	globalLimiter  *httpx.RateLimiter
 	queueLiveGroup singleflightGroup
 	queueHub       *queueHub
 }
@@ -30,12 +31,13 @@ type Server struct {
 // New constructs the API server.
 func New(pool *pgxpool.Pool, cfg *config.Config, provider payments.Provider) *Server {
 	return &Server{
-		pool:     pool,
-		cfg:      cfg,
-		tokens:   auth.NewManager(cfg.JWTSecret, cfg.JWTTTL),
-		provider: provider,
-		limiter:  httpx.NewRateLimiter(30, time.Minute),
-		queueHub: newQueueHub(),
+		pool:          pool,
+		cfg:           cfg,
+		tokens:        auth.NewManager(cfg.JWTSecret, cfg.JWTTTL),
+		provider:      provider,
+		limiter:       httpx.NewRateLimiter(30, time.Minute),
+		globalLimiter: httpx.NewRateLimiter(120, time.Minute),
+		queueHub:      newQueueHub(),
 	}
 }
 
@@ -87,13 +89,13 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/v1/queue-observations", s.auth(all, s.handleCreateQueueObservation))
 	mux.Handle("POST /api/v1/queue-observations/{id}/verify", s.auth(coordinator, s.handleVerifyQueueObservation))
 	mux.Handle("GET /api/v1/station-demand", s.auth(all, s.handleStationDemand))
-	mux.Handle("POST /api/v1/stations/{id}/queue/join", s.auth(student, s.handleJoinQueue))
-	mux.Handle("POST /api/v1/stations/{id}/queue/leave", s.auth(student, s.handleLeaveQueue))
-	mux.Handle("POST /api/v1/stations/{id}/queue/renew", s.auth(student, s.handleRenewQueue))
+	mux.Handle("POST /api/v1/stations/{id}/queue/join", s.authLimited(student, s.handleJoinQueue))
+	mux.Handle("POST /api/v1/stations/{id}/queue/leave", s.authLimited(student, s.handleLeaveQueue))
+	mux.Handle("POST /api/v1/stations/{id}/queue/renew", s.authLimited(student, s.handleRenewQueue))
 	mux.Handle("GET /api/v1/stations/{id}/queue/live", s.auth(all, s.handleQueueLive))
 	mux.Handle("GET /api/v1/stations/{id}/queue/stream", s.auth(all, s.handleQueueStream))
 	mux.Handle("GET /api/v1/stations/{id}/queue/me", s.auth(student, s.handleQueueMe))
-	mux.Handle("PATCH /api/v1/queue/check-ins/{id}/position", s.auth(student, s.handleCorrectQueuePosition))
+	mux.Handle("PATCH /api/v1/queue/check-ins/{id}/position", s.authLimited(student, s.handleCorrectQueuePosition))
 
 	// Mobility wallet (student)
 	mux.Handle("GET /api/v1/wallet", s.auth(student, s.handleGetWallet))
@@ -163,6 +165,7 @@ func (s *Server) Routes() http.Handler {
 		httpx.Logger,
 		httpx.CORS(s.cfg.CORSOrigins),
 		httpx.Gzip,
+		s.globalLimiter.GlobalMiddleware,
 	)
 }
 

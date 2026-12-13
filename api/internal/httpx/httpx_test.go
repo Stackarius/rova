@@ -229,3 +229,22 @@ func BenchmarkGzipQueuePayload(b *testing.B) {
 		h.ServeHTTP(rec, req)
 	}
 }
+
+func TestRateLimiterRetryAfter(t *testing.T) {
+	rl := NewRateLimiter(1, time.Minute)
+	h := rl.GlobalMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/wallet", nil)
+	req.RemoteAddr = "203.0.113.9:1234"
+	h.ServeHTTP(httptest.NewRecorder(), req)
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("got %d, want 429", rec.Code)
+	}
+	if rec.Header().Get("Retry-After") == "" {
+		t.Fatal("429 must include Retry-After")
+	}
+}
