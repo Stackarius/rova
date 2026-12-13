@@ -118,7 +118,7 @@ export default function TicketDetailPage({ params }: { params: { id: string } })
         <div className="grid grid-cols-2 border-t border-[#D9E3D8]">
           <Info label="Paid" value={formatNaira(ticket.priceKobo)} />
           <Info label="Issued" value={formatDateTime(ticket.issuedAt)} />
-          <Info label="Valid until" value={formatDateTime(ticket.expiresAt)} />
+          <Info label="Valid until" value={ticket.expiresAt ? formatDateTime(ticket.expiresAt) : "No expiry"} />
           <Info label="Status" value={status.label} />
         </div>
       </article>

@@ -170,9 +170,14 @@ func (s *Server) handleValidation(w http.ResponseWriter, r *http.Request, vt dom
 		return
 	}
 	if vt == domain.ValidationBoarding {
-		if err := removeBoardedPassenger(r.Context(), tx, req.StationID, t.UserID); err != nil {
+		position, err := removeBoardedPassenger(r.Context(), tx, req.StationID, t.UserID)
+		if err != nil {
 			httpx.Error(w, err)
 			return
+		}
+		if position > 0 {
+			s.queueHub.publish(req.StationID)
+			s.notifyQueueMovement(r.Context(), req.StationID, position)
 		}
 	}
 

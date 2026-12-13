@@ -21,7 +21,8 @@ import type {
   VehicleStatus,
   Role,
   Wallet,
-  WalletTransaction
+  WalletTransaction,
+  AppNotification
 } from "./types";
 
 // Default to same-origin requests. The Next.js server proxies /api to the Go API
@@ -108,7 +109,12 @@ export const api = {
         body,
         auth: false
       }),
-    me: () => request<{ user: User }>("/api/v1/auth/me")
+    me: () => request<{ user: User }>("/api/v1/auth/me"),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      request<{ changed: boolean }>("/api/v1/auth/change-password", {
+        method: "POST",
+        body: { currentPassword, newPassword }
+      })
   },
   ticketPrices: {
     list: (includeInactive = false) =>
@@ -250,6 +256,38 @@ export const api = {
   demand: {
     list: () => request<{ stations: StationDemand[] }>("/api/v1/station-demand")
   },
+  notifications: {
+    list: (params?: { limit?: number; offset?: number }) => {
+      const q = new URLSearchParams();
+      if (params?.limit) q.set("limit", String(params.limit));
+      if (params?.offset) q.set("offset", String(params.offset));
+      const qs = q.toString();
+      return request<{
+        notifications: AppNotification[];
+        unread: number;
+        hasMore: boolean;
+        limit: number;
+        offset: number;
+      }>(`/api/v1/notifications${qs ? `?${qs}` : ""}`);
+    },
+    markRead: (id: string) =>
+      request<{ read: boolean }>(`/api/v1/notifications/${id}/read`, { method: "POST", body: {} }),
+    markAllRead: () =>
+      request<{ marked: number }>("/api/v1/notifications/read-all", { method: "POST", body: {} })
+  },
+  push: {
+    config: () => request<{ enabled: boolean; publicKey: string }>("/api/v1/push/config"),
+    subscribe: (subscription: PushSubscriptionJSON) =>
+      request<{ subscribed: boolean }>("/api/v1/push/subscribe", {
+        method: "POST",
+        body: subscription
+      }),
+    unsubscribe: (endpoint: string) =>
+      request<{ unsubscribed: boolean }>("/api/v1/push/unsubscribe", {
+        method: "POST",
+        body: { endpoint }
+      })
+  },
   vehicles: {
     list: (params?: { status?: string; stationId?: string }) => {
       const q = new URLSearchParams();
@@ -360,3 +398,34 @@ export const api = {
     stats: () => request<{ stats: Record<string, number> }>("/api/v1/admin/stats")
   }
 };
+
+/** Consumes the queue SSE stream, invoking onEvent whenever the queue changes. */
+export async function streamQueueEvents(
+  stationId: string,
+  onEvent: () => void,
+  signal: AbortSignal
+): Promise<void> {
+  const headers: Record<string, string> = {};
+  const token = getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}/api/v1/stations/${stationId}/queue/stream`, {
+    headers,
+    signal
+  });
+  if (!res.ok || !res.body) return;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let idx = buffer.indexOf("\n\n");
+    while (idx >= 0) {
+      const chunk = buffer.slice(0, idx);
+      buffer = buffer.slice(idx + 2);
+      if (chunk.includes("event: queue")) onEvent();
+      idx = buffer.indexOf("\n\n");
+    }
+  }
+}

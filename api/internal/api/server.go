@@ -18,11 +18,13 @@ import (
 
 // Server holds shared dependencies for all HTTP handlers.
 type Server struct {
-	pool     *pgxpool.Pool
-	cfg      *config.Config
-	tokens   *auth.Manager
-	provider payments.Provider
-	limiter  *httpx.RateLimiter
+	pool           *pgxpool.Pool
+	cfg            *config.Config
+	tokens         *auth.Manager
+	provider       payments.Provider
+	limiter        *httpx.RateLimiter
+	queueLiveGroup singleflightGroup
+	queueHub       *queueHub
 }
 
 // New constructs the API server.
@@ -33,6 +35,7 @@ func New(pool *pgxpool.Pool, cfg *config.Config, provider payments.Provider) *Se
 		tokens:   auth.NewManager(cfg.JWTSecret, cfg.JWTTTL),
 		provider: provider,
 		limiter:  httpx.NewRateLimiter(30, time.Minute),
+		queueHub: newQueueHub(),
 	}
 }
 
@@ -74,6 +77,7 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/v1/auth/register", s.public(s.handleRegister, s.limiter.Middleware))
 	mux.Handle("POST /api/v1/auth/login", s.public(s.handleLogin, s.limiter.Middleware))
 	mux.Handle("GET /api/v1/auth/me", s.auth(all, s.handleMe))
+	mux.Handle("POST /api/v1/auth/change-password", s.authLimited(all, s.handleChangePassword))
 
 	// Reference data
 	mux.Handle("GET /api/v1/ticket-prices", s.auth(all, s.handleListTicketPrices))
@@ -87,6 +91,7 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/v1/stations/{id}/queue/leave", s.auth(student, s.handleLeaveQueue))
 	mux.Handle("POST /api/v1/stations/{id}/queue/renew", s.auth(student, s.handleRenewQueue))
 	mux.Handle("GET /api/v1/stations/{id}/queue/live", s.auth(all, s.handleQueueLive))
+	mux.Handle("GET /api/v1/stations/{id}/queue/stream", s.auth(all, s.handleQueueStream))
 	mux.Handle("GET /api/v1/stations/{id}/queue/me", s.auth(student, s.handleQueueMe))
 	mux.Handle("PATCH /api/v1/queue/check-ins/{id}/position", s.auth(student, s.handleCorrectQueuePosition))
 
@@ -130,6 +135,14 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/v1/deployments", s.auth(coordinator, s.handleCreateDeployment))
 	mux.Handle("GET /api/v1/deployments/{id}", s.auth(coordinator, s.handleGetDeployment))
 	mux.Handle("POST /api/v1/deployments/{id}/{action}", s.auth(coordinator, s.handleDeploymentAction))
+
+	// Notifications + Web Push
+	mux.Handle("GET /api/v1/notifications", s.auth(all, s.handleListNotifications))
+	mux.Handle("POST /api/v1/notifications/read-all", s.auth(all, s.handleMarkAllNotificationsRead))
+	mux.Handle("POST /api/v1/notifications/{id}/read", s.auth(all, s.handleMarkNotificationRead))
+	mux.Handle("GET /api/v1/push/config", s.auth(all, s.handlePushConfig))
+	mux.Handle("POST /api/v1/push/subscribe", s.auth(all, s.handlePushSubscribe))
+	mux.Handle("POST /api/v1/push/unsubscribe", s.auth(all, s.handlePushUnsubscribe))
 
 	// Admin
 	mux.Handle("GET /api/v1/admin/users", s.auth(admin, s.handleAdminListUsers))

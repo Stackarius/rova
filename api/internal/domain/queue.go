@@ -195,12 +195,14 @@ type WaitEstimate struct {
 	InsufficientTx bool    `json:"insufficientData"`
 }
 
-// EstimateWait produces a simple, transparent waiting-time range.
+// EstimateWait produces a transparent waiting-time range.
 //
-// Model: WaitingTime = QueueSize / EffectiveThroughputPerMinute.
-// Effective throughput is derived from available buses at a station,
-// their capacity, and an assumed average boarding load factor.
-func EstimateWait(queueSize int, availableBuses int, avgCapacity int) WaitEstimate {
+// Model: WaitingTime = QueueSize / EffectiveServiceRate.
+// The service rate is riders boarded per minute. When recent boardings were
+// observed they are blended with the capacity-based prior; otherwise the prior
+// alone is used. The range is an approximate 80% interval from the Poisson
+// variance of serving queueSize riders.
+func EstimateWait(queueSize int, availableBuses int, avgCapacity int, observedBoardingsPerHour int) WaitEstimate {
 	if queueSize <= 0 {
 		return WaitEstimate{
 			Available:     true,
@@ -210,7 +212,27 @@ func EstimateWait(queueSize int, availableBuses int, avgCapacity int) WaitEstima
 			ThroughputPPH: 0,
 		}
 	}
-	if availableBuses <= 0 || avgCapacity <= 0 {
+
+	const loadFactor = 0.85
+	const minutesPerBus = 20.0
+	capacityRate := 0.0
+	if availableBuses > 0 && avgCapacity > 0 {
+		capacityRate = float64(availableBuses) * float64(avgCapacity) * loadFactor / minutesPerBus
+	}
+	observedRate := float64(observedBoardingsPerHour) / 60
+	hasObserved := observedBoardingsPerHour >= MinBoardingsForCalibration && observedRate > 0
+
+	rate := capacityRate
+	basis := "Queue size divided by estimated boarding throughput"
+	switch {
+	case hasObserved && capacityRate > 0:
+		rate = 0.65*observedRate + 0.35*capacityRate
+		basis = "Queue size divided by observed boarding throughput"
+	case hasObserved:
+		rate = observedRate
+		basis = "Queue size divided by observed boarding throughput"
+	}
+	if rate <= 0 {
 		return WaitEstimate{
 			Available:      false,
 			InsufficientTx: true,
@@ -219,24 +241,19 @@ func EstimateWait(queueSize int, availableBuses int, avgCapacity int) WaitEstima
 		}
 	}
 
-	const loadFactor = 0.85
-	perBus := float64(avgCapacity) * loadFactor
-	// Assume roughly one full load per bus per 20 minutes while demand persists.
-	minutesPerBus := 20.0
-	throughputPerMin := (float64(availableBuses) * perBus) / minutesPerBus
-	if throughputPerMin <= 0 {
-		return WaitEstimate{Available: false, InsufficientTx: true, Confidence: "LOW"}
-	}
-
-	point := float64(queueSize) / throughputPerMin
-	// Range widens as the estimate grows to reflect uncertainty.
-	spread := math.Max(2.0, point*0.35)
+	point := float64(queueSize) / rate
+	// Serving N riders at rate r has standard deviation sqrt(N)/r; the spread
+	// is that 80% half-width with a 2 minute floor.
+	spread := math.Max(2, 1.28*math.Sqrt(float64(queueSize))/rate)
 	minM := int(math.Max(0, math.Round(point-spread)))
 	maxM := int(math.Round(point + spread))
 
-	confidence := "MEDIUM"
-	if availableBuses >= 2 {
+	confidence := "LOW"
+	switch {
+	case hasObserved && availableBuses >= 2:
 		confidence = "HIGH"
+	case hasObserved || availableBuses >= 2:
+		confidence = "MEDIUM"
 	}
 
 	return WaitEstimate{
@@ -244,8 +261,8 @@ func EstimateWait(queueSize int, availableBuses int, avgCapacity int) WaitEstima
 		MinMinutes:    minM,
 		MaxMinutes:    maxM,
 		PointMinutes:  int(math.Round(point)),
-		ThroughputPPH: math.Round(throughputPerMin * 60),
-		Basis:         "Queue size divided by estimated boarding throughput",
+		ThroughputPPH: math.Round(rate * 60),
+		Basis:         basis,
 		Confidence:    confidence,
 	}
 }

@@ -204,7 +204,7 @@ func (s *Server) handleStationDemand(w http.ResponseWriter, r *http.Request) {
 			row.Wait = domain.WaitEstimate{Available: false, InsufficientTx: true, Confidence: "LOW", Basis: "No queue observation reported"}
 		} else {
 			row.Freshness = domain.Freshness(time.Duration(row.AgeMinutes) * time.Minute)
-			row.Wait = domain.EstimateWait(row.QueueSize, row.AvailableBuses, row.AvgCapacity)
+			row.Wait = domain.EstimateWait(row.QueueSize, row.AvailableBuses, row.AvgCapacity, 0)
 		}
 		result = append(result, row)
 	}

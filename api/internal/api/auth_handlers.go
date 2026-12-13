@@ -115,6 +115,46 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]any{"token": token, "expiresAt": exp, "user": u})
 }
 
+type changePasswordRequest struct {
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
+}
+
+// handleChangePassword verifies the current password before replacing it, so a
+// stolen token alone cannot lock the owner out.
+func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	var req changePasswordRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	if len(req.NewPassword) < 8 {
+		httpx.Error(w, httpx.BadRequest("new password must be at least 8 characters"))
+		return
+	}
+	if req.NewPassword == req.CurrentPassword {
+		httpx.Error(w, httpx.BadRequest("new password must be different from the current one"))
+		return
+	}
+	if !auth.CheckPassword(u.PasswordHash, req.CurrentPassword) {
+		httpx.Error(w, httpx.Unauthorized("current password is incorrect"))
+		return
+	}
+	hash, err := auth.HashPassword(req.NewPassword)
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	if _, err := s.pool.Exec(r.Context(),
+		`UPDATE users SET password_hash=$1, updated_at=now() WHERE id=$2`, hash, u.ID); err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	s.audit(r.Context(), u.ID, "auth.change_password", "user", u.ID, nil)
+	httpx.JSON(w, http.StatusOK, map[string]any{"changed": true})
+}
+
 func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	httpx.JSON(w, http.StatusOK, map[string]any{"user": u})

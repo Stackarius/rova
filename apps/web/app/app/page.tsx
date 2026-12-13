@@ -14,14 +14,15 @@ import {
   Wallet as WalletIcon
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/features/auth/auth-context";
 import { useAsync } from "@/hooks/use-async";
 import { api } from "@/lib/api";
 import type { StationDemand, Ticket } from "@/lib/types";
-import { formatDateTime, formatNaira } from "@/lib/format";
+import { formatDateTime, formatNaira, timeAgo } from "@/lib/format";
 import { ticketStatus } from "@/lib/status";
 import { Alert, Skeleton, cn } from "@/components/ui";
+import { enablePushNotifications } from "@/features/notifications/push";
 import { Reveal } from "@/components/motion";
 
 export default function StudentHomePage() {
@@ -89,18 +90,13 @@ export default function StudentHomePage() {
         </Alert>
       )}
 
-      <div className="grid gap-3 lg:grid-cols-[1.32fr_0.68fr]">
-        <Reveal>
-          <JourneyActionCard
-            activeTicket={activeTicket}
-            cheapest={cheapest === Number.MAX_SAFE_INTEGER ? undefined : cheapest}
-            loading={loading}
-          />
-        </Reveal>
-        <Reveal delay={0.06}>
-          <ActiveTicketCard ticket={activeTicket} loading={loading} />
-        </Reveal>
-      </div>
+      <Reveal>
+        <JourneyActionCard
+          activeTicket={activeTicket}
+          cheapest={cheapest === Number.MAX_SAFE_INTEGER ? undefined : cheapest}
+          loading={loading}
+        />
+      </Reveal>
 
       <Reveal delay={0.08}>
         <WalletBalanceCard />
@@ -139,13 +135,11 @@ export default function StudentHomePage() {
 }
 
 function WalletBalanceCard() {
-  const { data, loading, error } = useAsync(() => api.wallet.get(), []);
-  if (loading && !data) {
-    return <Skeleton className="h-[132px] rounded-[22px]" />;
-  }
-  // Never block the home screen if the wallet is unavailable.
-  if (error && !data) return null;
+  const { data } = useAsync(() => api.wallet.get(), []);
+  // The card stays mounted while data loads or if the wallet is unavailable;
+  // only the balance value changes. Worst case it shows 0.00.
   const balance = data?.wallet.balanceKobo ?? 0;
+  const currency = data?.wallet.currency ?? "NGN";
 
   return (
     <section className="relative overflow-hidden rounded-[22px] bg-[#176B52] p-5 text-white sm:p-6">
@@ -159,7 +153,7 @@ function WalletBalanceCard() {
             {formatNaira(balance)}
           </p>
           <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">
-            {data?.wallet.currency ?? "NGN"} · available balance
+            {currency} · available balance
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -182,22 +176,107 @@ function WalletBalanceCard() {
   );
 }
 
-function NotificationBell() {  const [open, setOpen] = useState(false);
+function NotificationBell() {
+  const [open, setOpen] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState("");
+  const { data, loading, reload } = useAsync(() => api.notifications.list({ limit: 10 }), []);
+
+  useEffect(() => {
+    const timer = window.setInterval(reload, 20000);
+    return () => window.clearInterval(timer);
+  }, [reload]);
+
+  const unread = data?.unread ?? 0;
+  const items = data?.notifications ?? [];
+
+  async function markRead(id: string) {
+    await api.notifications.markRead(id).catch(() => {});
+    reload();
+  }
+
+  async function markAllRead() {
+    await api.notifications.markAllRead().catch(() => {});
+    reload();
+  }
+
+  async function enablePush() {
+    setPushBusy(true);
+    setPushMessage("");
+    try {
+      setPushMessage(await enablePushNotifications());
+    } catch (err) {
+      setPushMessage(err instanceof Error ? err.message : "Could not enable notifications.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
   return (
     <div className="relative">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-label="Notifications"
+        aria-label={`Notifications${unread > 0 ? ` (${unread} unread)` : ""}`}
         aria-expanded={open}
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-[#D9E3D8] bg-white text-[#647067] transition-colors hover:border-[#E4EFD0] hover:text-[#176B52]"
+        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#D9E3D8] bg-white text-[#647067] transition-colors hover:border-[#E4EFD0] hover:text-[#176B52]"
       >
         <Bell className="h-4 w-4" />
+        {unread > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#C43D3D] px-1 text-[8px] font-bold text-white">
+            {unread > 9 ? "9+" : unread}
+          </span>
+        )}
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-40 w-64 rounded-[16px] border border-[#D9E3D8] bg-white p-4 shadow-[0_16px_40px_rgba(32,41,35,0.12)]">
-          <p className="text-sm font-bold text-[#202923]">Notifications</p>
-          <p className="mt-1 text-xs text-[#647067]">No new notifications.</p>
+        <div className="absolute right-0 top-12 z-40 w-[300px] rounded-[16px] border border-[#D9E3D8] bg-white p-3 shadow-[0_16px_40px_rgba(32,41,35,0.12)]">
+          <div className="flex items-center justify-between px-1">
+            <p className="text-sm font-bold text-[#202923]">Notifications</p>
+            {unread > 0 && (
+              <button type="button" onClick={markAllRead} className="text-[10px] font-bold text-[#176B52]">
+                Mark all read
+              </button>
+            )}
+          </div>
+          <div className="mt-2 max-h-[280px] space-y-1 overflow-y-auto">
+            {loading && !data ? (
+              <Skeleton className="h-14 rounded-[12px]" />
+            ) : items.length === 0 ? (
+              <p className="px-1 py-6 text-center text-xs text-[#647067]">No notifications yet.</p>
+            ) : (
+              items.map((n) => {
+                const url = typeof n.data.url === "string" ? n.data.url : undefined;
+                const inner = (
+                  <div className={cn("rounded-[12px] p-2.5", n.readAt ? "bg-white" : "bg-[#EAF2ED]")}>
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-bold text-[#202923]">{n.title}</p>
+                      {!n.readAt && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#176B52]" />}
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#647067]">{n.body}</p>
+                    <p className="mt-1 text-[9px] text-[#647067]">{timeAgo(n.createdAt)}</p>
+                  </div>
+                );
+                return url ? (
+                  <Link key={n.id} href={url} onClick={() => markRead(n.id)} className="block">
+                    {inner}
+                  </Link>
+                ) : (
+                  <button key={n.id} type="button" onClick={() => markRead(n.id)} className="block w-full text-left">
+                    {inner}
+                  </button>
+                );
+              })
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={enablePush}
+            disabled={pushBusy}
+            className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-[#D9E3D8] text-[11px] font-bold text-[#176B52] disabled:opacity-60"
+          >
+            <Bell className="h-3.5 w-3.5" /> {pushBusy ? "Enabling…" : "Enable notifications"}
+          </button>
+          {pushMessage && <p className="mt-1.5 px-1 text-[10px] leading-relaxed text-[#647067]">{pushMessage}</p>}
         </div>
       )}
     </div>
@@ -278,66 +357,6 @@ function JourneyActionCard({
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-function ActiveTicketCard({
-  ticket,
-  loading
-}: {
-  ticket?: Ticket;
-  loading: boolean;
-}) {
-  if (loading) {
-    return (
-      <div className="min-h-[260px] rounded-[22px] border border-[#D9E3D8] bg-white p-5">
-        <Skeleton className="h-3 w-24" />
-        <Skeleton className="mt-6 h-24 w-full rounded-[16px]" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-[260px] rounded-[22px] border border-[#D9E3D8] bg-white p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#647067]">Digital pass</p>
-        <span className={cn(
-          "rounded-full px-2.5 py-1 text-[8px] font-bold uppercase",
-          ticket ? "bg-[#E8F5EC] text-[#16804A]" : "bg-[#E9EDE5] text-[#647067]"
-        )}>
-          {ticket ? "Ready" : "No active pass"}
-        </span>
-      </div>
-
-      {ticket ? (
-        <Link
-          href={`/app/ticket/${ticket.id}`}
-          className="mt-5 block rounded-[18px] border border-[#D9E3D8] bg-[#F4F2E9] p-4 transition-colors hover:border-[#E4EFD0]"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#647067]">Campus shuttle</p>
-              <p className="mt-1 text-lg font-bold text-[#202923]">Gate → SUB</p>
-            </div>
-            <span className="grid h-12 w-12 place-items-center rounded-[12px] bg-[#176B52] text-white">
-              <QrCode className="h-6 w-6" />
-            </span>
-          </div>
-          <div className="mt-4 flex items-center justify-between border-t border-[#D9E3D8] pt-3 text-[10px]">
-            <span className="text-[#647067]">{ticket.ticketCode}</span>
-            <span className="font-bold text-[#176B52]">{formatNaira(ticket.priceKobo)}</span>
-          </div>
-        </Link>
-      ) : (
-        <div className="mt-5 flex min-h-[150px] flex-col items-center justify-center rounded-[18px] border border-dashed border-[#D9E3D8] bg-[#F4F2E9] text-center">
-          <span className="grid h-11 w-11 place-items-center rounded-full bg-[#EAF2ED] text-[#176B52]">
-            <TicketIcon className="h-5 w-5" />
-          </span>
-          <p className="mt-3 text-sm font-bold text-[#202923]">No pass selected</p>
-          <p className="mt-1 text-[10px] text-[#647067]">Purchase a ticket to start a trip</p>
-        </div>
-      )}
     </div>
   );
 }

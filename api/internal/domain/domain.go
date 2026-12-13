@@ -162,7 +162,7 @@ type Ticket struct {
 	QRToken       string       `json:"qrToken"`
 	TicketType    string       `json:"ticketType,omitempty"`
 	IssuedAt      time.Time    `json:"issuedAt"`
-	ExpiresAt     time.Time    `json:"expiresAt"`
+	ExpiresAt     *time.Time   `json:"expiresAt"`
 	RedeemedAt    *time.Time   `json:"redeemedAt,omitempty"`
 	CreatedAt     time.Time    `json:"createdAt"`
 }
@@ -190,6 +190,8 @@ type QueueParticipant struct {
 	EstimatedPosition int       `json:"estimatedPosition"`
 	JoinedAt          time.Time `json:"joinedAt,omitempty"`
 	IsCurrentUser     bool      `json:"isCurrentUser"`
+	// UserID identifies the participant internally; it is never serialized.
+	UserID string `json:"-"`
 }
 
 type QueueLive struct {

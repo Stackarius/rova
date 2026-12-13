@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, CreditCard, ShieldCheck, Wallet as WalletIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, ShieldCheck, Ticket as TicketIcon, Wallet as WalletIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -16,6 +16,7 @@ export default function BuyPage() {
   const router = useRouter();
   const { data, loading, error } = useAsync(async () => (await api.ticketPrices.list()).ticketPrices, []);
   const walletInfo = useAsync(() => api.wallet.get(), []);
+  const ticketsInfo = useAsync(() => api.tickets.list(50), []);
   const [selected, setSelected] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("wallet");
   const [submitting, setSubmitting] = useState(false);
@@ -27,6 +28,7 @@ export default function BuyPage() {
   const balance = walletInfo.data?.wallet.balanceKobo ?? 0;
   const walletReady = Boolean(walletInfo.data);
   const canPayWithWallet = selectedPrice ? balance >= selectedPrice.amountKobo : false;
+  const unusedTickets = (ticketsInfo.data?.tickets ?? []).filter((t) => t.status === "ACTIVE").length;
 
   async function onContinue() {
     if (!selected) return;
@@ -89,6 +91,25 @@ export default function BuyPage() {
         <p className="mt-3 flex items-center gap-2 text-xl font-bold">Campus Gate <ArrowRight className="h-4 w-4 text-[#B8D96B]" /> SUB Hub</p>
         <p className="mt-2 text-xs text-white/45">Choose a ticket below to continue to secure checkout.</p>
       </div>
+
+      {unusedTickets > 0 && (
+        <div className="flex items-start gap-3 rounded-[18px] border border-[#D9E3D8] bg-[#EAF2ED] p-4">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#176B52] text-[#B8D96B]">
+            <TicketIcon className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-[#202923]">
+              You already have {unusedTickets} unused ticket{unusedTickets === 1 ? "" : "s"}
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-[#647067]">
+              Tickets don&apos;t expire until they are used - use what you have first.
+            </p>
+            <Link href="/app/tickets" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#176B52]">
+              View my tickets <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+      )}
 
       {loading && <div className="grid gap-3"><Skeleton className="h-28 rounded-[18px]" /><Skeleton className="h-28 rounded-[18px]" /></div>}
       {error && <Alert tone="danger" title="Couldn't load ticket prices">{error.message}</Alert>}

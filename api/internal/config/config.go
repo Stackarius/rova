@@ -31,6 +31,10 @@ type Config struct {
 	// Wallet funding bounds, in kobo.
 	WalletMinFundingKobo int64
 	WalletMaxFundingKobo int64
+	// Web Push (VAPID). Push is disabled unless both keys are set.
+	VAPIDPublicKey  string
+	VAPIDPrivateKey string
+	VAPIDSubject    string
 }
 
 // Load reads configuration from environment variables and validates required values.
@@ -60,9 +64,10 @@ func Load() (*Config, error) {
 	}
 	cfg.JWTTTL = time.Duration(hours) * time.Hour
 
-	validityHours, err := strconv.Atoi(envOr("TICKET_VALIDITY_HOURS", "24"))
-	if err != nil || validityHours <= 0 {
-		return nil, fmt.Errorf("TICKET_VALIDITY_HOURS must be a positive integer")
+	// 0 means tickets never expire on a timer: they are consumed by use.
+	validityHours, err := strconv.Atoi(envOr("TICKET_VALIDITY_HOURS", "0"))
+	if err != nil || validityHours < 0 {
+		return nil, fmt.Errorf("TICKET_VALIDITY_HOURS must be zero (no time expiry) or a positive integer")
 	}
 	cfg.TicketValidity = time.Duration(validityHours) * time.Hour
 
@@ -94,6 +99,10 @@ func Load() (*Config, error) {
 	}
 	cfg.WalletMinFundingKobo = minFunding
 	cfg.WalletMaxFundingKobo = maxFunding
+
+	cfg.VAPIDPublicKey = os.Getenv("VAPID_PUBLIC_KEY")
+	cfg.VAPIDPrivateKey = os.Getenv("VAPID_PRIVATE_KEY")
+	cfg.VAPIDSubject = envOr("VAPID_SUBJECT", "mailto:ops@rova.example")
 
 	return cfg, nil
 }

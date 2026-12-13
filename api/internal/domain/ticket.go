@@ -30,7 +30,8 @@ func CanValidateTicket(status TicketStatus, vt ValidationType) bool {
 }
 
 // IsTicketExpired reports whether an ACTIVE ticket is past its expiry time.
-// In-use tickets may always be completed (drop-off) even after expiry.
-func IsTicketExpired(status TicketStatus, expiresAt, now time.Time) bool {
-	return status == TicketActive && !now.Before(expiresAt)
+// A nil expiresAt means the ticket is valid until used. In-use tickets may
+// always be completed (drop-off) even after expiry.
+func IsTicketExpired(status TicketStatus, expiresAt *time.Time, now time.Time) bool {
+	return status == TicketActive && expiresAt != nil && !now.Before(*expiresAt)
 }

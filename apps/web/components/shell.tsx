@@ -112,6 +112,7 @@ function StaffDesktopLogout() {
 export function StudentShell({ nav, children }: { nav: NavItem[]; children: ReactNode }) {
   const { user } = useAuth();
   const pathname = usePathname();
+  const showBottomNav = nav.some((item) => item.href === pathname);
   const wide =
     pathname === "/app" ||
     pathname === "/app/tickets" ||
@@ -167,7 +168,8 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
       <div className="lg:pl-64">
         <main
           className={cn(
-            "mx-auto w-full px-4 pb-nav pt-[calc(var(--safe-top)+1rem)] lg:px-8 lg:pb-10 lg:pt-6",
+            "mx-auto w-full px-4 pt-[calc(var(--safe-top)+1rem)] lg:px-8 lg:pb-10 lg:pt-6",
+            showBottomNav ? "pb-nav" : "pb-8",
             wide ? "max-w-6xl" : "max-w-md"
           )}
         >
@@ -175,9 +177,11 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
         </main>
       </div>
 
-      <div className="lg:hidden">
-        <BottomNav items={nav} />
-      </div>
+      {showBottomNav && (
+        <div className="lg:hidden">
+          <BottomNav items={nav} />
+        </div>
+      )}
     </div>
   );
 }
@@ -193,11 +197,13 @@ export function MobileShell({
   subtitle?: string;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
+  const showBottomNav = nav.some((item) => item.href === pathname);
   return (
     <div className="min-h-[100dvh] bg-surface">
       <TopBar title={title} subtitle={subtitle} right={<UserChip />} />
-      <main className="mx-auto w-full max-w-md px-4 pb-nav pt-4">{children}</main>
-      <BottomNav items={nav} />
+      <main className={cn("mx-auto w-full max-w-md px-4 pt-4", showBottomNav ? "pb-nav" : "pb-8")}>{children}</main>
+      {showBottomNav && <BottomNav items={nav} />}
     </div>
   );
 }
@@ -215,6 +221,8 @@ export function StaffShell({
   children: ReactNode;
   actions?: ReactNode;
 }) {
+  const pathname = usePathname();
+  const showBottomNav = nav.some((item) => item.href === pathname);
   return (
     <div className="min-h-[100dvh] bg-surface">
       {/* Desktop sidebar */}
@@ -253,15 +261,17 @@ export function StaffShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-4 pb-nav pt-4 lg:px-8 lg:pb-10 lg:pt-6">
+        <main className={cn("mx-auto w-full max-w-6xl px-4 pt-4 lg:px-8 lg:pb-10 lg:pt-6", showBottomNav ? "pb-nav" : "pb-8")}>
           {actions && <div className="mb-4 lg:hidden">{actions}</div>}
           {children}
         </main>
       </div>
 
-      <div className="lg:hidden">
-        <BottomNav items={nav} />
-      </div>
+      {showBottomNav && (
+        <div className="lg:hidden">
+          <BottomNav items={nav} />
+        </div>
+      )}
     </div>
   );
 }

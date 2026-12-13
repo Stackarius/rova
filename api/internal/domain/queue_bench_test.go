@@ -31,7 +31,7 @@ func BenchmarkScoreQueueConfidence(b *testing.B) {
 
 func BenchmarkEstimateWait(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		_ = EstimateWait(40, 3, 18)
+		_ = EstimateWait(40, 3, 18, 0)
 	}
 }
 

@@ -95,7 +95,7 @@ func GenerateRecommendations(stations []StationDemand, vehicles []AllocVehicle) 
 	var withDemand []scored
 	for id, st := range states {
 		if st.demand.HasObservation && st.demand.QueueSize > 0 {
-			est := EstimateWait(st.demand.QueueSize, st.avail, st.avgCap)
+			est := EstimateWait(st.demand.QueueSize, st.avail, st.avgCap, 0)
 			wait := est.PointMinutes
 			if !est.Available {
 				// No buses at all with a live queue: treat as severe.
@@ -113,7 +113,7 @@ func GenerateRecommendations(stations []StationDemand, vehicles []AllocVehicle) 
 
 	for _, recv := range withDemand {
 		r := recv.st
-		rEst := EstimateWait(r.demand.QueueSize, r.avail, r.avgCap)
+		rEst := EstimateWait(r.demand.QueueSize, r.avail, r.avgCap, 0)
 		recvWait := rEst.PointMinutes
 		if !rEst.Available {
 			recvWait = r.demand.QueueSize * 2
@@ -136,7 +136,7 @@ func GenerateRecommendations(stations []StationDemand, vehicles []AllocVehicle) 
 			if st.avail <= MinCoverageBuses {
 				continue
 			}
-			dEst := EstimateWait(st.demand.QueueSize, st.avail, st.avgCap)
+			dEst := EstimateWait(st.demand.QueueSize, st.avail, st.avgCap, 0)
 			dWait := dEst.PointMinutes
 			if !dEst.Available {
 				dWait = st.demand.QueueSize * 2

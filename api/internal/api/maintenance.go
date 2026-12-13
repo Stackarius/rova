@@ -49,7 +49,7 @@ func (s *Server) maintenanceOnce(parent context.Context) {
 
 	tag, err := s.pool.Exec(ctx,
 		`UPDATE tickets SET status='EXPIRED', updated_at=now()
-		 WHERE status='ACTIVE' AND expires_at <= now()`)
+		 WHERE status='ACTIVE' AND expires_at IS NOT NULL AND expires_at <= now()`)
 	if err != nil {
 		log.Printf("maintenance: expire tickets: %v", err)
 	} else if n := tag.RowsAffected(); n > 0 {

@@ -441,7 +441,12 @@ func issueTicketTx(ctx context.Context, tx pgx.Tx, p domain.Payment, validity ti
 		return existing, err
 	}
 	ticketCode := fmt.Sprintf("ROVA-%s-%s", time.Now().Format("060102"), strings.ToUpper(codeRand))
-	expiresAt := time.Now().Add(validity)
+	// A non-positive validity means the ticket is consumed by use, not time.
+	var expiresAt *time.Time
+	if validity > 0 {
+		at := time.Now().Add(validity)
+		expiresAt = &at
+	}
 
 	var t domain.Ticket
 	err = tx.QueryRow(ctx,

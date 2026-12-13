@@ -12,9 +12,9 @@ import {
   User,
   X
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAsync } from "@/hooks/use-async";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, streamQueueEvents } from "@/lib/api";
 import type { QueueLive, QueueMe, QueueObservation, StationDemand } from "@/lib/types";
 import { formatWait, freshnessLabel, timeAgo } from "@/lib/format";
 import { Alert, Button, Input, Skeleton, cn } from "@/components/ui";
@@ -77,33 +77,36 @@ export default function StationsPage() {
   const [queueActionLoading, setQueueActionLoading] = useState(false);
   const [correctionOpen, setCorrectionOpen] = useState(false);
 
-  useEffect(() => {
-    if (!selectedStation) return;
-    let cancelled = false;
-    async function refreshQueue() {
-      try {
-        const [live, me] = await Promise.all([
-          api.queues.live(selectedStation!.stationId),
-          api.queues.me(selectedStation!.stationId)
-        ]);
-        if (!cancelled) {
-          setQueueLive(live.queue);
-          setQueueMe(me.me);
-          setQueueActionError("");
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setQueueActionError(err instanceof ApiError ? err.message : "Could not refresh queue position.");
-        }
-      }
+  const selectedStationId = selectedStation?.stationId;
+  const refreshQueue = useCallback(async () => {
+    if (!selectedStationId) return;
+    try {
+      const [live, me] = await Promise.all([
+        api.queues.live(selectedStationId),
+        api.queues.me(selectedStationId)
+      ]);
+      setQueueLive(live.queue);
+      setQueueMe(me.me);
+      setQueueActionError("");
+    } catch (err) {
+      setQueueActionError(err instanceof ApiError ? err.message : "Could not refresh queue position.");
     }
+  }, [selectedStationId]);
+
+  useEffect(() => {
+    if (!selectedStationId) return;
     refreshQueue();
-    const timer = window.setInterval(refreshQueue, 10000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [selectedStation?.stationId]);
+    // Fallback poll; the SSE stream below triggers instant refreshes.
+    const timer = window.setInterval(refreshQueue, 30000);
+    return () => window.clearInterval(timer);
+  }, [selectedStationId, refreshQueue]);
+
+  useEffect(() => {
+    if (!selectedStationId) return;
+    const controller = new AbortController();
+    streamQueueEvents(selectedStationId, refreshQueue, controller.signal).catch(() => {});
+    return () => controller.abort();
+  }, [selectedStationId, refreshQueue]);
 
   async function joinQueue() {
     if (!selectedStation) return;

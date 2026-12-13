@@ -95,7 +95,7 @@ export interface Ticket {
   qrToken: string;
   ticketType?: string;
   issuedAt: string;
-  expiresAt: string;
+  expiresAt: string | null;
   redeemedAt?: string | null;
   createdAt: string;
 }
@@ -304,4 +304,15 @@ export interface WalletTransaction {
   relatedTransactionId?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  readAt?: string;
+  createdAt: string;
 }

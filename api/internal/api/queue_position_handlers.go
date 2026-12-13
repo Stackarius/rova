@@ -61,6 +61,50 @@ func (s *Server) queueCalibration(ctx context.Context, tx pgx.Tx, stationID stri
 	return spacing, boardings, calibrated
 }
 
+// queueLine describes the estimated physical line at a station. Positions are
+// derived, never stored: each check-in carries an absolute sort_key (its
+// estimated place in the line) that is only rewritten when the student
+// corrects it, so leaving or boarding never renumbers anyone.
+type queueLine struct {
+	ActiveCount int
+	Observed    int // latest reported queue size (0 when none)
+	MaxSortKey  int
+	ObservedAt  *time.Time
+	Verified    bool
+}
+
+// loadQueueLine reads the latest observation and the current check-in state.
+func loadQueueLine(ctx context.Context, tx pgx.Tx, stationID string) (queueLine, error) {
+	var line queueLine
+	err := tx.QueryRow(ctx,
+		`WITH latest AS (
+		   SELECT queue_size, observed_at, verification_status='VERIFIED' AS verified
+		   FROM queue_observations WHERE station_id=$1 ORDER BY observed_at DESC LIMIT 1
+		 )
+		 SELECT
+		   (SELECT COUNT(*) FROM queue_check_ins WHERE station_id=$1 AND status='ACTIVE'),
+		   COALESCE((SELECT queue_size FROM latest),0),
+		   COALESCE((SELECT observed_at FROM latest), NULL),
+		   COALESCE((SELECT verified FROM latest),false),
+		   COALESCE((SELECT MAX(sort_key) FROM queue_check_ins
+		             WHERE station_id=$1 AND status='ACTIVE'),0)::int`,
+		stationID).Scan(&line.ActiveCount, &line.Observed, &line.ObservedAt, &line.Verified, &line.MaxSortKey)
+	return line, err
+}
+
+// size is the estimated length of the line: the reported count, the furthest
+// claimed position and the number of check-ins can never disagree.
+func (l queueLine) size() int {
+	size := l.Observed
+	if l.MaxSortKey > size {
+		size = l.MaxSortKey
+	}
+	if l.ActiveCount > size {
+		size = l.ActiveCount
+	}
+	return size
+}
+
 func (s *Server) handleJoinQueue(w http.ResponseWriter, r *http.Request) {
 	u := currentUser(r)
 	stationID := r.PathValue("id")
@@ -123,25 +167,22 @@ func (s *Server) handleJoinQueue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var position int
-	// Append behind the larger of the app check-in line and the latest
-	// reported queue size, so a station observed at 24 people starts you at 25
-	// instead of 1 when nobody has checked in through the app yet.
-	if err := tx.QueryRow(r.Context(),
-		`SELECT GREATEST(
-			COALESCE((SELECT MAX(estimated_position) FROM queue_check_ins WHERE queue_session_id=$1 AND status='ACTIVE'),0),
-			COALESCE((SELECT queue_size FROM queue_observations WHERE station_id=$2 ORDER BY observed_at DESC LIMIT 1),0)
-		 ) + 1`, sessionID, stationID).Scan(&position); err != nil {
+	line, err := loadQueueLine(r.Context(), tx, stationID)
+	if err != nil {
 		httpx.Error(w, err)
 		return
 	}
+	// Append behind the whole estimated line.
+	sortKey := line.size() + 1
+	position := sortKey
+
 	var checkInID string
 	expiresAt := time.Now().Add(s.queueTTL())
 	if err := tx.QueryRow(r.Context(),
 		`INSERT INTO queue_check_ins
-		 (queue_session_id, station_id, user_id, estimated_position, status, joined_at, renewed_at, expires_at)
-		 VALUES ($1,$2,$3,$4,'ACTIVE',now(),now(),$5)
-		 RETURNING id`, sessionID, stationID, u.ID, position, expiresAt).Scan(&checkInID); err != nil {
+		 (queue_session_id, station_id, user_id, sort_key, status, joined_at, renewed_at, expires_at)
+		 VALUES ($1,$2,$3,$4::numeric,'ACTIVE',now(),now(),$5)
+		 RETURNING id`, sessionID, stationID, u.ID, sortKey, expiresAt).Scan(&checkInID); err != nil {
 		httpx.Error(w, err)
 		return
 	}
@@ -162,6 +203,7 @@ func (s *Server) handleJoinQueue(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, err)
 		return
 	}
+	s.queueHub.publish(stationID)
 	s.audit(r.Context(), u.ID, "queue.join", "station", stationID, map[string]any{"sessionId": sessionID, "position": position})
 	httpx.JSON(w, http.StatusCreated, map[string]any{"checkInId": checkInID, "sessionId": sessionID, "estimatedPosition": position})
 }
@@ -193,11 +235,11 @@ func (s *Server) handleLeaveQueue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var checkInID string
-	var oldPosition int
+	var position int
 	err = tx.QueryRow(r.Context(),
-		`SELECT id, estimated_position FROM queue_check_ins
+		`SELECT id, sort_key::int FROM queue_check_ins
 		 WHERE queue_session_id=$1 AND user_id=$2 AND status='ACTIVE' FOR UPDATE`,
-		sessionID, u.ID).Scan(&checkInID, &oldPosition)
+		sessionID, u.ID).Scan(&checkInID, &position)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpx.Error(w, httpx.NotFound("active queue check-in not found"))
 		return
@@ -215,11 +257,7 @@ func (s *Server) handleLeaveQueue(w http.ResponseWriter, r *http.Request) {
 		`INSERT INTO queue_position_events
 		 (check_in_id, queue_session_id, station_id, user_id, previous_position, new_position, event_type, reason)
 		 VALUES ($1,$2,$3,$4,$5,NULL,'LEFT','Student left the queue')`,
-		checkInID, sessionID, stationID, u.ID, oldPosition); err != nil {
-		httpx.Error(w, err)
-		return
-	}
-	if err := recalculateQueuePositions(r.Context(), tx, sessionID, stationID); err != nil {
+		checkInID, sessionID, stationID, u.ID, position); err != nil {
 		httpx.Error(w, err)
 		return
 	}
@@ -227,6 +265,8 @@ func (s *Server) handleLeaveQueue(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, err)
 		return
 	}
+	s.queueHub.publish(stationID)
+	s.notifyQueueMovement(r.Context(), stationID, position)
 	s.audit(r.Context(), u.ID, "queue.leave", "station", stationID, map[string]any{"sessionId": sessionID})
 	httpx.JSON(w, http.StatusOK, map[string]any{"left": true})
 }
@@ -260,7 +300,7 @@ func (s *Server) handleRenewQueue(w http.ResponseWriter, r *http.Request) {
 	var checkInID string
 	var position int
 	err = tx.QueryRow(r.Context(),
-		`SELECT id, estimated_position FROM queue_check_ins
+		`SELECT id, sort_key::int FROM queue_check_ins
 		 WHERE queue_session_id=$1 AND user_id=$2 AND status='ACTIVE' FOR UPDATE`,
 		sessionID, u.ID).Scan(&checkInID, &position)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -315,7 +355,7 @@ func (s *Server) handleCorrectQueuePosition(w http.ResponseWriter, r *http.Reque
 	var sessionID, stationID string
 	var oldPosition int
 	err = tx.QueryRow(r.Context(),
-		`SELECT queue_session_id, station_id, estimated_position FROM queue_check_ins
+		`SELECT queue_session_id, station_id, sort_key::int FROM queue_check_ins
 		 WHERE id=$1 AND user_id=$2 AND status='ACTIVE' FOR UPDATE`,
 		checkInID, u.ID).Scan(&sessionID, &stationID, &oldPosition)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -334,26 +374,13 @@ func (s *Server) handleCorrectQueuePosition(w http.ResponseWriter, r *http.Reque
 		httpx.Error(w, err)
 		return
 	}
-	var activeCount int
-	if err := tx.QueryRow(r.Context(),
-		`SELECT COUNT(*) FROM queue_check_ins WHERE queue_session_id=$1 AND status='ACTIVE'`,
-		sessionID).Scan(&activeCount); err != nil {
+
+	line, err := loadQueueLine(r.Context(), tx, stationID)
+	if err != nil {
 		httpx.Error(w, err)
 		return
 	}
-	// Corrections may target the whole estimated line, not just the people
-	// who checked in through the app: the reported size and the furthest
-	// estimated position both describe the physical queue.
-	var estimatedSize int
-	if err := tx.QueryRow(r.Context(),
-		`SELECT GREATEST($1,
-			COALESCE((SELECT queue_size FROM queue_observations WHERE station_id=$2 ORDER BY observed_at DESC LIMIT 1),0),
-			COALESCE((SELECT MAX(estimated_position) FROM queue_check_ins WHERE queue_session_id=$3 AND status='ACTIVE'),0)
-		 )`, activeCount, stationID, sessionID).Scan(&estimatedSize); err != nil {
-		httpx.Error(w, err)
-		return
-	}
-	if req.Position < 1 || req.Position > estimatedSize {
+	if req.Position < 1 || req.Position > line.size() {
 		httpx.Error(w, httpx.BadRequest("position must be within the estimated queue"))
 		return
 	}
@@ -362,25 +389,27 @@ func (s *Server) handleCorrectQueuePosition(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	// Shift the rows between the old and new slot so positions stay unique.
+	// This only runs on an explicit correction, never on leave/expire/board.
 	if req.Position < oldPosition {
 		if _, err := tx.Exec(r.Context(),
-			`UPDATE queue_check_ins SET estimated_position=estimated_position+1, updated_at=now()
-			 WHERE queue_session_id=$1 AND status='ACTIVE' AND estimated_position >= $2 AND estimated_position < $3`,
+			`UPDATE queue_check_ins SET sort_key=sort_key+1, updated_at=now()
+			 WHERE queue_session_id=$1 AND status='ACTIVE' AND sort_key >= $2 AND sort_key < $3`,
 			sessionID, req.Position, oldPosition); err != nil {
 			httpx.Error(w, err)
 			return
 		}
 	} else {
 		if _, err := tx.Exec(r.Context(),
-			`UPDATE queue_check_ins SET estimated_position=estimated_position-1, updated_at=now()
-			 WHERE queue_session_id=$1 AND status='ACTIVE' AND estimated_position > $2 AND estimated_position <= $3`,
+			`UPDATE queue_check_ins SET sort_key=sort_key-1, updated_at=now()
+			 WHERE queue_session_id=$1 AND status='ACTIVE' AND sort_key > $2 AND sort_key <= $3`,
 			sessionID, oldPosition, req.Position); err != nil {
 			httpx.Error(w, err)
 			return
 		}
 	}
 	if _, err := tx.Exec(r.Context(),
-		`UPDATE queue_check_ins SET estimated_position=$1, position_corrected_at=now(), updated_at=now() WHERE id=$2`,
+		`UPDATE queue_check_ins SET sort_key=$1, position_corrected_at=now(), updated_at=now() WHERE id=$2`,
 		req.Position, checkInID); err != nil {
 		httpx.Error(w, err)
 		return
@@ -397,6 +426,7 @@ func (s *Server) handleCorrectQueuePosition(w http.ResponseWriter, r *http.Reque
 		httpx.Error(w, err)
 		return
 	}
+	s.queueHub.publish(stationID)
 	httpx.JSON(w, http.StatusOK, map[string]any{"corrected": true, "estimatedPosition": req.Position})
 }
 
@@ -406,35 +436,49 @@ func (s *Server) handleQueueLive(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, httpx.BadRequest("invalid station id"))
 		return
 	}
-	tx, err := s.pool.Begin(r.Context())
+	// Every student at a station polls this endpoint, so concurrent polls are
+	// coalesced into one database read per station.
+	val, err, _ := s.queueLiveGroup.Do(stationID, func() (any, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		return s.loadQueueLive(ctx, stationID)
+	})
 	if err != nil {
 		httpx.Error(w, err)
 		return
 	}
-	defer tx.Rollback(r.Context())
-	if _, err := tx.Exec(r.Context(), `SELECT pg_advisory_xact_lock(hashtext($1))`, stationID); err != nil {
-		httpx.Error(w, err)
-		return
+	live := val.(domain.QueueLive)
+	userID := currentUser(r).ID
+	for i := range live.Participants {
+		live.Participants[i].IsCurrentUser = live.Participants[i].UserID == userID
 	}
-	if err := expireQueueCheckIns(r.Context(), tx, stationID); err != nil {
-		httpx.Error(w, err)
-		return
-	}
-	sessionID, err := activeQueueSession(r.Context(), tx, stationID)
+	httpx.JSONCached(w, r, http.StatusOK, map[string]any{"queue": live})
+}
+
+func (s *Server) loadQueueLive(ctx context.Context, stationID string) (domain.QueueLive, error) {
+	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		httpx.Error(w, err)
-		return
+		return domain.QueueLive{}, err
 	}
-	live, err := s.buildQueueLive(r.Context(), tx, sessionID, stationID, currentUser(r).ID)
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, stationID); err != nil {
+		return domain.QueueLive{}, err
+	}
+	if err := expireQueueCheckIns(ctx, tx, stationID); err != nil {
+		return domain.QueueLive{}, err
+	}
+	sessionID, err := activeQueueSession(ctx, tx, stationID)
 	if err != nil {
-		httpx.Error(w, err)
-		return
+		return domain.QueueLive{}, err
 	}
-	if err := tx.Commit(r.Context()); err != nil {
-		httpx.Error(w, err)
-		return
+	live, err := s.buildQueueLive(ctx, tx, sessionID, stationID)
+	if err != nil {
+		return domain.QueueLive{}, err
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"queue": live})
+	if err := tx.Commit(ctx); err != nil {
+		return domain.QueueLive{}, err
+	}
+	return live, nil
 }
 
 func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
@@ -465,7 +509,7 @@ func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
 	var expiresAt time.Time
 	var corrected *time.Time
 	err = tx.QueryRow(r.Context(),
-		`SELECT id, estimated_position, expires_at, position_corrected_at
+		`SELECT id, sort_key::int, expires_at, position_corrected_at
 		 FROM queue_check_ins
 		 WHERE queue_session_id=$1 AND user_id=$2 AND status='ACTIVE'`,
 		sessionID, u.ID).Scan(&checkInID, &position, &expiresAt, &corrected)
@@ -477,15 +521,12 @@ func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
 	} else {
 		spacing, _, _ := s.queueCalibration(r.Context(), tx, stationID)
 		minM, maxM := domain.EstimateQueueDistance(position, spacing)
-		// The stored position already accounts for the reported physical
-		// queue, so people ahead is simply everything before it.
-		ahead := position - 1
 		me = domain.QueueMe{
 			Active:              true,
 			CheckInID:           checkInID,
 			SessionID:           sessionID,
 			EstimatedPosition:   position,
-			PeopleAhead:         ahead,
+			PeopleAhead:         position - 1,
 			DistanceMinM:        roundQueueMetres(minM),
 			DistanceMaxM:        roundQueueMetres(maxM),
 			SpacingMetres:       spacing,
@@ -515,124 +556,51 @@ func activeQueueSession(ctx context.Context, tx pgx.Tx, stationID string) (strin
 	return sessionID, err
 }
 
+// expireQueueCheckIns closes overdue check-ins in one statement. Positions are
+// sort keys, so nothing needs renumbering afterwards.
 func expireQueueCheckIns(ctx context.Context, tx pgx.Tx, stationID string) error {
-	// Batch the status change and its audit events in a single statement, then
-	// recalculate each touched session once instead of once per expired
-	// check-in (which made expiry quadratic in the queue length).
-	rows, err := tx.Query(ctx,
+	_, err := tx.Exec(ctx,
 		`WITH expired AS (
 		     UPDATE queue_check_ins SET status='EXPIRED', updated_at=now()
 		     WHERE station_id=$1 AND status='ACTIVE' AND expires_at<=now()
-		     RETURNING id, queue_session_id, user_id, estimated_position
+		     RETURNING id, queue_session_id, user_id, sort_key::int AS position
 		 )
 		 INSERT INTO queue_position_events
 		     (check_in_id, queue_session_id, station_id, user_id, previous_position, new_position, event_type, reason)
-		 SELECT id, queue_session_id, $1, user_id, estimated_position, NULL, 'EXPIRED', 'Check-in expired'
-		 FROM expired
-		 RETURNING queue_session_id`,
+		 SELECT id, queue_session_id, $1, user_id, position, NULL, 'EXPIRED', 'Check-in expired'
+		 FROM expired`,
 		stationID)
-	if err != nil {
-		return err
-	}
-	sessions := []string{}
-	seen := map[string]bool{}
-	for rows.Next() {
-		var sessionID string
-		if err := rows.Scan(&sessionID); err != nil {
-			rows.Close()
-			return err
-		}
-		if !seen[sessionID] {
-			seen[sessionID] = true
-			sessions = append(sessions, sessionID)
-		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	for _, sessionID := range sessions {
-		if err := recalculateQueuePositions(ctx, tx, sessionID, stationID); err != nil {
-			return err
-		}
-	}
-	return nil
+	return err
 }
 
-func recalculateQueuePositions(ctx context.Context, tx pgx.Tx, sessionID, stationID string) error {
-	// Renumber active check-ins and record one event per moved row in a single
-	// round trip (previously three statements per row).
-	if _, err := tx.Exec(ctx,
-		`WITH ordered AS (
-		     SELECT id, estimated_position AS old_position,
-		            ROW_NUMBER() OVER (ORDER BY estimated_position ASC, joined_at ASC) AS new_position
-		     FROM queue_check_ins
-		     WHERE queue_session_id=$1 AND status='ACTIVE'
-		 ),
-		 changed AS (
-		     SELECT id, old_position, new_position FROM ordered WHERE old_position <> new_position
-		 ),
-		 updated AS (
-		     UPDATE queue_check_ins qc
-		     SET estimated_position = changed.new_position, updated_at = now()
-		     FROM changed
-		     WHERE qc.id = changed.id
-		     RETURNING qc.id
-		 )
-		 INSERT INTO queue_position_events
-		     (check_in_id, queue_session_id, station_id, user_id, previous_position, new_position, event_type, reason)
-		 SELECT qc.id, qc.queue_session_id, $2, qc.user_id, changed.old_position, changed.new_position,
-		        'RECALCULATED', 'Queue position recalculated'
-		 FROM changed
-		 JOIN queue_check_ins qc ON qc.id = changed.id`,
-		sessionID, stationID); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(ctx, `UPDATE queue_sessions SET last_activity_at=now() WHERE id=$1`, sessionID); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stationID, currentUserID string) (domain.QueueLive, error) {
+func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stationID string) (domain.QueueLive, error) {
 	var stationName string
 	if err := tx.QueryRow(ctx, `SELECT name FROM stations WHERE id=$1`, stationID).Scan(&stationName); err != nil {
 		return domain.QueueLive{}, err
 	}
-	var activeCount, maxPosition int
-	if err := tx.QueryRow(ctx,
-		`SELECT COUNT(*), COALESCE(MAX(estimated_position),0) FROM queue_check_ins WHERE queue_session_id=$1 AND status='ACTIVE'`,
-		sessionID).Scan(&activeCount, &maxPosition); err != nil {
+	line, err := loadQueueLine(ctx, tx, stationID)
+	if err != nil {
 		return domain.QueueLive{}, err
+	}
+	activeCount := line.ActiveCount
+	queueSize := line.size()
+
+	ageMinutes := 999999
+	freshness := "NO_DATA"
+	if line.ObservedAt != nil {
+		ageMinutes = int(time.Since(*line.ObservedAt).Minutes())
+		freshness = domain.Freshness(time.Duration(ageMinutes) * time.Minute)
 	}
 
-	var queueSize int
-	var hasObservation bool
-	var verified bool
-	var ageMinutes int
-	var observedAt time.Time
-	err := tx.QueryRow(ctx,
-		`SELECT queue_size, observed_at, verification_status='VERIFIED' FROM queue_observations
-		 WHERE station_id=$1 ORDER BY observed_at DESC LIMIT 1`,
-		stationID).Scan(&queueSize, &observedAt, &verified)
-	if errors.Is(err, pgx.ErrNoRows) {
-		queueSize = maxPosition
-		ageMinutes = 999999
-	} else if err != nil {
-		return domain.QueueLive{}, err
-	} else {
-		hasObservation = true
-		ageMinutes = int(time.Since(observedAt).Minutes())
-	}
-	observedSize := queueSize
-	// The estimated line covers both the reported physical queue and the
-	// furthest position anyone has claimed, so positions never exceed it.
-	if maxPosition > queueSize {
-		queueSize = maxPosition
-	}
-	if activeCount > queueSize {
-		queueSize = activeCount
-	}
+	spacing, boardings, calibrated := s.queueCalibration(ctx, tx, stationID)
+	confidence := domain.ScoreQueueConfidence(domain.QueueConfidenceInput{
+		HasObservation:  line.ObservedAt != nil,
+		Verified:        line.Verified,
+		Freshness:       freshness,
+		ActiveCheckIns:  activeCount,
+		ObservedSize:    line.Observed,
+		RecentBoardings: boardings,
+	})
 
 	activity := "STABLE"
 	rows, err := tx.Query(ctx,
@@ -653,33 +621,19 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		}
 	}
 
-	freshness := "NO_DATA"
-	if hasObservation {
-		freshness = domain.Freshness(time.Duration(ageMinutes) * time.Minute)
-	}
-	spacing, boardings, calibrated := s.queueCalibration(ctx, tx, stationID)
-	confidence := domain.ScoreQueueConfidence(domain.QueueConfidenceInput{
-		HasObservation:  hasObservation,
-		Verified:        verified,
-		Freshness:       freshness,
-		ActiveCheckIns:  activeCount,
-		ObservedSize:    observedSize,
-		RecentBoardings: boardings,
-	})
-
 	var availableBuses, avgCapacity int
 	_ = tx.QueryRow(ctx,
 		`SELECT COUNT(*), COALESCE(AVG(capacity),0)::int FROM vehicles
 		 WHERE current_station_id=$1 AND active_deployment_id IS NULL
 		   AND status IN ('AT_HOME_STATION','BOARDING','FULL')`,
 		stationID).Scan(&availableBuses, &avgCapacity)
-	wait := domain.EstimateWait(queueSize, availableBuses, avgCapacity)
+	wait := domain.EstimateWait(queueSize, availableBuses, avgCapacity, boardings)
 
 	participantRows, err := tx.Query(ctx,
-		`SELECT id, estimated_position, joined_at, user_id
+		`SELECT id, sort_key::int, joined_at, user_id
 		 FROM queue_check_ins
 		 WHERE queue_session_id=$1 AND status='ACTIVE'
-		 ORDER BY estimated_position ASC`,
+		 ORDER BY sort_key ASC, joined_at ASC`,
 		sessionID)
 	if err != nil {
 		return domain.QueueLive{}, err
@@ -697,14 +651,17 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 			CheckInID:         checkInID,
 			EstimatedPosition: position,
 			JoinedAt:          joinedAt,
-			IsCurrentUser:     userID == currentUserID,
+			UserID:            userID,
 		})
 	}
 	participantRows.Close()
+	if err := participantRows.Err(); err != nil {
+		return domain.QueueLive{}, err
+	}
 
 	lastUpdated := time.Now()
-	if hasObservation && observedAt.After(lastUpdated) {
-		lastUpdated = observedAt
+	if line.ObservedAt != nil && line.ObservedAt.After(lastUpdated) {
+		lastUpdated = *line.ObservedAt
 	}
 	return domain.QueueLive{
 		SessionID:          sessionID,
@@ -733,41 +690,41 @@ func roundQueueMetres(value float64) float64 {
 }
 
 // removeBoardedPassenger removes a student's active queue check-in after an
-// accepted boarding validation and recalculates all remaining positions.
-func removeBoardedPassenger(ctx context.Context, tx pgx.Tx, stationID, userID string) error {
+// accepted boarding validation.
+func removeBoardedPassenger(ctx context.Context, tx pgx.Tx, stationID, userID string) (int, error) {
 	var sessionID string
 	err := tx.QueryRow(ctx,
 		`SELECT id FROM queue_sessions WHERE station_id=$1 AND status='ACTIVE'`,
 		stationID).Scan(&sessionID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return 0, nil
 	}
 	if err != nil {
-		return err
+		return 0, err
 	}
 	var checkInID string
-	var oldPosition int
+	var position int
 	err = tx.QueryRow(ctx,
-		`SELECT id, estimated_position FROM queue_check_ins
+		`SELECT id, sort_key::int FROM queue_check_ins
 		 WHERE queue_session_id=$1 AND user_id=$2 AND status='ACTIVE'`,
-		sessionID, userID).Scan(&checkInID, &oldPosition)
+		sessionID, userID).Scan(&checkInID, &position)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return 0, nil
 	}
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if _, err := tx.Exec(ctx,
 		`UPDATE queue_check_ins SET status='BOARDED', updated_at=now() WHERE id=$1`,
 		checkInID); err != nil {
-		return err
+		return 0, err
 	}
 	if _, err := tx.Exec(ctx,
 		`INSERT INTO queue_position_events
 		 (check_in_id, queue_session_id, station_id, user_id, previous_position, new_position, event_type, reason)
 		 VALUES ($1,$2,$3,$4,$5,NULL,'BOARDED','Operator confirmed boarding')`,
-		checkInID, sessionID, stationID, userID, oldPosition); err != nil {
-		return err
+		checkInID, sessionID, stationID, userID, position); err != nil {
+		return 0, err
 	}
-	return recalculateQueuePositions(ctx, tx, sessionID, stationID)
+	return position, nil
 }

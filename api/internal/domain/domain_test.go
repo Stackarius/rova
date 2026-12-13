@@ -72,12 +72,12 @@ func TestFreshness(t *testing.T) {
 
 func TestEstimateWait(t *testing.T) {
 	// No buses -> insufficient.
-	est := EstimateWait(20, 0, 18)
+	est := EstimateWait(20, 0, 18, 0)
 	if est.Available || !est.InsufficientTx {
 		t.Fatal("expected insufficient data with no buses")
 	}
 	// With buses -> a positive range.
-	est = EstimateWait(20, 1, 18)
+	est = EstimateWait(20, 1, 18, 0)
 	if !est.Available {
 		t.Fatal("expected an estimate")
 	}
@@ -85,7 +85,7 @@ func TestEstimateWait(t *testing.T) {
 		t.Fatalf("wait range not ordered: %+v", est)
 	}
 	// Empty queue -> zero wait.
-	est = EstimateWait(0, 1, 18)
+	est = EstimateWait(0, 1, 18, 0)
 	if !est.Available || est.PointMinutes != 0 {
 		t.Fatal("empty queue should be zero wait")
 	}

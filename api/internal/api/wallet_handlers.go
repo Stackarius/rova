@@ -323,7 +323,7 @@ func (s *Server) handleMockConfirmWalletFunding(w http.ResponseWriter, r *http.R
 		httpx.Error(w, httpx.Forbidden("funding transaction does not belong to this account"))
 		return
 	}
-	t, _, err = wallet.SettleFunding(r.Context(), tx, req.Reference)
+	t, credited, err := wallet.SettleFunding(r.Context(), tx, req.Reference)
 	if err != nil && !errors.Is(err, wallet.ErrNotPending) {
 		httpx.Error(w, err)
 		return
@@ -331,6 +331,9 @@ func (s *Server) handleMockConfirmWalletFunding(w http.ResponseWriter, r *http.R
 	if err := tx.Commit(r.Context()); err != nil {
 		httpx.Error(w, err)
 		return
+	}
+	if credited {
+		s.notifyFundingCredited(r.Context(), t)
 	}
 	s.audit(r.Context(), u.ID, "wallet.mock_funding", "wallet_transaction", t.ID, map[string]any{"reference": t.Reference})
 	httpx.JSON(w, http.StatusOK, map[string]any{"transaction": t, "mock": true})
@@ -476,6 +479,9 @@ func (s *Server) handleWalletTicketPurchase(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
+	s.notifyUser(r.Context(), u.ID, "TICKET_PURCHASED", "Ticket purchased",
+		price.Name+" ticket is ready - open it to board.",
+		map[string]any{"url": "/app/ticket/" + ticket.ID, "ticketId": ticket.ID})
 	s.audit(r.Context(), u.ID, "wallet.ticket_purchase", "wallet_transaction", txn.ID,
 		map[string]any{"reference": txn.Reference, "ticketId": ticket.ID, "amountKobo": price.AmountKobo})
 
@@ -533,9 +539,10 @@ func (s *Server) settleWalletFunding(ctx context.Context, reference, ownerID str
 	if res.Currency != "" && !strings.EqualFold(res.Currency, t.Currency) {
 		return t, "", httpx.Conflict("funding currency mismatch")
 	}
+	credited := false
 	switch payments.Status(res.Status) {
 	case payments.StatusSuccessful:
-		t, _, err = wallet.SettleFunding(ctx, tx, reference)
+		t, credited, err = wallet.SettleFunding(ctx, tx, reference)
 	case payments.StatusFailed, payments.StatusAbandoned:
 		t, err = wallet.FailFunding(ctx, tx, reference)
 	default:
@@ -547,7 +554,36 @@ func (s *Server) settleWalletFunding(ctx context.Context, reference, ownerID str
 	if err := tx.Commit(ctx); err != nil {
 		return t, "", err
 	}
+	if credited {
+		s.notifyFundingCredited(ctx, t)
+	}
 	return t, string(res.Status), nil
+}
+
+// notifyFundingCredited tells the wallet owner about a confirmed top-up.
+func (s *Server) notifyFundingCredited(ctx context.Context, t domain.WalletTransaction) {
+	var owner string
+	if err := s.pool.QueryRow(ctx, `SELECT user_id FROM wallets WHERE id=$1`, t.WalletID).Scan(&owner); err != nil {
+		return
+	}
+	s.notifyUser(ctx, owner, "WALLET_FUNDED", "Wallet funded",
+		fmt.Sprintf("%s was added to your wallet.", formatKobo(t.AmountKobo)),
+		map[string]any{"url": "/app/wallet"})
+}
+
+// formatKobo renders integer kobo as naira with thousands separators.
+func formatKobo(kobo int64) string {
+	whole := kobo / 100
+	cents := kobo % 100
+	digits := fmt.Sprintf("%d", whole)
+	grouped := ""
+	for i, d := range digits {
+		if i > 0 && (len(digits)-i)%3 == 0 {
+			grouped += ","
+		}
+		grouped += string(d)
+	}
+	return fmt.Sprintf("₦%s.%02d", grouped, cents)
 }
 
 // webhookWalletFunding routes provider callbacks that belong to a wallet

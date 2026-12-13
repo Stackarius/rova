@@ -96,7 +96,7 @@ func (s *Server) handleGetTicket(w http.ResponseWriter, r *http.Request) {
 	var t domain.Ticket
 	_, _ = s.pool.Exec(r.Context(),
 		`UPDATE tickets SET status='EXPIRED', updated_at=now()
-		 WHERE id=$1 AND status='ACTIVE' AND expires_at <= now()`, id)
+		 WHERE id=$1 AND status='ACTIVE' AND expires_at IS NOT NULL AND expires_at <= now()`, id)
 	err := s.pool.QueryRow(r.Context(),
 		`SELECT t.id, t.ticket_code, t.user_id, t.ticket_price_id, t.payment_id, t.price_kobo,
 		        t.currency, t.status, t.qr_token, tp.name, t.issued_at, t.expires_at, t.redeemed_at, t.created_at
@@ -196,12 +196,12 @@ func (s *Server) expireStaleTickets(ctx context.Context, userID string, all bool
 	if all {
 		_, _ = s.pool.Exec(ctx,
 			`UPDATE tickets SET status='EXPIRED', updated_at=now()
-			 WHERE status='ACTIVE' AND expires_at <= now()`)
+			 WHERE status='ACTIVE' AND expires_at IS NOT NULL AND expires_at <= now()`)
 		return
 	}
 	_, _ = s.pool.Exec(ctx,
 		`UPDATE tickets SET status='EXPIRED', updated_at=now()
-		 WHERE status='ACTIVE' AND expires_at <= now() AND user_id=$1`, userID)
+		 WHERE status='ACTIVE' AND expires_at IS NOT NULL AND expires_at <= now() AND user_id=$1`, userID)
 }
 
 func queryInt(r *http.Request, key string, def, min, max int) int {

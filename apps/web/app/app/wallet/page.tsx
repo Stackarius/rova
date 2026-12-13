@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAsync } from "@/hooks/use-async";
 import { api } from "@/lib/api";
 import { formatNaira } from "@/lib/format";
-import { Alert, Skeleton } from "@/components/ui";
+import { Alert } from "@/components/ui";
 import { TransactionRow, TransactionSkeleton } from "@/features/wallet/ui";
 
 export default function WalletPage() {
@@ -25,29 +25,26 @@ export default function WalletPage() {
         </Alert>
       )}
 
-      {loading && !data ? (
-        <Skeleton className="h-[210px] rounded-[24px]" />
-      ) : data ? (
-        <section className="relative overflow-hidden rounded-[24px] bg-[#176B52] p-6 text-white">
-          <div className="absolute -right-10 -top-12 h-40 w-40 rounded-full border-[26px] border-[#B8D96B]/20" />
-          <div className="absolute -bottom-16 -left-10 h-36 w-36 rounded-full border-[22px] border-white/[0.06]" />
-          <p className="relative text-[9px] font-bold uppercase tracking-[0.18em] text-[#B8D96B]">Available balance</p>
-          <p className="relative mt-3 text-[38px] font-bold leading-none tracking-[-0.04em] tabular-nums">
-            {formatNaira(data.wallet.balanceKobo)}
-          </p>
-          <p className="relative mt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">
-            {data.wallet.currency} · {data.wallet.status}
-          </p>
-          <div className="relative mt-6 grid grid-cols-2 gap-2">
-            <Link href="/app/wallet/fund" className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#B8D96B] text-sm font-bold text-[#202923]">
-              <Plus className="h-4 w-4" /> Fund wallet
-            </Link>
-            <Link href="/app/wallet/history" className="flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 text-sm font-bold text-white">
-              <History className="h-4 w-4" /> History
-            </Link>
-          </div>
-        </section>
-      ) : null}
+      <section className="relative overflow-hidden rounded-[24px] bg-[#176B52] p-6 text-white">
+        <div className="absolute -right-10 -top-12 h-40 w-40 rounded-full border-[26px] border-[#B8D96B]/20" />
+        <div className="absolute -bottom-16 -left-10 h-36 w-36 rounded-full border-[22px] border-white/[0.06]" />
+        <p className="relative text-[9px] font-bold uppercase tracking-[0.18em] text-[#B8D96B]">Available balance</p>
+        {/* The card stays mounted across reloads; only this value changes. */}
+        <p className="relative mt-3 text-[38px] font-bold leading-none tracking-[-0.04em] tabular-nums transition-opacity">
+          {formatNaira(data?.wallet.balanceKobo ?? 0)}
+        </p>
+        <p className="relative mt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">
+          {data?.wallet.currency ?? "NGN"} · {data?.wallet.status ?? "ACTIVE"}
+        </p>
+        <div className="relative mt-6 grid grid-cols-2 gap-2">
+          <Link href="/app/wallet/fund" className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#B8D96B] text-sm font-bold text-[#202923]">
+            <Plus className="h-4 w-4" /> Fund wallet
+          </Link>
+          <Link href="/app/wallet/history" className="flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 text-sm font-bold text-white">
+            <History className="h-4 w-4" /> History
+          </Link>
+        </div>
+      </section>
 
       <section>
         <div className="flex items-center justify-between">
