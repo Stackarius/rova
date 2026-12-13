@@ -52,7 +52,7 @@ function ResultBody() {
       await api.wallet.mockConfirmFunding(reference);
       await verify();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not confirm the demo payment.");
+      setError(err instanceof ApiError ? err.message : "Could not confirm the payment.");
     } finally {
       setConfirming(false);
     }
@@ -102,7 +102,7 @@ function ResultBody() {
           disabled={confirming}
           className="mt-6 h-11 w-full rounded-full border border-[#176B52] text-sm font-bold text-[#176B52] disabled:opacity-60"
         >
-          {confirming ? "Confirming…" : "Simulate successful payment (demo)"}
+          {confirming ? "Confirming…" : "Complete sandbox payment"}
         </button>
       )}
 

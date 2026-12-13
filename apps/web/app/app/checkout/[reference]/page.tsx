@@ -66,7 +66,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
 
       {mock && (
         <div className="rounded-[16px] border border-[#F5DFAE] bg-[#FFF3D9] px-4 py-3 text-xs leading-relaxed text-[#8A5209]">
-          Demo payment — no real money is moved and no card details are collected.
+          Sandbox checkout - no real money moves and no card details are collected.
         </div>
       )}
 
@@ -82,7 +82,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
         </div>
         <div className="divide-y divide-[#E9EDE5] px-5">
           <Row label="Reference" value={payment.reference} mono />
-          <Row label="Provider" value={mock ? "Mock (demo)" : payment.provider} />
+          <Row label="Provider" value={mock ? "Sandbox" : payment.provider} />
           <Row label="Created" value={formatDateTime(payment.createdAt)} />
         </div>
       </div>

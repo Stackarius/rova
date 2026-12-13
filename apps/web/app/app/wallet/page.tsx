@@ -75,8 +75,8 @@ export default function WalletPage() {
         <p className="text-xs font-bold text-[#176B52]">How the wallet works</p>
         <p className="mt-1 text-[11px] leading-relaxed text-[#647067]">
           Your balance is held in an internal ledger. Every change - funding, ticket purchase or refund -
-          is an immutable entry you can inspect in your history. This is a demo balance, not a regulated
-          stored-value account.
+          is an immutable entry you can inspect in your history. This is an internal ledger balance, not a
+          regulated stored-value account.
         </p>
       </section>
     </div>

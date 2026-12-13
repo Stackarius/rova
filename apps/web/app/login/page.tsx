@@ -110,7 +110,7 @@ function LoginForm() {
       </Card>
 
       <div className="mt-6">
-        <p className="mb-2 text-xs font-semibold text-ink-muted">Demo accounts</p>
+        <p className="mb-2 text-xs font-semibold text-ink-muted">Quick sign-in</p>
         <div className="grid grid-cols-2 gap-2">
           {DEMO_ACCOUNTS.map((a) => (
             <button
@@ -129,7 +129,7 @@ function LoginForm() {
           ))}
         </div>
         <p className="mt-2 text-[11px] text-ink-muted">
-          Tap a demo account to fill the form. These are demonstration credentials only.
+          Tap an account to fill the form for this environment.
         </p>
       </div>
       </main>

@@ -101,21 +101,21 @@ export default function ProfilePage() {
             <p><span className="font-semibold text-[#202923]">Join a line:</span> Stations -&gt; pick a station -&gt; Join (or Start) this queue.</p>
             <p><span className="font-semibold text-[#202923]">Fund your wallet:</span> Wallet -&gt; Fund wallet.</p>
             <p><span className="font-semibold text-[#202923]">Board:</span> show your QR pass to the operator at the bus door.</p>
-            <p className="pt-1">Still stuck? Reach the demo support desk at <span className="font-semibold text-[#202923]">support@rova.example</span>.</p>
+            <p className="pt-1">Still stuck? Reach the support desk at <span className="font-semibold text-[#202923]">support@rova.example</span>.</p>
           </div>
         </SettingRow>
         <SettingRow icon={Shield} label="Privacy policy" open={open === "privacy"} onClick={() => toggle("privacy")}>
           <div className="space-y-2 px-4 pb-4 text-xs leading-relaxed text-[#647067]">
             <p>We store your account details (name, email, student ID), your tickets, wallet ledger entries, payment references and queue check-ins so the service can work.</p>
-            <p>Card and bank payments are handled by the payment provider; ROVA never stores card details. Wallet balances are an internal demo ledger, not a regulated stored-value account.</p>
-            <p>Queue positions are estimates from check-ins and reports, not physical tracking. Data is kept for the life of the demo account and can be removed on request.</p>
+            <p>Card and bank payments are handled by the payment provider; ROVA never stores card details. Wallet balances sit on an internal ledger and are not a regulated stored-value account.</p>
+            <p>Queue positions are estimates from check-ins and reports, not physical tracking. Data is kept for the life of your account and can be removed on request.</p>
           </div>
         </SettingRow>
         <SettingRow icon={FileText} label="Terms of service" open={open === "terms"} onClick={() => toggle("terms")}>
           <div className="space-y-2 px-4 pb-4 text-xs leading-relaxed text-[#647067]">
-            <p>ROVA is a campus transport demo. Tickets are digital entitlements for campus shuttles and remain valid until used unless a validity window is configured.</p>
+            <p>ROVA provides digital transport for Obafemi Awolowo University campus shuttles. Tickets are digital entitlements and remain valid until used unless a validity window is configured.</p>
             <p>One boarding and one drop-off scan per ticket; sharing a QR code invalidates the journey. Queue positions are estimates and do not reserve a seat.</p>
-            <p>Wallet balances are internal ledger credit for this demo and cannot be withdrawn. Use of the service is at the account holder&apos;s responsibility.</p>
+            <p>Wallet balances are internal ledger credit and cannot be withdrawn. Use of the service is at the account holder&apos;s responsibility.</p>
           </div>
         </SettingRow>
       </SettingsGroup>

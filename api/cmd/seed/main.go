@@ -36,19 +36,26 @@ func main() {
 		log.Fatalf("migrate: %v", err)
 	}
 
+	// Strip the older demonstration markers from rows seeded by previous runs.
+	mustExec(ctx, pool, `UPDATE stations SET description = replace(description, '[DEMO] ', '') WHERE description LIKE '[DEMO]%'`)
+	mustExec(ctx, pool, `UPDATE routes SET name = replace(name, '[DEMO] ', '') WHERE name LIKE '[DEMO]%'`)
+	mustExec(ctx, pool, `UPDATE ticket_prices SET name = replace(name, ' (Demo)', ''),
+		description = replace(description, '[DEMO] ', '') WHERE name LIKE '% (Demo)' OR description LIKE '[DEMO]%'`)
+	mustExec(ctx, pool, `UPDATE queue_observations SET notes = replace(notes, '[DEMO] ', '') WHERE notes LIKE '[DEMO]%'`)
+
 	stations := []stationSeed{
-		{"MAIN-GATE", "Main Gate", "[DEMO] Main campus entrance pickup point."},
-		{"AWOLOWO", "Awolowo Hall", "[DEMO] Undergraduate hall of residence."},
-		{"MOZAMBIQUE", "Mozambique Hall", "[DEMO] Female hall of residence."},
-		{"ANGOLA", "Angola Hall", "[DEMO] Hall of residence pickup point."},
-		{"FAJUYI", "Fajuyi Hall", "[DEMO] Hall of residence pickup point."},
-		{"AFRICA", "Africa Hall", "[DEMO] Hall of residence pickup point."},
-		{"LIBRARY", "Hezekiah Oluwasanmi Library", "[DEMO] Academic core pickup point."},
-		{"SUB", "Student Union Building (SUB)", "[DEMO] Student activity hub."},
-		{"SPORTS", "Sports Complex", "[DEMO] Sports complex pickup point."},
-		{"NEWBUKA", "New Buka", "[DEMO] Food court area."},
-		{"EDE-ROAD", "Ede Road Gate", "[DEMO] Ede Road campus gate."},
-		{"WHITE-HOUSE", "White House", "[DEMO] Central administrative area."},
+		{"MAIN-GATE", "Main Gate", "Main campus entrance pickup point."},
+		{"AWOLOWO", "Awolowo Hall", "Undergraduate hall of residence."},
+		{"MOZAMBIQUE", "Mozambique Hall", "Female hall of residence."},
+		{"ANGOLA", "Angola Hall", "Hall of residence pickup point."},
+		{"FAJUYI", "Fajuyi Hall", "Hall of residence pickup point."},
+		{"AFRICA", "Africa Hall", "Hall of residence pickup point."},
+		{"LIBRARY", "Hezekiah Oluwasanmi Library", "Academic core pickup point."},
+		{"SUB", "Student Union Building (SUB)", "Student activity hub."},
+		{"SPORTS", "Sports Complex", "Sports complex pickup point."},
+		{"NEWBUKA", "New Buka", "Food court area."},
+		{"EDE-ROAD", "Ede Road Gate", "Ede Road campus gate."},
+		{"WHITE-HOUSE", "White House", "Central administrative area."},
 	}
 	for _, s := range stations {
 		mustExec(ctx, pool,
@@ -69,7 +76,7 @@ func main() {
 		_ = pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM routes WHERE origin_station_id=$1 AND destination_station_id=$2)`, from, to).Scan(&exists)
 		if !exists {
 			mustExec(ctx, pool, `INSERT INTO routes (name, origin_station_id, destination_station_id) VALUES ($1,$2,$3)`,
-				fmt.Sprintf("[DEMO] %s to %s", rp[0], rp[1]), from, to)
+				fmt.Sprintf("%s to %s", rp[0], rp[1]), from, to)
 		}
 	}
 
@@ -78,8 +85,8 @@ func main() {
 		Name, Desc string
 		Amount     int64
 	}{
-		{"Campus Shuttle (Demo)", "[DEMO] Single campus shuttle trip. Price is a demonstration value.", 15000},
-		{"Long Route (Demo)", "[DEMO] Cross-campus trip. Price is a demonstration value.", 25000},
+		{"Campus Shuttle", "Single campus shuttle trip.", 15000},
+		{"Long Route", "Cross-campus trip.", 25000},
 	}
 	for _, p := range prices {
 		var exists bool
@@ -143,8 +150,8 @@ func main() {
 			Notes   string
 		}
 		seedObs := []obs{
-			{"MAIN-GATE", 24, 3, "[DEMO] Student-reported queue at Main Gate."},
-			{"ANGOLA", 32, 8, "[DEMO] Operator-reported queue at Angola Hall."},
+			{"MAIN-GATE", 24, 3, "Student-reported queue at Main Gate."},
+			{"ANGOLA", 32, 8, "Operator-reported queue at Angola Hall."},
 			{"AWOLOWO", 18, 2, "[DEMO] Coordinator-verified queue at Awolowo Hall."},
 			{"EDE-ROAD", 6, 20, "[DEMO] Stale observation at Ede Road Gate."},
 		}

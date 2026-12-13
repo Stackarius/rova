@@ -41,9 +41,9 @@ export default function AdminOverviewPage() {
 
       <Card>
         <CardBody className="space-y-1 text-sm text-ink-muted">
-          <p className="font-semibold text-ink">Demonstration data</p>
+          <p className="font-semibold text-ink">Baseline data</p>
           <p>
-            Seeded buses, stations and ticket prices are demonstration values. Update them here before
+            Buses, stations and ticket prices start from seeded values. Update them here before
             any real deployment. ROVA is not officially endorsed by the university.
           </p>
         </CardBody>

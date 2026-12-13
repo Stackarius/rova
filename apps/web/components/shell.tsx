@@ -154,10 +154,10 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
 
         <div className="mt-auto space-y-4">
           <div className="rounded-xl border border-white/10 p-3 text-[10px] leading-relaxed text-white/60">
-            <p className="font-semibold uppercase tracking-[0.14em] text-white/50">
-              Demonstration data
+            <p className="font-semibold uppercase tracking-[0.14em] text-white/70">
+              Obafemi Awolowo University
             </p>
-            <p className="mt-1">Simulated campus telemetry</p>
+            <p className="mt-1">Campus mobility operations</p>
           </div>
           <DesktopLogout />
           <Link
@@ -252,7 +252,7 @@ export function StaffShell({
         <SideNav items={nav} />
         <div className="mt-auto space-y-3">
           <div className="rounded-xl border border-line bg-surface-muted p-3 text-[11px] text-ink-muted">
-            Demonstration build. Operational data is labelled demo.
+            Campus mobility for Obafemi Awolowo University.
           </div>
           <StaffDesktopLogout />
         </div>
