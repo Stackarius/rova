@@ -9,6 +9,17 @@ import type { Role } from "@/lib/types";
 import { BottomNav, LogoMark, SideNav, TopBar, type NavItem } from "@/components/nav";
 import { Spinner, cn } from "@/components/ui";
 
+function SkipToContent() {
+  return (
+    <a
+      href="#main"
+      className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-ink"
+    >
+      Skip to content
+    </a>
+  );
+}
+
 function FullScreenLoader() {
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-white">
@@ -128,6 +139,7 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
 
   return (
     <div className="min-h-[100dvh] bg-surface-secondary">
+      <SkipToContent />
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-ink px-4 py-5 lg:flex">
         <Link href="/app" className="flex items-center gap-2.5 px-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/25 text-white">
@@ -141,7 +153,7 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
         </div>
 
         <div className="mt-auto space-y-4">
-          <div className="rounded-xl border border-white/10 p-3 text-[10px] leading-relaxed text-white/35">
+          <div className="rounded-xl border border-white/10 p-3 text-[10px] leading-relaxed text-white/60">
             <p className="font-semibold uppercase tracking-[0.14em] text-white/50">
               Demonstration data
             </p>
@@ -157,7 +169,7 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
             </span>
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-white">{user?.name}</p>
-              <p className="truncate text-[10px] text-white/35">
+              <p className="truncate text-[10px] text-white/60">
                 {user?.studentId || user?.role.toLowerCase()}
               </p>
             </div>
@@ -167,6 +179,7 @@ export function StudentShell({ nav, children }: { nav: NavItem[]; children: Reac
 
       <div className="lg:pl-64">
         <main
+          id="main"
           className={cn(
             "mx-auto w-full px-4 pt-[calc(var(--safe-top)+1rem)] lg:px-8 lg:pb-10 lg:pt-6",
             showBottomNav ? "pb-nav" : "pb-8",
@@ -201,8 +214,9 @@ export function MobileShell({
   const showBottomNav = nav.some((item) => item.href === pathname);
   return (
     <div className="min-h-[100dvh] bg-surface">
+      <SkipToContent />
       <TopBar title={title} subtitle={subtitle} right={<UserChip />} />
-      <main className={cn("mx-auto w-full max-w-md px-4 pt-4", showBottomNav ? "pb-nav" : "pb-8")}>{children}</main>
+      <main id="main" className={cn("mx-auto w-full max-w-md px-4 pt-4", showBottomNav ? "pb-nav" : "pb-8")}>{children}</main>
       {showBottomNav && <BottomNav items={nav} />}
     </div>
   );
@@ -225,6 +239,7 @@ export function StaffShell({
   const showBottomNav = nav.some((item) => item.href === pathname);
   return (
     <div className="min-h-[100dvh] bg-surface">
+      <SkipToContent />
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-line bg-white px-4 py-5 lg:flex">
         <div className="mb-6 flex items-center gap-2.5">
@@ -261,7 +276,7 @@ export function StaffShell({
           </div>
         </header>
 
-        <main className={cn("mx-auto w-full max-w-6xl px-4 pt-4 lg:px-8 lg:pb-10 lg:pt-6", showBottomNav ? "pb-nav" : "pb-8")}>
+        <main id="main" className={cn("mx-auto w-full max-w-6xl px-4 pt-4 lg:px-8 lg:pb-10 lg:pt-6", showBottomNav ? "pb-nav" : "pb-8")}>
           {actions && <div className="mb-4 lg:hidden">{actions}</div>}
           {children}
         </main>

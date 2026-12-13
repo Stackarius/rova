@@ -108,7 +108,7 @@ export function SideNav({
               tone === "dark"
                 ? active
                   ? "bg-white/10 text-white"
-                  : "text-white/45 hover:bg-white/5 hover:text-white"
+                  : "text-white/60 hover:bg-white/5 hover:text-white"
                 : active
                   ? "bg-ink text-white"
                   : "text-ink-muted hover:bg-surface-secondary hover:text-ink"

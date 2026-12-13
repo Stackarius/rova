@@ -60,7 +60,7 @@ export default function FundWalletPage() {
             <WalletIcon className="h-5 w-5 text-[#B8D96B]" />
           </span>
           <div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">Current balance</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/60">Current balance</p>
             <p className="text-lg font-bold tabular-nums">
               {loading ? "…" : formatNaira(data?.wallet.balanceKobo ?? 0)}
             </p>

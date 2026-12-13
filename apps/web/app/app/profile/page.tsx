@@ -42,7 +42,7 @@ export default function ProfilePage() {
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[18px] bg-[#176B52] text-lg font-bold">{initials}</span>
           <div className="min-w-0">
             <p className="truncate text-lg font-bold">{user.name}</p>
-            <p className="mt-1 truncate text-xs text-white/45">{user.email}</p>
+            <p className="mt-1 truncate text-xs text-white/60">{user.email}</p>
             {user.studentId && <p className="mt-1 text-[10px] font-bold text-[#B8D96B]">{user.studentId}</p>}
           </div>
         </div>

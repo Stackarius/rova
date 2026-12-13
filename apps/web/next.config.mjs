@@ -7,6 +7,11 @@ const nextConfig = {
   distDir:
     process.env.NEXT_DIST_DIR || (process.env.NODE_ENV === "development" ? ".next-dev" : ".next"),
   reactStrictMode: true,
+  poweredByHeader: false,
+  experimental: {
+    // Tree-shake barrel imports from icon/animation packages.
+    optimizePackageImports: ["lucide-react", "framer-motion"]
+  },
   eslint: {
     ignoreDuringBuilds: true
   },

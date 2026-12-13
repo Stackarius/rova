@@ -73,7 +73,7 @@ export default function CheckoutPage({ params }: { params: { reference: string }
       <div className="overflow-hidden rounded-[22px] border border-[#D9E3D8] bg-white">
         <div className="flex items-end justify-between bg-[#202923] p-5 text-white">
           <div>
-            <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-white/45">Amount</p>
+            <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-white/60">Amount</p>
             <p className="mt-2 text-[32px] font-bold tracking-[-0.04em]">{formatNaira(payment.amountKobo)}</p>
           </div>
           <span className={cn("rounded-full px-2.5 py-1 text-[8px] font-bold uppercase", payment.status === "SUCCESSFUL" ? "bg-[#E8F5EC] text-[#16804A]" : "bg-white/10 text-white/70")}>

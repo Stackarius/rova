@@ -313,7 +313,7 @@ function JourneyActionCard({
 
       <div className="relative">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/45">
+          <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/60">
             {activeTicket ? "Continue your journey" : "Next campus journey"}
           </p>
           <span className="flex items-center gap-1.5 rounded-full bg-white/[0.07] px-2.5 py-1 text-[8px] font-bold uppercase tracking-wide text-[#B8D96B]">
@@ -327,7 +327,7 @@ function JourneyActionCard({
 
         <div className="mt-5 flex max-w-[470px] items-center justify-between rounded-[14px] border border-white/10 bg-white/[0.05] px-4 py-3">
           <div>
-            <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/40">
+            <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/60">
               {activeTicket ? "Active pass" : "Popular route"}
             </p>
             <p className="mt-1 flex items-center gap-2 text-sm font-bold">

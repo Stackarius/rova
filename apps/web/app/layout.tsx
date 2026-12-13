@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/features/auth/auth-context";
 import { ServiceWorkerRegistrar } from "@/components/service-worker";
+import { MotionProvider } from "@/components/motion-provider";
 
 // Type chosen for the subject: Barlow comes from public signage (legible at
 // distance and at speed); the semi-condensed cut gives headings a transit-
@@ -70,7 +71,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${barlow.variable} ${barlowCondensed.variable} ${plexMono.variable}`}
     >
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <MotionProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </MotionProvider>
         <ServiceWorkerRegistrar />
       </body>
     </html>

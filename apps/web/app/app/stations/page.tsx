@@ -23,6 +23,7 @@ import { Alert, Button, Input, Skeleton, cn } from "@/components/ui";
 import { MotionBar, Reveal } from "@/components/motion";
 import { motion } from "framer-motion";
 import { QueueCardSheet } from "@/features/queue-card/queue-card";
+import { useEscapeKey } from "@/hooks/use-escape-key";
 
 type QueueLevel = "LOW" | "MODERATE" | "HIGH" | "UNKNOWN";
 type QueueTrend = "increasing" | "improving" | "steady";
@@ -518,7 +519,6 @@ function QueuePositionPanel({
             <>
               <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">Before you join</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Metric label="People waiting" value={`${queueSize}`} />
                 <Metric
                   label="Est. wait"
                   value={wait.available ? `${wait.minMinutes}–${wait.maxMinutes} min` : "Not enough data"}
@@ -577,6 +577,7 @@ function JoinQueueModal({
   onClose: () => void;
   onConfirm: () => void;
 }) {
+  useEscapeKey(onClose);
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#202923]/50 sm:items-center sm:p-6"
@@ -651,6 +652,7 @@ function PositionCorrectionModal({
     }
   }
 
+  useEscapeKey(onClose);
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-[#202923]/50 sm:items-center sm:p-6"
@@ -721,7 +723,7 @@ function QueueHero({
             <Bus className="h-4 w-4" />
           </span>
           <div className="relative min-w-0 flex-1">
-            <span className="mb-1 block text-[8px] font-bold uppercase tracking-[0.14em] text-white/40">Selected station</span>
+            <span className="mb-1 block text-[8px] font-bold uppercase tracking-[0.14em] text-white/60">Selected station</span>
             <button
               type="button"
               onClick={() => setStationMenuOpen((open) => !open)}
@@ -765,18 +767,18 @@ function QueueHero({
             )}
           </div>
         </div>
-        <p className="mt-2 text-[10px] text-white/45">
+        <p className="mt-2 text-[10px] text-white/60">
           {station.hasObservation ? `${sourceLabel(meta.source)} • ${timeAgo(stationAge(station.ageMinutes))}` : "No recent reports"}
         </p>
       </div>
 
       <div className="grid grid-cols-3 divide-x divide-white/10 rounded-[14px] border border-white/10">
         <div className="px-3 py-2 text-center sm:px-5">
-          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/40">Queue</p>
+          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/60">Queue</p>
           <p className="mt-1 text-sm font-bold">{station.queueSize}</p>
         </div>
         <div className="px-3 py-2 text-center sm:px-5">
-          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/40">Wait</p>
+          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/60">Wait</p>
           <p className="mt-1 whitespace-nowrap text-sm font-bold">{meta.waitLabel}</p>
         </div>
         <button type="button" onClick={onReport} className="px-3 py-2 text-center sm:px-5">
@@ -902,6 +904,7 @@ function QueueReportModal({
     }
   }
 
+  useEscapeKey(onClose);
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6"

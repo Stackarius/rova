@@ -667,13 +667,13 @@ function SystemCard() {
 
       <div className="mt-auto pt-8">
         <div className="rounded-xl border border-white/15 p-3.5">
-          <div className="flex items-center justify-between text-[8px] font-semibold uppercase tracking-wide text-white/35">
+          <div className="flex items-center justify-between text-[8px] font-semibold uppercase tracking-wide text-white/60">
             <span>Active route</span>
             <span>Fare</span>
           </div>
           <div className="mt-1 flex items-center justify-between gap-3">
             <span className="flex items-center gap-1.5 text-sm font-semibold">
-              Campus Gate <ArrowRight className="h-3.5 w-3.5 text-white/35" /> Academic Area
+              Campus Gate <ArrowRight className="h-3.5 w-3.5 text-white/60" /> Academic Area
             </span>
             <span className="text-sm font-semibold">₦150</span>
           </div>
@@ -1052,7 +1052,7 @@ function FleetConsole() {
             <MiniBusGraphic />
             <div className="hidden rounded-xl border border-white/10 bg-[#202923]/95 px-3 py-2 shadow-xl sm:block">
               <p className="text-[10px] font-bold">{station.name}</p>
-              <p className="mt-0.5 text-[8px] text-white/45">{station.riders}</p>
+              <p className="mt-0.5 text-[8px] text-white/60">{station.riders}</p>
             </div>
           </div>
         </motion.div>
@@ -1302,7 +1302,7 @@ function SiteFooter() {
               </span>
               <span className="text-[24px] font-bold tracking-tight">ROVA</span>
             </Link>
-            <p className="mt-6 max-w-[320px] text-sm leading-relaxed text-white/48">
+            <p className="mt-6 max-w-[320px] text-sm leading-relaxed text-white/60">
               Digital campus transportation for Obafemi Awolowo University.
             </p>
           </div>

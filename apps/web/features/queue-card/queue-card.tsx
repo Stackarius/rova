@@ -3,6 +3,7 @@
 import { ImagePlus, Share2, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { QueueLive, QueueMe } from "@/lib/types";
+import { useEscapeKey } from "@/hooks/use-escape-key";
 
 const CARD_W = 1080;
 const CARD_H = 1350;
@@ -51,6 +52,8 @@ export function QueueCardSheet({
   const [photoName, setPhotoName] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [message, setMessage] = useState("");
+
+  useEscapeKey(onClose);
 
   // The wrapped minutes are a client-side, per-session count.
   useEffect(() => {
