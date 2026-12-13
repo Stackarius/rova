@@ -506,13 +506,13 @@ func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
 	var me domain.QueueMe
 	var checkInID string
 	var position int
-	var expiresAt time.Time
+	var joinedAt, expiresAt time.Time
 	var corrected *time.Time
 	err = tx.QueryRow(r.Context(),
-		`SELECT id, sort_key::int, expires_at, position_corrected_at
+		`SELECT id, sort_key::int, joined_at, expires_at, position_corrected_at
 		 FROM queue_check_ins
 		 WHERE queue_session_id=$1 AND user_id=$2 AND status='ACTIVE'`,
-		sessionID, u.ID).Scan(&checkInID, &position, &expiresAt, &corrected)
+		sessionID, u.ID).Scan(&checkInID, &position, &joinedAt, &expiresAt, &corrected)
 	if errors.Is(err, pgx.ErrNoRows) {
 		me = domain.QueueMe{Active: false, Status: "NOT_CHECKED_IN"}
 	} else if err != nil {
@@ -530,6 +530,7 @@ func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
 			DistanceMinM:        roundQueueMetres(minM),
 			DistanceMaxM:        roundQueueMetres(maxM),
 			SpacingMetres:       spacing,
+			JoinedAt:            joinedAt,
 			ExpiresAt:           expiresAt,
 			PositionCorrectedAt: corrected,
 			Status:              "ACTIVE",

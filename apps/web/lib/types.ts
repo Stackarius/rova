@@ -183,6 +183,7 @@ export interface QueueMe {
   distanceMinMetres?: number;
   distanceMaxMetres?: number;
   spacingMetres?: number;
+  joinedAt?: string;
   expiresAt?: string;
   positionCorrectedAt?: string;
   status?: string;

@@ -224,6 +224,7 @@ type QueueMe struct {
 	DistanceMinM        float64    `json:"distanceMinMetres"`
 	DistanceMaxM        float64    `json:"distanceMaxMetres"`
 	SpacingMetres       float64    `json:"spacingMetres,omitempty"`
+	JoinedAt            time.Time  `json:"joinedAt,omitempty"`
 	ExpiresAt           time.Time  `json:"expiresAt,omitempty"`
 	PositionCorrectedAt *time.Time `json:"positionCorrectedAt,omitempty"`
 	Status              string     `json:"status,omitempty"`

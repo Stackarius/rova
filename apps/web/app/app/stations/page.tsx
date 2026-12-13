@@ -8,6 +8,7 @@ import {
   Minus,
   RefreshCw,
   Send,
+  Share2,
   TrendingDown,
   TrendingUp,
   User,
@@ -21,6 +22,7 @@ import { formatWait, freshnessLabel, timeAgo } from "@/lib/format";
 import { Alert, Button, Input, Skeleton, cn } from "@/components/ui";
 import { MotionBar, Reveal } from "@/components/motion";
 import { motion } from "framer-motion";
+import { QueueCardSheet } from "@/features/queue-card/queue-card";
 
 type QueueLevel = "LOW" | "MODERATE" | "HIGH" | "UNKNOWN";
 type QueueTrend = "increasing" | "improving" | "steady";
@@ -77,6 +79,7 @@ export default function StationsPage() {
   const [queueActionError, setQueueActionError] = useState("");
   const [queueActionLoading, setQueueActionLoading] = useState(false);
   const [correctionOpen, setCorrectionOpen] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [streaming, setStreaming] = useState(false);
 
@@ -236,11 +239,22 @@ export default function StationsPage() {
             onLeave={leaveQueue}
             onRenew={renewQueue}
             onCorrect={() => setCorrectionOpen(true)}
+            onShare={() => setCardOpen(true)}
             updatedAt={lastUpdated}
             streaming={streaming}
             onRefresh={refreshQueue}
           />
         </Reveal>
+      )}
+
+      {selectedStation && (
+        <QueueCardSheet
+          open={cardOpen}
+          onClose={() => setCardOpen(false)}
+          stationName={selectedStation.stationName}
+          live={queueLive}
+          me={queueMe}
+        />
       )}
 
       <Reveal delay={0.08}>
@@ -346,6 +360,7 @@ function QueuePositionPanel({
   onLeave,
   onRenew,
   onCorrect,
+  onShare,
   updatedAt,
   streaming,
   onRefresh
@@ -359,6 +374,7 @@ function QueuePositionPanel({
   onLeave: () => void;
   onRenew: () => void;
   onCorrect: () => void;
+  onShare: () => void;
   updatedAt: number | null;
   streaming: boolean;
   onRefresh: () => void;
@@ -494,6 +510,9 @@ function QueuePositionPanel({
                 <button type="button" onClick={onCorrect} className="h-10 rounded-full border border-[#E4EFD0] text-xs font-bold text-[#176B52]">Correct</button>
                 <button type="button" onClick={onLeave} disabled={loading} className="h-10 rounded-full border border-[#EFC2C2] text-xs font-bold text-[#C43D3D]">Leave</button>
               </div>
+              <button type="button" onClick={onShare} className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#EAF2ED] text-xs font-bold text-[#176B52]">
+                <Share2 className="h-3.5 w-3.5" /> Share queue card
+              </button>
             </>
           ) : (
             <>
