@@ -10,6 +10,7 @@ type Notification struct {
 	Title     string         `json:"title"`
 	Body      string         `json:"body"`
 	Data      map[string]any `json:"data"`
+	Priority  string         `json:"priority"`
 	ReadAt    *time.Time     `json:"readAt,omitempty"`
 	CreatedAt time.Time      `json:"createdAt"`
 }

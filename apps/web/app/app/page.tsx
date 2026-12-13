@@ -246,11 +246,13 @@ function NotificationBell() {
             ) : (
               items.map((n) => {
                 const url = typeof n.data.url === "string" ? n.data.url : undefined;
+                const priorityDot =
+                  n.priority === "CRITICAL" ? "bg-[#C43D3D]" : n.priority === "HIGH" ? "bg-[#A9650B]" : "bg-[#176B52]";
                 const inner = (
                   <div className={cn("rounded-[12px] p-2.5", n.readAt ? "bg-white" : "bg-[#EAF2ED]")}>
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-xs font-bold text-[#202923]">{n.title}</p>
-                      {!n.readAt && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#176B52]" />}
+                      {!n.readAt && <span className={cn("mt-1 h-1.5 w-1.5 shrink-0 rounded-full", priorityDot)} />}
                     </div>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-[#647067]">{n.body}</p>
                     <p className="mt-1 text-[9px] text-[#647067]">{timeAgo(n.createdAt)}</p>

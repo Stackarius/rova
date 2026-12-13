@@ -14,22 +14,30 @@ import (
 	"rova/api/internal/httpx"
 )
 
-// notifyUser records an in-app notification and, when VAPID keys are
-// configured, sends a Web Push to the user's subscribed devices.
+// notifyUser records a normal-priority in-app notification.
 func (s *Server) notifyUser(ctx context.Context, userID, kind, title, body string, data map[string]any) {
+	s.notifyUserPriority(ctx, userID, kind, title, body, "NORMAL", data)
+}
+
+// notifyUserPriority records an in-app notification and, for HIGH/CRITICAL
+// alerts only, pushes it to the user's subscribed devices (when VAPID keys are
+// configured). Low-value events stay in the feed instead of buzzing a phone.
+func (s *Server) notifyUserPriority(ctx context.Context, userID, kind, title, body, priority string, data map[string]any) {
 	if data == nil {
 		data = map[string]any{}
 	}
 	payload, _ := json.Marshal(data)
 	var id string
 	if err := s.pool.QueryRow(ctx,
-		`INSERT INTO notifications (user_id, type, title, body, data)
-		 VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-		userID, kind, title, body, payload).Scan(&id); err != nil {
+		`INSERT INTO notifications (user_id, type, title, body, data, priority)
+		 VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+		userID, kind, title, body, payload, priority).Scan(&id); err != nil {
 		log.Printf("notify %s: %v", kind, err)
 		return
 	}
-	s.sendPushAsync(userID, title, body, data)
+	if priority == "HIGH" || priority == "CRITICAL" {
+		s.sendPushAsync(userID, title, body, data)
+	}
 }
 
 func (s *Server) pushConfigured() bool {
@@ -141,7 +149,7 @@ func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request)
 	offset := queryInt(r, "offset", 0, 0, 1_000_000)
 
 	rows, err := s.pool.Query(r.Context(),
-		`SELECT id, user_id, type, title, body, data, read_at, created_at
+		`SELECT id, user_id, type, title, body, data, priority, read_at, created_at
 		 FROM notifications WHERE user_id=$1
 		 ORDER BY created_at DESC LIMIT $2 OFFSET $3`, u.ID, limit+1, offset)
 	if err != nil {
@@ -152,7 +160,7 @@ func (s *Server) handleListNotifications(w http.ResponseWriter, r *http.Request)
 	for rows.Next() {
 		var n domain.Notification
 		var raw []byte
-		if err := rows.Scan(&n.ID, &n.UserID, &n.Type, &n.Title, &n.Body, &raw, &n.ReadAt, &n.CreatedAt); err != nil {
+		if err := rows.Scan(&n.ID, &n.UserID, &n.Type, &n.Title, &n.Body, &raw, &n.Priority, &n.ReadAt, &n.CreatedAt); err != nil {
 			rows.Close()
 			httpx.Error(w, err)
 			return

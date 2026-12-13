@@ -314,6 +314,7 @@ export interface AppNotification {
   title: string;
   body: string;
   data: Record<string, unknown>;
+  priority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
   readAt?: string;
   createdAt: string;
 }

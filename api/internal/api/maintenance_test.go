@@ -88,3 +88,64 @@ func TestReconcileExpiresStaleMockFunding(t *testing.T) {
 		t.Fatalf("reconciliation must never change balances, got %d", balance)
 	}
 }
+
+func TestRaiseQueueAlertsDeduplicates(t *testing.T) {
+	config.LoadDotEnv("../../../.env", "../../.env", ".env")
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		t.Skip("DATABASE_URL not available")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	defer pool.Close()
+	if err := database.Migrate(ctx, pool); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	s := New(pool, &config.Config{JWTSecret: "test", JWTTTL: time.Hour, TicketValidity: 24 * time.Hour},
+		payments.NewMockProvider())
+
+	userID, stationID, sessionID, checkInID := uuid.NewString(), uuid.NewString(), uuid.NewString(), uuid.NewString()
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO users (id, name, email, password_hash, role) VALUES ($1,'Alert Test',$2,'x','STUDENT')`,
+		userID, "alert-"+userID+"@example.test"); err != nil {
+		t.Fatalf("user: %v", err)
+	}
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO stations (id, name, code) VALUES ($1,'Alert Station',$2)`,
+		stationID, "ALERT-"+stationID[:8]); err != nil {
+		t.Fatalf("station: %v", err)
+	}
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO queue_sessions (id, station_id) VALUES ($1,$2)`, sessionID, stationID); err != nil {
+		t.Fatalf("session: %v", err)
+	}
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO queue_check_ins (id, queue_session_id, station_id, user_id, sort_key, expires_at)
+		 VALUES ($1,$2,$3,$4,2, now() + interval '3 minutes')`,
+		checkInID, sessionID, stationID, userID); err != nil {
+		t.Fatalf("check-in: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `DELETE FROM notifications WHERE user_id=$1`, userID)
+		_, _ = pool.Exec(ctx, `DELETE FROM queue_check_ins WHERE id=$1`, checkInID)
+		_, _ = pool.Exec(ctx, `DELETE FROM queue_sessions WHERE id=$1`, sessionID)
+		_, _ = pool.Exec(ctx, `DELETE FROM stations WHERE id=$1`, stationID)
+		_, _ = pool.Exec(ctx, `DELETE FROM users WHERE id=$1`, userID)
+	})
+
+	s.raiseQueueAlerts(ctx)
+	s.raiseQueueAlerts(ctx)
+
+	var total, high int
+	if err := pool.QueryRow(ctx,
+		`SELECT COUNT(*), COUNT(*) FILTER (WHERE priority='HIGH') FROM notifications WHERE user_id=$1`,
+		userID).Scan(&total, &high); err != nil {
+		t.Fatalf("count: %v", err)
+	}
+	if total != 2 || high != 2 {
+		t.Fatalf("want 2 HIGH alerts after two sweeps (expiring + near front), got total=%d high=%d", total, high)
+	}
+}

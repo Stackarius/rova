@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strconv"
 	"time"
 )
 
@@ -58,6 +59,72 @@ func (s *Server) maintenanceOnce(parent context.Context) {
 
 	s.expireStalePendingPayments(ctx)
 	s.reconcileWalletFundings(ctx)
+	s.raiseQueueAlerts(ctx)
+}
+
+// raiseQueueAlerts creates HIGH-priority alerts for riders whose queue spot is
+// about to expire or who are near the front. Each alert is deduplicated per
+// check-in over a window, so the 5-minute sweep cannot spam a rider.
+func (s *Server) raiseQueueAlerts(ctx context.Context) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT qc.id, qc.user_id, qc.station_id, qc.sort_key::int, st.name,
+		        qc.expires_at <= now() + interval '5 minutes' AS expiring,
+		        EXISTS(SELECT 1 FROM notifications n
+		               WHERE n.user_id=qc.user_id AND n.type='QUEUE_EXPIRING'
+		                 AND n.data->>'checkInId'=qc.id::text
+		                 AND n.created_at > now() - interval '25 minutes') AS expiry_alerted,
+		        EXISTS(SELECT 1 FROM notifications n
+		               WHERE n.user_id=qc.user_id AND n.type='QUEUE_NEAR_FRONT'
+		                 AND n.data->>'checkInId'=qc.id::text
+		                 AND n.created_at > now() - interval '25 minutes') AS front_alerted
+		 FROM queue_check_ins qc
+		 JOIN stations st ON st.id = qc.station_id
+		 WHERE qc.status='ACTIVE'
+		   AND (qc.expires_at <= now() + interval '5 minutes' OR qc.sort_key <= 3)
+		 ORDER BY qc.expires_at ASC
+		 LIMIT 50`)
+	if err != nil {
+		log.Printf("maintenance: queue alerts: %v", err)
+		return
+	}
+	type rider struct {
+		checkInID, userID, stationID, stationName string
+		position                                  int
+		expiring, expiryAlerted, frontAlerted     bool
+	}
+	riders := []rider{}
+	for rows.Next() {
+		var item rider
+		if err := rows.Scan(&item.checkInID, &item.userID, &item.stationID, &item.position,
+			&item.stationName, &item.expiring, &item.expiryAlerted, &item.frontAlerted); err == nil {
+			riders = append(riders, item)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		log.Printf("maintenance: queue alerts: %v", err)
+		return
+	}
+
+	for _, item := range riders {
+		data := map[string]any{
+			"checkInId": item.checkInID,
+			"stationId": item.stationID,
+			"url":       "/app/stations",
+		}
+		if item.expiring && !item.expiryAlerted {
+			s.notifyUserPriority(ctx, item.userID, "QUEUE_EXPIRING",
+				"Your queue spot expires soon",
+				"Renew to keep your place at "+item.stationName+".",
+				"HIGH", data)
+		}
+		if item.position <= 3 && !item.frontAlerted {
+			s.notifyUserPriority(ctx, item.userID, "QUEUE_NEAR_FRONT",
+				"You're near the front",
+				"You are #"+strconv.Itoa(item.position)+" in line at "+item.stationName+" - get ready to board.",
+				"HIGH", data)
+		}
+	}
 }
 
 // reconcileWalletFundings re-verifies wallet top-ups that are still pending.
