@@ -62,7 +62,7 @@ export default function StationsPage() {
       observations: observations.observations,
       tickets: tickets.tickets
     };
-  }, []);
+  }, [], { cacheKey: "stations" });
 
   const [selectedId, setSelectedId] = useState("");
   const [reporting, setReporting] = useState<StationDemand | null>(null);

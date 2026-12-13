@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getToken } from "@/lib/token";
 
 interface AsyncState<T> {
   data: T | null;
@@ -10,14 +11,34 @@ interface AsyncState<T> {
   setData: (updater: T | ((prev: T | null) => T | null)) => void;
 }
 
+// Screen-level cache: revisiting a page paints its last data immediately while
+// the fresh request runs in the background, instead of flashing a skeleton.
+// Keys are scoped by auth token so data never crosses accounts.
+const screenCache = new Map<string, unknown>();
+
+export function clearScreenCache() {
+  screenCache.clear();
+}
+
+function scopedKey(key: string): string {
+  return `${key}::${getToken() ?? ""}`;
+}
+
 /** Small data-fetching helper with loading/error/reload and safe unmount handling. */
-export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]): AsyncState<T> {
-  const [data, setDataState] = useState<T | null>(null);
+export function useAsync<T>(
+  loader: () => Promise<T>,
+  deps: unknown[],
+  options?: { cacheKey?: string }
+): AsyncState<T> {
+  const cacheKey = options?.cacheKey ? scopedKey(options.cacheKey) : undefined;
+  const cached = cacheKey ? screenCache.get(cacheKey) : undefined;
+
+  const [data, setDataState] = useState<T | null>((cached as T) ?? null);
   const [error, setError] = useState<Error | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(cached === undefined);
   const [tick, setTick] = useState(0);
   const mounted = useRef(true);
-  const dataRef = useRef<T | null>(null);
+  const dataRef = useRef<T | null>((cached as T) ?? null);
 
   useEffect(() => {
     mounted.current = true;
@@ -35,6 +56,7 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]): AsyncSta
     loader()
       .then((res) => {
         if (!(active && mounted.current)) return;
+        if (cacheKey) screenCache.set(cacheKey, res);
         const previous = dataRef.current;
         if (previous === null || JSON.stringify(previous) !== JSON.stringify(res)) {
           dataRef.current = res;

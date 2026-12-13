@@ -15,7 +15,7 @@ export default function TicketsPage() {
   const { data, loading, error, reload } = useAsync(async () => {
     const res = await api.tickets.list(100);
     return res.tickets;
-  }, []);
+  }, [], { cacheKey: "tickets" });
   const active = data?.filter((ticket) => ticket.status === "ACTIVE" || ticket.status === "IN_USE") ?? [];
   const history = data?.filter((ticket) => ticket.status !== "ACTIVE" && ticket.status !== "IN_USE") ?? [];
 

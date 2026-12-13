@@ -13,7 +13,8 @@ export default function WalletTransactionPage() {
   const params = useParams<{ id: string }>();
   const { data, loading, error, reload } = useAsync(
     () => api.wallet.transaction(params.id),
-    [params.id]
+    [params.id],
+    { cacheKey: `wallet-tx:${params.id}` }
   );
 
   return (

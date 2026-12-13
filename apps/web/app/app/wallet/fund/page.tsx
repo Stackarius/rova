@@ -13,7 +13,7 @@ const QUICK_AMOUNTS = [20000, 50000, 100000, 200000]; // kobo
 
 export default function FundWalletPage() {
   const router = useRouter();
-  const { data, loading } = useAsync(() => api.wallet.get(), []);
+  const { data, loading } = useAsync(() => api.wallet.get(), [], { cacheKey: "wallet" });
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");

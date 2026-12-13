@@ -14,9 +14,9 @@ type PaymentMethod = "wallet" | "checkout";
 
 export default function BuyPage() {
   const router = useRouter();
-  const { data, loading, error } = useAsync(async () => (await api.ticketPrices.list()).ticketPrices, []);
-  const walletInfo = useAsync(() => api.wallet.get(), []);
-  const ticketsInfo = useAsync(() => api.tickets.list(50), []);
+  const { data, loading, error } = useAsync(async () => (await api.ticketPrices.list()).ticketPrices, [], { cacheKey: "ticket-prices" });
+  const walletInfo = useAsync(() => api.wallet.get(), [], { cacheKey: "wallet" });
+  const ticketsInfo = useAsync(() => api.tickets.list(50), [], { cacheKey: "tickets" });
   const [selected, setSelected] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("wallet");
   const [submitting, setSubmitting] = useState(false);

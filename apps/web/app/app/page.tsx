@@ -38,7 +38,7 @@ export default function StudentHomePage() {
       demand: demand.stations,
       prices: prices.ticketPrices
     };
-  }, []);
+  }, [], { cacheKey: "home" });
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
@@ -135,7 +135,7 @@ export default function StudentHomePage() {
 }
 
 function WalletBalanceCard() {
-  const { data } = useAsync(() => api.wallet.get(), []);
+  const { data } = useAsync(() => api.wallet.get(), [], { cacheKey: "wallet" });
   // The card stays mounted while data loads or if the wallet is unavailable;
   // only the balance value changes. Worst case it shows 0.00.
   const balance = data?.wallet.balanceKobo ?? 0;
@@ -180,7 +180,7 @@ function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMessage, setPushMessage] = useState("");
-  const { data, loading, reload } = useAsync(() => api.notifications.list({ limit: 10 }), []);
+  const { data, loading, reload } = useAsync(() => api.notifications.list({ limit: 10 }), [], { cacheKey: "notifications" });
 
   useEffect(() => {
     const timer = window.setInterval(reload, 20000);

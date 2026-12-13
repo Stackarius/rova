@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui";
 import { TransactionRow, TransactionSkeleton } from "@/features/wallet/ui";
 
 export default function WalletPage() {
-  const { data, loading, error, reload } = useAsync(() => api.wallet.get(), []);
+  const { data, loading, error, reload } = useAsync(() => api.wallet.get(), [], { cacheKey: "wallet" });
 
   return (
     <div className="space-y-5">
