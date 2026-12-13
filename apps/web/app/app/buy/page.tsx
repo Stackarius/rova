@@ -54,16 +54,20 @@ export default function BuyPage() {
     }
     setSubmitting(true);
     setPayError("");
-    const key =
-      idempotencyKeys.current[selectedPrice.id] ??
-      (idempotencyKeys.current[selectedPrice.id] = crypto.randomUUID());
     try {
+      // crypto.randomUUID needs a secure context (HTTPS/localhost); the app is
+      // also used over plain http on a LAN, so fall back to getRandomValues.
+      const key =
+        idempotencyKeys.current[selectedPrice.id] ??
+        (idempotencyKeys.current[selectedPrice.id] = newIdempotencyKey());
       const res = await api.wallet.purchaseTicket(selectedPrice.id, key);
       delete idempotencyKeys.current[selectedPrice.id];
       if (res.ticket) router.push(`/app/ticket/${res.ticket.id}`);
       else router.push("/app/tickets");
     } catch (err) {
-      setPayError(err instanceof ApiError ? err.message : "Could not complete the wallet purchase.");
+      setPayError(
+        err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Could not complete the wallet purchase."
+      );
     } finally {
       setSubmitting(false);
     }
@@ -205,6 +209,15 @@ export default function BuyPage() {
       <div className="h-24" />
     </div>
   );
+}
+
+function newIdempotencyKey(): string {
+  const c = typeof crypto !== "undefined" ? crypto : undefined;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  if (c && typeof c.getRandomValues === "function") {
+    return Array.from(c.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 function PriceCard({ price, selected, onSelect }: { price: TicketPrice; selected: boolean; onSelect: () => void }) {
