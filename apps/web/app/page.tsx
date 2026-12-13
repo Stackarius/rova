@@ -14,6 +14,7 @@ import {
   MapPin,
   QrCode,
   ScanLine,
+  Share2,
   Sparkles,
   Ticket,
   UserPlus
@@ -133,6 +134,7 @@ export default function LandingPage() {
         <TicketingSection />
         <FleetSection />
         <CommunityQueueSection />
+        <QueueCardSection />
         <HowItWorksSection />
       </main>
       <SiteFooter />
@@ -165,6 +167,9 @@ function SiteHeader() {
           </a>
           <a href="#fleet" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#202923]">
             Fleet
+          </a>
+          <a href="#queue-card" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#202923]">
+            Queue card
           </a>
           <a href="#how" className="rounded-full px-4 py-2 transition-colors hover:bg-white hover:text-[#202923]">
             How it works
@@ -422,7 +427,7 @@ function ChallengeSection() {
               icon={QrCode}
               number="01"
               title="Digital Ticketing"
-              body="Purchase transport tickets digitally and validate your journey with secure QR scanning."
+              body="Buy with your Mobility Wallet or card, carry QR passes on your phone and board with server-verified scans."
               tone="dark"
             />
           </Reveal>
@@ -431,7 +436,7 @@ function ChallengeSection() {
               icon={Clock}
               number="02"
               title="Queue Intelligence"
-              body="Know what's happening at campus bus stations through community reports and station activity updates."
+              body="Live positions, wait estimates and confidence from community reports - with alerts when your line moves."
               tone="forest"
             />
           </Reveal>
@@ -440,11 +445,29 @@ function ChallengeSection() {
               icon={LayoutDashboard}
               number="03"
               title="Smarter Fleet Coordination"
-              body="Help transport coordinators understand passenger demand and make better-informed bus allocation decisions."
+              body="Coordinators see demand, approve transfers and follow every deployment from proposal to return."
               tone="light"
             />
           </Reveal>
         </div>
+
+        <Reveal delay={0.2}>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[
+              "Mobility wallet",
+              "Wallet refunds",
+              "Live queue updates",
+              "Push alerts",
+              "Offline-ready PWA",
+              "Role-based access",
+              "Admin console"
+            ].map((feature) => (
+              <span key={feature} className="rounded-full border border-[#D9E3D8] bg-white px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#647067]">
+                {feature}
+              </span>
+            ))}
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -725,7 +748,7 @@ function TicketingSection() {
 
 function TicketJourney() {
   const steps = [
-    { icon: CreditCard, label: "Pay", detail: "Secure checkout" },
+    { icon: CreditCard, label: "Pay", detail: "Wallet or card" },
     { icon: QrCode, label: "Receive", detail: "Instant QR pass" },
     { icon: ScanLine, label: "Board", detail: "Scan at the door" },
     { icon: CheckCircle2, label: "Arrive", detail: "Scan at drop-off" }
@@ -1193,6 +1216,84 @@ function CommunityQueueVisual() {
             </span>
             3 reports in the last 10 min
           </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+/* ------------------------------- Queue card ------------------------------ */
+
+function QueueCardSection() {
+  return (
+    <section id="queue-card" className="scroll-mt-20 bg-white">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:px-10 lg:py-24 xl:px-12">
+        <Reveal>
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#D9E3D8] bg-[#EAF2ED] px-3 py-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">
+            <Share2 className="h-3 w-3" /> Queue card
+          </span>
+          <h2 className="mt-5 max-w-[560px] text-[clamp(2.9rem,6vw,5.4rem)] font-bold leading-[0.92] tracking-[-0.06em] text-[#202923]">
+            Your wait,
+            <span className="block text-[#176B52]">wrapped.</span>
+          </h2>
+          <p className="mt-6 max-w-md text-base leading-relaxed text-[#647067]">
+            Every queue you join turns into a card: minutes in line, how the queue feels, and a photo
+            if you want one. Keep it, or share it when the wait is finally over.
+          </p>
+          <ul className="mt-7 grid max-w-md gap-3">
+            {[
+              "Minutes in line, counted live for this session",
+              "Queue nature at a glance - calm, building or critical",
+              "Add a photo from your phone",
+              "Export as an image and share it anywhere"
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2.5 text-sm text-[#202923]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#176B52]" /> {item}
+              </li>
+            ))}
+          </ul>
+          <Link href="/register" className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-[#176B52] px-6 text-sm font-bold text-white">
+            Make your first card <ArrowRight className="h-4 w-4" />
+          </Link>
+        </Reveal>
+
+        <Reveal delay={0.1} className="flex justify-center">
+          <QueueCardPreview />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function QueueCardPreview() {
+  return (
+    <div className="relative w-full max-w-[380px]">
+      <div className="absolute inset-x-8 top-8 h-full rounded-[26px] border border-[#D9E3D8] bg-[#EAF2ED]" aria-hidden />
+      <motion.div
+        initial={{ opacity: 0, y: 18, rotate: -5 }}
+        whileInView={{ opacity: 1, y: 0, rotate: -2 }}
+        viewport={{ once: true, amount: 0.4 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        className="relative overflow-hidden rounded-[26px] bg-[#176B52] p-6 text-white shadow-[0_30px_80px_rgba(23,107,82,0.28)]"
+      >
+        <div className="absolute -right-14 -top-14 h-40 w-40 rounded-full border-[28px] border-[#B8D96B]/20" aria-hidden />
+        <div className="relative flex items-center justify-between">
+          <span className="text-sm font-bold tracking-tight">ROVA</span>
+          <span className="text-[8px] font-bold uppercase tracking-[0.18em] text-white/60">Bus station queue</span>
+        </div>
+        <p className="relative mt-6 text-lg font-bold">Main Gate</p>
+        <p className="relative mt-4 text-[64px] font-bold leading-none tracking-[-0.05em] tabular-nums">14</p>
+        <p className="relative text-[10px] font-bold uppercase tracking-[0.18em] text-[#B8D96B]">Minutes in line</p>
+        <div className="relative mt-4 flex flex-wrap gap-2">
+          <span className="rounded-full bg-white/10 px-3 py-1.5 text-[9px] font-semibold text-[#E4EFD0]">Position #12 of ~28</span>
+          <span className="rounded-full bg-white/10 px-3 py-1.5 text-[9px] font-semibold text-[#E4EFD0]">Steady line</span>
+        </div>
+        <div className="relative mt-5 grid h-32 place-items-center rounded-[16px] bg-[#125640]">
+          <Bus className="h-8 w-8 text-[#B8D96B]/60" />
+        </div>
+        <div className="relative mt-4 flex items-center justify-between text-[8px] text-white/50">
+          <span>rova · campus mobility</span>
+          <span>12 Dec 2026</span>
         </div>
       </motion.div>
     </div>

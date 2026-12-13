@@ -7,7 +7,8 @@ import { useEffect, type ReactNode } from "react";
 import { useAuth, roleHome } from "@/features/auth/auth-context";
 import type { Role } from "@/lib/types";
 import { BottomNav, LogoMark, SideNav, TopBar, type NavItem } from "@/components/nav";
-import { Spinner, cn } from "@/components/ui";
+import { cn } from "@/components/ui";
+import { SplashScreen } from "@/components/splash";
 
 function SkipToContent() {
   return (
@@ -21,14 +22,7 @@ function SkipToContent() {
 }
 
 function FullScreenLoader() {
-  return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-white">
-      <LogoMark className="h-12 w-12 rounded-2xl [&_svg]:h-6 [&_svg]:w-6" />
-      <div className="flex items-center gap-2 text-sm text-ink-muted">
-        <Spinner /> Loading ROVA…
-      </div>
-    </div>
-  );
+  return <SplashScreen />;
 }
 
 export function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode }) {

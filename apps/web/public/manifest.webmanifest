@@ -1,4 +1,5 @@
 {
+  "id": "/",
   "name": "ROVA — Digital campus transport",
   "short_name": "ROVA",
   "description": "Digital transport tickets for ROVA campus shuttles.",
@@ -6,6 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
+  "lang": "en-NG",
+  "dir": "ltr",
   "background_color": "#F4F2E9",
   "theme_color": "#176B52",
   "categories": ["travel", "productivity"],

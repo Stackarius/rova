@@ -8,6 +8,7 @@ import {
   Lock,
   LogOut,
   Shield,
+  Smartphone,
   Ticket,
   User,
   Wallet
@@ -17,10 +18,11 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/auth-context";
 import { enablePushNotifications } from "@/features/notifications/push";
+import { useInstallPrompt } from "@/hooks/use-install-prompt";
 import { api, ApiError } from "@/lib/api";
 import { Alert, Input } from "@/components/ui";
 
-type Panel = "personal" | "password" | "notifications" | "help" | "privacy" | "terms" | null;
+type Panel = "personal" | "password" | "notifications" | "install" | "help" | "privacy" | "terms" | null;
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
@@ -90,6 +92,9 @@ export default function ProfilePage() {
         </SettingRow>
         <SettingRow icon={Bell} label="Notification preferences" open={open === "notifications"} onClick={() => toggle("notifications")}>
           <NotificationPanel />
+        </SettingRow>
+        <SettingRow icon={Smartphone} label="Install app" open={open === "install"} onClick={() => toggle("install")}>
+          <InstallPanel />
         </SettingRow>
       </SettingsGroup>
 
@@ -210,6 +215,29 @@ function NotificationPanel() {
         className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#D9E3D8] text-sm font-bold text-[#176B52] disabled:opacity-60"
       >
         <Bell className="h-4 w-4" /> {busy ? "Enabling…" : "Enable push notifications"}
+      </button>
+      {message && <p className="text-[10px] leading-relaxed text-[#647067]">{message}</p>}
+    </div>
+  );
+}
+
+function InstallPanel() {
+  const { canInstall, installed, install } = useInstallPrompt();
+  const [message, setMessage] = useState("");
+
+  return (
+    <div className="space-y-3 px-4 pb-4">
+      <p className="text-xs leading-relaxed text-[#647067]">
+        Install ROVA on your phone for a full-screen experience, faster launches and push notifications.
+        On iPhone, use Safari&apos;s share menu and choose “Add to Home Screen”.
+      </p>
+      <button
+        type="button"
+        onClick={async () => setMessage(await install())}
+        disabled={installed}
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#D9E3D8] text-sm font-bold text-[#176B52] disabled:opacity-60"
+      >
+        <Smartphone className="h-4 w-4" /> {installed ? "App installed" : canInstall ? "Install ROVA" : "How to install"}
       </button>
       {message && <p className="text-[10px] leading-relaxed text-[#647067]">{message}</p>}
     </div>
