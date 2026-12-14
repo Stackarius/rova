@@ -117,6 +117,23 @@ func Decode(r *http.Request, dst any) error {
 // Middleware type alias.
 type Middleware func(http.Handler) http.Handler
 
+// SupportsFlush reports whether w, or any writer it unwraps to, can flush.
+// It mirrors how http.ResponseController finds Flush without committing a
+// response header the way a probe Flush would.
+func SupportsFlush(w http.ResponseWriter) bool {
+	for w != nil {
+		if _, ok := w.(http.Flusher); ok {
+			return true
+		}
+		u, ok := w.(interface{ Unwrap() http.ResponseWriter })
+		if !ok {
+			return false
+		}
+		w = u.Unwrap()
+	}
+	return false
+}
+
 // Chain applies middleware in order (outermost first).
 func Chain(h http.Handler, mws ...Middleware) http.Handler {
 	for i := len(mws) - 1; i >= 0; i-- {
@@ -159,6 +176,10 @@ func (s *statusWriter) WriteHeader(code int) {
 	s.status = code
 	s.ResponseWriter.WriteHeader(code)
 }
+
+// Unwrap exposes the underlying writer so http.ResponseController can reach
+// Flush and SetWriteDeadline through the logging wrapper.
+func (s *statusWriter) Unwrap() http.ResponseWriter { return s.ResponseWriter }
 
 // CORS allows configured origins for the API.
 func CORS(allowed []string) Middleware {
@@ -253,6 +274,11 @@ func Gzip(next http.Handler) http.Handler {
 
 func isCompressible(contentType string) bool {
 	contentType = strings.ToLower(contentType)
+	// Server-sent events are written incrementally and must reach the client
+	// immediately; buffering them through gzip would delay or stall events.
+	if strings.HasPrefix(contentType, "text/event-stream") {
+		return false
+	}
 	for _, prefix := range []string{
 		"application/json",
 		"application/xml",
