@@ -98,6 +98,19 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("GET /api/v1/queue/history", s.auth(student, s.handleQueueHistory))
 	mux.Handle("PATCH /api/v1/queue/check-ins/{id}/position", s.authLimited(student, s.handleCorrectQueuePosition))
 
+	// Transport discovery (providers, services, availability)
+	mux.Handle("GET /api/v1/transport/services", s.auth(all, s.handleListTransportServices))
+	mux.Handle("GET /api/v1/transport/providers", s.auth(all, s.handleListTransportProviders))
+
+	// Provider management (operators manage their own; coordinators/admins all)
+	mux.Handle("GET /api/v1/provider/profile", s.auth(staff, s.handleProviderProfile))
+	mux.Handle("POST /api/v1/provider/providers", s.auth(staff, s.handleCreateTransportProvider))
+	mux.Handle("PATCH /api/v1/provider/providers/{id}", s.auth(staff, s.handleUpdateTransportProvider))
+	mux.Handle("GET /api/v1/provider/services", s.auth(staff, s.handleListProviderServices))
+	mux.Handle("POST /api/v1/provider/services", s.auth(staff, s.handleCreateProviderService))
+	mux.Handle("PATCH /api/v1/provider/services/{id}", s.auth(staff, s.handleUpdateProviderService))
+	mux.Handle("PATCH /api/v1/provider/services/{id}/status", s.auth(staff, s.handleUpdateProviderServiceStatus))
+
 	// Mobility wallet (student)
 	mux.Handle("GET /api/v1/wallet", s.auth(student, s.handleGetWallet))
 	mux.Handle("GET /api/v1/wallet/transactions", s.auth(student, s.handleListWalletTransactions))

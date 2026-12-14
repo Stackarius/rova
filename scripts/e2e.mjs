@@ -360,5 +360,68 @@ check("audit pagination", auditPage.ok && auditPage.data.auditLogs.length <= 2 &
 const auditFilter = await req("GET", "/api/v1/admin/audit-logs?action=route.", { token: admin.token });
 check("audit action filter", auditFilter.ok && auditFilter.data.auditLogs.every((a) => a.action.startsWith("route.")));
 
+console.log("== Transport providers ==");
+const discovery = await req("GET", "/api/v1/transport/services", { token: student.token });
+check("transport services listed", discovery.ok && discovery.data.services.length > 0, `count=${discovery.data.services?.length}`);
+const unverified = discovery.data.services.find((s) => !s.fareVerified);
+check("unverified fare hidden from students", !unverified || unverified.fareKobo === null);
+const providers = await req("GET", "/api/v1/transport/providers", { token: student.token });
+check("transport providers listed", providers.ok && providers.data.providers.length > 0);
+const opProfile = await req("GET", "/api/v1/provider/profile", { token: operator.token });
+check("operator linked to a provider", opProfile.ok && Boolean(opProfile.data.provider));
+const ownServices = await req("GET", "/api/v1/provider/services", { token: operator.token });
+const own = ownServices.data.services[0];
+const statusUpdate = await req("PATCH", `/api/v1/provider/services/${own.id}/status`, {
+  token: operator.token,
+  body: { vehiclesAvailable: 2, serviceStatus: "AVAILABLE", statusNote: "E2E update" }
+});
+check("operator reports availability", statusUpdate.ok && statusUpdate.data.service.vehiclesAvailable === 2);
+const foreign = discovery.data.services.find((s) => s.providerId !== opProfile.data.provider.id);
+if (foreign) {
+  const denied = await req("PATCH", `/api/v1/provider/services/${foreign.id}/status`, {
+    token: operator.token,
+    body: { vehiclesAvailable: 0 }
+  });
+  check("operator blocked from another provider", !denied.ok && denied.status === 403, `http=${denied.status}`);
+}
+const createdProvider = await req("POST", "/api/v1/provider/providers", {
+  token: coord.token,
+  body: { name: `E2E Transit ${Date.now()}` }
+});
+check("coordinator registers provider", createdProvider.ok && Boolean(createdProvider.data.provider?.id));
+const e2eProviderId = createdProvider.data.provider.id;
+const activeStations = stations.stations.filter((s) => s.active);
+const e2eService = await req("POST", "/api/v1/provider/services", {
+  token: coord.token,
+  body: {
+    providerId: e2eProviderId,
+    name: "E2E shuttle",
+    category: "CAMPUS_BUS",
+    originStationId: activeStations[0].id,
+    destinationStationId: activeStations[1].id,
+    fareKobo: 12300,
+    capacity: 20
+  }
+});
+check("coordinator creates service", e2eService.ok && e2eService.data.service.fareVerified === false);
+const verifiedFare = await req("PATCH", `/api/v1/provider/services/${e2eService.data.service.id}`, {
+  token: coord.token,
+  body: { fareVerified: true }
+});
+check(
+  "coordinator verifies fare",
+  verifiedFare.ok && verifiedFare.data.service.fareKobo === 12300 && verifiedFare.data.service.fareVerified === true
+);
+const opVerify = await req("PATCH", `/api/v1/provider/services/${own.id}`, {
+  token: operator.token,
+  body: { fareVerified: true }
+});
+check("operator cannot verify fares", !opVerify.ok && opVerify.status === 403, `http=${opVerify.status}`);
+const deactivate = await req("PATCH", `/api/v1/provider/services/${e2eService.data.service.id}`, {
+  token: coord.token,
+  body: { active: false }
+});
+check("service deactivated", deactivate.ok && deactivate.data.service.active === false);
+
 console.log(`== RESULT: ${pass} passed, ${fail} failed ==`);
 process.exit(fail > 0 ? 1 : 0);

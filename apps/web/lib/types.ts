@@ -22,6 +22,10 @@ export type DeploymentStatus =
 export type ValidationType = "BOARDING" | "DROPOFF";
 export type Freshness = "RECENT" | "AGING" | "STALE" | "NO_DATA";
 
+export type TransportCategory = "CAMPUS_BUS" | "TOWN_GBORO" | "CAB" | "KEKE" | "OTHER";
+export type TransportAvailability = "AVAILABLE" | "LIMITED" | "UNAVAILABLE" | "UNKNOWN";
+export type TransportServiceStatus = "AVAILABLE" | "LIMITED" | "UNAVAILABLE";
+
 export interface User {
   id: string;
   name: string;
@@ -329,4 +333,51 @@ export interface AppNotification {
   priority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
   readAt?: string;
   createdAt: string;
+}
+
+export interface TransportProvider {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  contactPhone: string;
+  active: boolean;
+  isDemo: boolean;
+  serviceCount: number;
+  categories: TransportCategory[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TransportService {
+  id: string;
+  providerId: string;
+  providerName: string;
+  providerDescription?: string;
+  providerIsDemo: boolean;
+  name: string;
+  category: TransportCategory;
+  originStationId: string;
+  originStationName?: string;
+  destinationStationId: string;
+  destinationStationName?: string;
+  routeId?: string;
+  fareKobo: number | null;
+  fareVerified: boolean;
+  capacity: number | null;
+  vehiclesAvailable: number;
+  reportedStatus: TransportServiceStatus;
+  availability: TransportAvailability;
+  statusNote: string;
+  statusUpdatedAt: string | null;
+  freshness: Freshness;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProviderProfile {
+  provider: TransportProvider | null;
+  providers: TransportProvider[];
+  canManageAll: boolean;
 }

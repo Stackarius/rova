@@ -90,7 +90,30 @@ Talking points:
 
 ---
 
-## Part E — Admin
+## Part E — Transport discovery & provider availability
+
+1. As **Student**, open **Transport** (bottom navigation). The page lists campus
+   buses, Town-Gboro, cabs and keke by provider, with boarding station,
+   destination, vehicles reported and freshness.
+2. Fares appear only when verified; unverified fares read **Not verified**.
+   A service whose status has not been updated recently shows **Status unknown**
+   with a stale-information warning instead of a made-up availability.
+3. As **Operator**, open **Provider**. The seeded operator is linked to
+   *Campus Shuttle (Demo)*. Report vehicles available, service status, capacity
+   and a note, then save. The student's discovery page reflects it.
+4. As **Coordinator**, open **Transport**. Switch providers, verify an
+   unverified fare, or create a service. The operator cannot verify fares or
+   edit another provider's service (enforced by the backend).
+5. The coordinator **Overview** now also summarises transport availability and
+   flags stale/unknown services.
+
+Talking point: availability is derived server-side from the report plus its
+age, and all demo providers are labelled **Demo** - ROVA does not claim real
+partnerships, fares or schedules.
+
+---
+
+## Part F — Admin
 
 1. Log in as **Admin** (`admin@rova.demo` / `Admin123!`).
 2. **Users** — change a role (the last admin cannot be demoted; actions are audited).

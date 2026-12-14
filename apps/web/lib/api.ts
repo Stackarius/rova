@@ -23,7 +23,12 @@ import type {
   Role,
   Wallet,
   WalletTransaction,
-  AppNotification
+  AppNotification,
+  ProviderProfile,
+  TransportCategory,
+  TransportProvider,
+  TransportService,
+  TransportServiceStatus
 } from "./types";
 
 // Default to same-origin requests. The Next.js server proxies /api to the Go API
@@ -246,6 +251,72 @@ export const api = {
     list: () => request<{ stations: Station[] }>("/api/v1/stations")
   },  routes: {
     list: () => request<{ routes: Route[] }>("/api/v1/routes")
+  },
+  transport: {
+    services: (params?: {
+      originStationId?: string;
+      destinationStationId?: string;
+      category?: TransportCategory | "";
+      providerId?: string;
+    }) => {
+      const q = new URLSearchParams();
+      if (params?.originStationId) q.set("originStationId", params.originStationId);
+      if (params?.destinationStationId) q.set("destinationStationId", params.destinationStationId);
+      if (params?.category) q.set("category", params.category);
+      if (params?.providerId) q.set("providerId", params.providerId);
+      const qs = q.toString();
+      return request<{ services: TransportService[]; generatedAt: string }>(
+        `/api/v1/transport/services${qs ? `?${qs}` : ""}`
+      );
+    },
+    providers: () => request<{ providers: TransportProvider[] }>("/api/v1/transport/providers")
+  },
+  provider: {
+    profile: () => request<ProviderProfile>("/api/v1/provider/profile"),
+    createProvider: (body: { name: string; description?: string; contactPhone?: string }) =>
+      request<{ provider: TransportProvider }>("/api/v1/provider/providers", { method: "POST", body }),
+    updateProvider: (
+      id: string,
+      body: { name?: string; description?: string; contactPhone?: string; active?: boolean }
+    ) =>
+      request<{ provider: TransportProvider }>(`/api/v1/provider/providers/${id}`, {
+        method: "PATCH",
+        body
+      }),
+    services: () => request<{ services: TransportService[] }>("/api/v1/provider/services"),
+    createService: (body: {
+      providerId?: string;
+      name: string;
+      category: TransportCategory;
+      originStationId: string;
+      destinationStationId: string;
+      routeId?: string;
+      fareKobo?: number;
+      capacity?: number;
+    }) => request<{ service: TransportService }>("/api/v1/provider/services", { method: "POST", body }),
+    updateService: (
+      id: string,
+      body: {
+        name?: string;
+        category?: TransportCategory;
+        originStationId?: string;
+        destinationStationId?: string;
+        routeId?: string;
+        fareKobo?: number;
+        clearFare?: boolean;
+        capacity?: number;
+        active?: boolean;
+        fareVerified?: boolean;
+      }
+    ) => request<{ service: TransportService }>(`/api/v1/provider/services/${id}`, { method: "PATCH", body }),
+    updateStatus: (
+      id: string,
+      body: { vehiclesAvailable?: number; serviceStatus?: TransportServiceStatus; capacity?: number; statusNote?: string }
+    ) =>
+      request<{ service: TransportService }>(`/api/v1/provider/services/${id}/status`, {
+        method: "PATCH",
+        body
+      })
   },
   operator: {
     getAssignment: () =>

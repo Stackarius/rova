@@ -139,6 +139,82 @@ func main() {
 			v.Reg, v.Capacity, home)
 	}
 
+	// Demonstration transport providers and services. These are clearly
+	// labelled demo entries - no real partnership, fare or availability is
+	// implied. One status is deliberately stale to exercise the freshness UI.
+	type serviceSeed struct {
+		Name       string
+		Category   string
+		From, To   string
+		FareKobo   *int64
+		FareOK     bool
+		Capacity   int
+		Vehicles   int
+		Status     string
+		UpdatedAgo int // minutes
+		StatusNote string
+	}
+	fare := func(v int64) *int64 { return &v }
+	providerSeeds := []struct {
+		Slug, Name, Description, Phone string
+		Services                       []serviceSeed
+	}{
+		{
+			Slug: "campus-shuttle-demo", Name: "Campus Shuttle (Demo)",
+			Description: "Demonstration campus bus service.",
+			Phone:       "000 0000 0000",
+			Services: []serviceSeed{
+				{"Campus Gate to Awolowo", "CAMPUS_BUS", "MAIN-GATE", "AWOLOWO", fare(15000), true, 18, 4, "AVAILABLE", 2, "Buses loading at the gate."},
+				{"SUB to Library", "CAMPUS_BUS", "SUB", "LIBRARY", fare(10000), true, 18, 2, "AVAILABLE", 6, ""},
+			},
+		},
+		{
+			Slug: "town-gboro-demo", Name: "Town-Gboro Transit (Demo)",
+			Description: "Demonstration Town-Gboro shuttle.",
+			Phone:       "000 0000 0001",
+			Services: []serviceSeed{
+				{"Main Gate to Ede Road", "TOWN_GBORO", "MAIN-GATE", "EDE-ROAD", fare(25000), true, 14, 1, "LIMITED", 8, "One bus in rotation."},
+				{"Ede Road to Sports Complex", "TOWN_GBORO", "EDE-ROAD", "SPORTS", fare(20000), false, 14, 2, "AVAILABLE", 20, ""},
+			},
+		},
+		{
+			Slug: "campus-cabs-demo", Name: "Campus Cabs Co-op (Demo)",
+			Description: "Demonstration cab and keke cooperative.",
+			Phone:       "000 0000 0002",
+			Services: []serviceSeed{
+				{"Gate to SUB by cab", "CAB", "MAIN-GATE", "SUB", nil, false, 4, 3, "AVAILABLE", 4, "Cabs waiting."},
+				{"Awolowo to Sports by keke", "KEKE", "AWOLOWO", "SPORTS", nil, false, 3, 2, "AVAILABLE", 120, "Status not confirmed recently."},
+			},
+		},
+	}
+	for _, p := range providerSeeds {
+		mustExec(ctx, pool,
+			`INSERT INTO transport_providers (name, slug, description, contact_phone, is_demo)
+			 VALUES ($1,$2,$3,$4,TRUE) ON CONFLICT (slug) DO NOTHING`,
+			p.Name, p.Slug, p.Description, p.Phone)
+		pid := providerID(ctx, pool, p.Slug)
+		for _, svc := range p.Services {
+			from, to := stationID(ctx, pool, svc.From), stationID(ctx, pool, svc.To)
+			var exists bool
+			_ = pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM transport_services
+				WHERE provider_id=$1 AND origin_station_id=$2 AND destination_station_id=$3 AND category=$4 AND active)`,
+				pid, from, to, svc.Category).Scan(&exists)
+			if exists {
+				continue
+			}
+			mustExec(ctx, pool,
+				`INSERT INTO transport_services
+				   (provider_id, name, category, origin_station_id, destination_station_id, fare_kobo, fare_verified,
+				    capacity, vehicles_available, service_status, status_note, status_updated_at)
+				 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, now() - ($12 || ' minutes')::interval)`,
+				pid, svc.Name, svc.Category, from, to, svc.FareKobo, svc.FareOK,
+				svc.Capacity, svc.Vehicles, svc.Status, svc.StatusNote, fmt.Sprintf("%d", svc.UpdatedAgo))
+		}
+	}
+	// The demo operator manages the first demonstration provider.
+	mustExec(ctx, pool, `UPDATE users SET provider_id=(SELECT id FROM transport_providers WHERE slug='campus-shuttle-demo')
+		WHERE email='operator@rova.demo' AND provider_id IS NULL`)
+
 	// Demo queue observations (only if none exist yet, to remain idempotent).
 	var obsCount int
 	_ = pool.QueryRow(ctx, `SELECT COUNT(*) FROM queue_observations`).Scan(&obsCount)
@@ -219,6 +295,14 @@ func vehicleID(ctx context.Context, pool *pgxpool.Pool, reg string) string {
 	var id string
 	if err := pool.QueryRow(ctx, `SELECT id FROM vehicles WHERE registration_number=$1`, reg).Scan(&id); err != nil {
 		log.Fatalf("vehicle %s: %v", reg, err)
+	}
+	return id
+}
+
+func providerID(ctx context.Context, pool *pgxpool.Pool, slug string) string {
+	var id string
+	if err := pool.QueryRow(ctx, `SELECT id FROM transport_providers WHERE slug=$1`, slug).Scan(&id); err != nil {
+		log.Fatalf("provider %s: %v", slug, err)
 	}
 	return id
 }

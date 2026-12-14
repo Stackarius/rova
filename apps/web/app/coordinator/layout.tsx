@@ -1,6 +1,6 @@
 "use client";
 
-import { Bus, LayoutDashboard, Route, Signal, User } from "lucide-react";
+import { Bus, LayoutDashboard, Route, Signal, User, Waypoints } from "lucide-react";
 import { RequireAuth, StaffShell } from "@/components/shell";
 import type { NavItem } from "@/components/nav";
 
@@ -9,6 +9,7 @@ const nav: NavItem[] = [
   { href: "/coordinator/deployments", label: "Deployments", icon: Route },
   { href: "/coordinator/fleet", label: "Fleet", icon: Bus },
   { href: "/coordinator/queues", label: "Stations", icon: Signal },
+  { href: "/coordinator/transport", label: "Transport", icon: Waypoints },
   { href: "/coordinator/profile", label: "Profile", icon: User }
 ];
 

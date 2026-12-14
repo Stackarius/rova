@@ -328,18 +328,16 @@ function JourneyActionCard({
         <div className="mt-5 flex max-w-[470px] items-center justify-between rounded-[14px] border border-white/10 bg-white/[0.05] px-4 py-3">
           <div>
             <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/60">
-              {activeTicket ? "Active pass" : "Popular route"}
+              {activeTicket ? "Active pass" : "Campus transport"}
             </p>
             <p className="mt-1 flex items-center gap-2 text-sm font-bold">
-              Campus Gate <ArrowRight className="h-3.5 w-3.5 text-[#B8D96B]" /> SUB Hub
+              Buses, Town-Gboro, cabs <ArrowRight className="h-3.5 w-3.5 text-[#B8D96B]" />
             </p>
           </div>
-          <p className="text-right text-sm font-bold">
-            {cheapest ? formatNaira(cheapest) : "₦150"}
-          </p>
+          {cheapest !== undefined && <p className="text-right text-sm font-bold">from {formatNaira(cheapest)}</p>}
         </div>
 
-        <div className="mt-4 flex">
+        <div className="mt-4 flex flex-wrap gap-2">
           {activeTicket ? (
             <Link
               href={`/app/ticket/${activeTicket.id}`}
@@ -357,6 +355,13 @@ function JourneyActionCard({
               <ArrowRight className="h-4 w-4" />
             </Link>
           )}
+          <Link
+            href="/app/transport"
+            className="flex h-12 w-full items-center justify-between rounded-full border border-white/25 px-5 text-sm font-bold text-white sm:w-[230px]"
+          >
+            Browse transport
+            <Bus className="h-4 w-4 text-[#B8D96B]" />
+          </Link>
         </div>
       </div>
     </div>

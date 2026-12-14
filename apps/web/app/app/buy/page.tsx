@@ -91,9 +91,17 @@ export default function BuyPage() {
 
       <div className="relative overflow-hidden rounded-[22px] bg-[#202923] p-5 text-white">
         <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full border-[28px] border-white/[0.05]" />
-        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#B8D96B]">Popular route</p>
-        <p className="mt-3 flex items-center gap-2 text-xl font-bold">Campus Gate <ArrowRight className="h-4 w-4 text-[#B8D96B]" /> SUB Hub</p>
-        <p className="mt-2 text-xs text-white/60">Choose a ticket below to continue to secure checkout.</p>
+        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#B8D96B]">Campus transport</p>
+        <p className="mt-3 flex items-center gap-2 text-xl font-bold">
+          Buses, Town-Gboro, cabs <ArrowRight className="h-4 w-4 text-[#B8D96B]" />
+        </p>
+        <p className="mt-2 text-xs text-white/60">
+          Choose a ticket below to continue to secure checkout, or{" "}
+          <Link href="/app/transport" className="font-semibold text-[#B8D96B] underline">
+            browse providers and routes
+          </Link>
+          .
+        </p>
       </div>
 
       {unusedTickets > 0 && (

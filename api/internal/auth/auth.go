@@ -115,8 +115,8 @@ func (m *Manager) Middleware(pool *pgxpool.Pool) func(http.Handler) http.Handler
 func loadUser(ctx context.Context, pool *pgxpool.Pool, id string) (domain.User, error) {
 	var u domain.User
 	err := pool.QueryRow(ctx,
-		`SELECT id, name, email, role, COALESCE(student_id,''), password_hash, created_at FROM users WHERE id=$1`, id).
-		Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.StudentID, &u.PasswordHash, &u.CreatedAt)
+		`SELECT id, name, email, role, COALESCE(student_id,''), COALESCE(provider_id::text,''), password_hash, created_at FROM users WHERE id=$1`, id).
+		Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.StudentID, &u.ProviderID, &u.PasswordHash, &u.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return u, errors.New("not found")
 	}
