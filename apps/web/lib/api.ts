@@ -8,6 +8,7 @@ import type {
   QueueObservation,
   QueueLive,
   QueueMe,
+  QueueHistoryEntry,
   Recommendation,
   Route,
   Station,
@@ -291,6 +292,8 @@ export const api = {
       request<{ queue: QueueLive }>(`/api/v1/stations/${stationId}/queue/live`),
     me: (stationId: string) =>
       request<{ me: QueueMe }>(`/api/v1/stations/${stationId}/queue/me`),
+    history: (limit = 10) =>
+      request<{ history: QueueHistoryEntry[] }>(`/api/v1/queue/history?limit=${limit}`),
     correctPosition: (checkInId: string, position: number) =>
       request<{ corrected: boolean; estimatedPosition: number }>(
         `/api/v1/queue/check-ins/${checkInId}/position`,

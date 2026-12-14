@@ -3,8 +3,10 @@
 import {
   ArrowRight,
   Bus,
+  Check,
   ChevronDown,
   Clock,
+  Copy,
   Minus,
   RefreshCw,
   Send,
@@ -14,10 +16,10 @@ import {
   User,
   X
 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError, streamQueueEvents } from "@/lib/api";
-import type { QueueLive, QueueMe, QueueObservation, StationDemand } from "@/lib/types";
+import type { QueueHistoryEntry, QueueLive, QueueMe, QueueObservation, StationDemand } from "@/lib/types";
 import { formatWait, freshnessLabel, timeAgo } from "@/lib/format";
 import { Alert, Button, Input, Skeleton, cn } from "@/components/ui";
 import { MotionBar, Reveal } from "@/components/motion";
@@ -81,10 +83,53 @@ export default function StationsPage() {
   const [queueActionLoading, setQueueActionLoading] = useState(false);
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+  const [cardHistory, setCardHistory] = useState<QueueHistoryEntry | null>(null);
+  const [queueHistory, setQueueHistory] = useState<QueueHistoryEntry[]>([]);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [streaming, setStreaming] = useState(false);
 
+  const loadHistory = useCallback(async () => {
+    try {
+      const res = await api.queues.history(5);
+      setQueueHistory(res.history);
+    } catch {
+      // History is a convenience; the live queue keeps working without it.
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHistory();
+  }, [loadHistory]);
+
+  // When a check-in ends (left, boarded or expired) move it into history so the
+  // queue card can still be created afterwards.
+  const wasQueued = useRef(false);
+  useEffect(() => {
+    if (queueMe?.active) {
+      wasQueued.current = true;
+    } else if (wasQueued.current) {
+      wasQueued.current = false;
+      loadHistory();
+    }
+  }, [queueMe, loadHistory]);
+
+  // A queue link selects its station, so a shared link opens the right queue.
+  useEffect(() => {
+    const stationId = new URLSearchParams(window.location.search).get("station");
+    if (stationId) setSelectedId(stationId);
+  }, []);
+
   const selectedStationId = selectedStation?.stationId;
+
+  // Keep the address bar shareable: it always names the selected station.
+  useEffect(() => {
+    if (!selectedStationId) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("station") === selectedStationId) return;
+    url.searchParams.set("station", selectedStationId);
+    window.history.replaceState(null, "", url.toString());
+  }, [selectedStationId]);
+
   const refreshQueue = useCallback(async () => {
     if (!selectedStationId) return;
     try {
@@ -240,7 +285,10 @@ export default function StationsPage() {
             onLeave={leaveQueue}
             onRenew={renewQueue}
             onCorrect={() => setCorrectionOpen(true)}
-            onShare={() => setCardOpen(true)}
+            onShare={() => {
+              setCardHistory(null);
+              setCardOpen(true);
+            }}
             updatedAt={lastUpdated}
             streaming={streaming}
             onRefresh={refreshQueue}
@@ -248,13 +296,30 @@ export default function StationsPage() {
         </Reveal>
       )}
 
-      {selectedStation && (
+      {queueHistory.length > 0 && (
+        <Reveal delay={0.06}>
+          <QueueHistoryPanel
+            entries={queueHistory}
+            onShare={(entry) => {
+              setCardHistory(entry);
+              setCardOpen(true);
+            }}
+          />
+        </Reveal>
+      )}
+
+      {(selectedStation || cardHistory) && (
         <QueueCardSheet
           open={cardOpen}
-          onClose={() => setCardOpen(false)}
-          stationName={selectedStation.stationName}
-          live={queueLive}
-          me={queueMe}
+          onClose={() => {
+            setCardOpen(false);
+            setCardHistory(null);
+          }}
+          stationName={cardHistory?.stationName ?? selectedStation?.stationName ?? ""}
+          live={cardHistory ? null : queueLive}
+          me={cardHistory ? null : queueMe}
+          history={cardHistory}
+          queueUrl={queueLink(cardHistory?.stationId ?? selectedStation?.stationId)}
         />
       )}
 
@@ -545,6 +610,94 @@ function QueuePositionPanel({
       </div>
     </section>
   );
+}
+
+/* ----------------------------- Queue history ----------------------------- */
+
+const HISTORY_STATUS: Record<string, { label: string; tone: string }> = {
+  LEFT: { label: "Left", tone: "bg-[#E9EDE5] text-[#647067]" },
+  BOARDED: { label: "Boarded", tone: "bg-[#E8F5EC] text-[#16804A]" },
+  EXPIRED: { label: "Expired", tone: "bg-[#FFF3D9] text-[#8A5209]" }
+};
+
+function QueueHistoryPanel({
+  entries,
+  onShare
+}: {
+  entries: QueueHistoryEntry[];
+  onShare: (entry: QueueHistoryEntry) => void;
+}) {
+  const [copiedId, setCopiedId] = useState("");
+
+  async function copyLink(entry: QueueHistoryEntry) {
+    const link = queueLink(entry.stationId);
+    if (!link) return;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedId(entry.checkInId);
+      window.setTimeout(() => setCopiedId(""), 2000);
+    } catch {
+      // Clipboard unavailable; nothing else to do.
+    }
+  }
+
+  return (
+    <section className="overflow-hidden rounded-[22px] border border-[#D9E3D8] bg-white">
+      <div className="border-b border-[#D9E3D8] px-4 py-3 sm:px-5">
+        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">History</p>
+        <p className="mt-0.5 text-sm font-bold text-[#202923]">Your last queues</p>
+        <p className="mt-0.5 text-[10px] text-[#647067]">Share the card or send the queue link, even after you leave.</p>
+      </div>
+      <ul className="divide-y divide-[#D9E3D8]">
+        {entries.map((entry) => {
+          const status = HISTORY_STATUS[entry.status] ?? HISTORY_STATUS.LEFT;
+          const minutes = Math.max(
+            0,
+            Math.round((new Date(entry.endedAt).getTime() - new Date(entry.joinedAt).getTime()) / 60000)
+          );
+          return (
+            <li key={entry.checkInId} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-2 text-sm font-bold text-[#202923]">
+                  <span className="truncate">{entry.stationName}</span>
+                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[8px] font-bold uppercase", status.tone)}>
+                    {status.label}
+                  </span>
+                </p>
+                <p className="mt-0.5 text-[10px] text-[#647067]">
+                  {timeAgo(entry.endedAt)} · {minutes} min in line · Position #{entry.position} of ~{entry.queueSize}
+                </p>
+              </div>
+              <div className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onShare(entry)}
+                  aria-label={`Share queue card for ${entry.stationName}`}
+                  className="flex h-8 items-center gap-1 rounded-full bg-[#EAF2ED] px-3 text-[10px] font-bold text-[#176B52]"
+                >
+                  <Share2 className="h-3 w-3" /> Card
+                </button>
+                <button
+                  type="button"
+                  onClick={() => copyLink(entry)}
+                  aria-label={`Copy queue link for ${entry.stationName}`}
+                  className="flex h-8 items-center gap-1 rounded-full border border-[#D9E3D8] px-3 text-[10px] font-bold text-[#647067]"
+                >
+                  {copiedId === entry.checkInId ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedId === entry.checkInId ? "Copied" : "Link"}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function queueLink(stationId?: string): string | undefined {
+  if (!stationId || typeof window === "undefined") return undefined;
+  return `${window.location.origin}/app/stations?station=${stationId}`;
 }
 
 function updatedLabel(updatedAt: number | null): string {

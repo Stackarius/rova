@@ -230,6 +230,20 @@ type QueueMe struct {
 	Status              string     `json:"status,omitempty"`
 }
 
+// QueueHistoryEntry is a past queue check-in, kept so students can revisit and
+// share the queue they just left, boarded or let expire.
+type QueueHistoryEntry struct {
+	CheckInID   string    `json:"checkInId"`
+	SessionID   string    `json:"sessionId"`
+	StationID   string    `json:"stationId"`
+	StationName string    `json:"stationName"`
+	Status      string    `json:"status"`
+	Position    int       `json:"position"`
+	QueueSize   int       `json:"queueSize"`
+	JoinedAt    time.Time `json:"joinedAt"`
+	EndedAt     time.Time `json:"endedAt"`
+}
+
 // Deployment is a temporary transfer of a bus between stations.
 type Deployment struct {
 	ID            string           `json:"id"`

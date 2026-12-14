@@ -1,8 +1,8 @@
 "use client";
 
-import { ImagePlus, Share2, Trash2, X } from "lucide-react";
+import { ImagePlus, Link2, Share2, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import type { QueueLive, QueueMe } from "@/lib/types";
+import type { QueueHistoryEntry, QueueLive, QueueMe } from "@/lib/types";
 import { useEscapeKey } from "@/hooks/use-escape-key";
 
 const CARD_W = 1080;
@@ -32,6 +32,7 @@ interface CardData {
   queueSize: number;
   nature: string;
   active: boolean;
+  date?: Date;
 }
 
 export function QueueCardSheet({
@@ -39,13 +40,17 @@ export function QueueCardSheet({
   onClose,
   stationName,
   live,
-  me
+  me,
+  history,
+  queueUrl
 }: {
   open: boolean;
   onClose: () => void;
   stationName: string;
   live: QueueLive | null;
   me: QueueMe | null;
+  history?: QueueHistoryEntry | null;
+  queueUrl?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
@@ -61,15 +66,19 @@ export function QueueCardSheet({
     return () => window.clearInterval(timer);
   }, []);
 
-  const minutes =
-    me?.active && me.joinedAt
-      ? Math.max(0, Math.floor((now - new Date(me.joinedAt).getTime()) / 60000))
+  const active = Boolean(me?.active);
+  const ended = !active && history ? history : null;
+  const minutes = active && me?.joinedAt
+    ? Math.max(0, Math.floor((now - new Date(me.joinedAt).getTime()) / 60000))
+    : ended
+      ? Math.max(0, Math.floor((new Date(ended.endedAt).getTime() - new Date(ended.joinedAt).getTime()) / 60000))
       : 0;
-  const queueSize = live?.estimatedQueueSize ?? 0;
+  const queueSize = active ? live?.estimatedQueueSize ?? 0 : ended?.queueSize ?? 0;
+  const position = active ? me?.estimatedPosition : ended?.position;
   const nature = queueNature({
     queueSize,
-    activity: live?.activity ?? "STABLE",
-    confidence: live?.confidence ?? "LOW"
+    activity: active ? live?.activity ?? "STABLE" : "STABLE",
+    confidence: active ? live?.confidence ?? "LOW" : "MEDIUM"
   });
 
   useEffect(() => {
@@ -79,12 +88,13 @@ export function QueueCardSheet({
     drawCard(ctx, {
       stationName,
       minutes,
-      position: me?.active ? me.estimatedPosition : undefined,
+      position,
       queueSize,
       nature: nature.label,
-      active: Boolean(me?.active)
+      active: active || Boolean(ended),
+      date: ended ? new Date(ended.endedAt) : undefined
     }, photo);
-  }, [stationName, minutes, me?.active, me?.estimatedPosition, queueSize, nature.label, photo]);
+  }, [stationName, minutes, active, ended, position, queueSize, nature.label, photo]);
 
   function onPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -134,6 +144,16 @@ export function QueueCardSheet({
     setMessage("Card downloaded - post it anywhere.");
   }
 
+  async function copyLink() {
+    if (!queueUrl) return;
+    try {
+      await navigator.clipboard.writeText(queueUrl);
+      setMessage("Queue link copied.");
+    } catch {
+      setMessage(queueUrl);
+    }
+  }
+
   if (!open) return null;
 
   return (
@@ -153,9 +173,11 @@ export function QueueCardSheet({
             <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">Session reward</p>
             <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#202923]">Your queue card</h2>
             <p className="mt-1 text-xs leading-relaxed text-[#647067]">
-              {me?.active
+              {active
                 ? `${minutes} min in line at ${stationName} · ${nature.label}. Share the moment.`
-                : `The queue at ${stationName} · ${nature.label}.`}
+                : ended
+                  ? `${minutes} min in line at ${stationName} · ${nature.label}. Share the recap.`
+                  : `The queue at ${stationName} · ${nature.label}.`}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#E9EDE5] text-[#647067]">
@@ -182,6 +204,15 @@ export function QueueCardSheet({
             <Share2 className="h-4 w-4" /> Share card
           </button>
         </div>
+        {queueUrl && (
+          <button
+            type="button"
+            onClick={copyLink}
+            className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-[#D9E3D8] text-xs font-bold text-[#176B52]"
+          >
+            <Link2 className="h-4 w-4" /> Copy queue link
+          </button>
+        )}
         {photo && (
           <button
             type="button"
@@ -274,7 +305,7 @@ function drawCard(ctx: CanvasRenderingContext2D, data: CardData, photo: HTMLImag
   ctx.fillStyle = "rgba(255,255,255,0.45)";
   ctx.font = `500 26px ${FONT}`;
   ctx.fillText("rova · campus mobility", 72, H - 64);
-  const date = new Date().toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
+  const date = (data.date ?? new Date()).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
   ctx.fillText(date, W - 72 - ctx.measureText(date).width, H - 64);
 }
 

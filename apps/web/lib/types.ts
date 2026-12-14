@@ -189,6 +189,18 @@ export interface QueueMe {
   status?: string;
 }
 
+export interface QueueHistoryEntry {
+  checkInId: string;
+  sessionId: string;
+  stationId: string;
+  stationName: string;
+  status: "LEFT" | "BOARDED" | "EXPIRED" | string;
+  position: number;
+  queueSize: number;
+  joinedAt: string;
+  endedAt: string;
+}
+
 export interface Vehicle {
   id: string;
   registrationNumber: string;
