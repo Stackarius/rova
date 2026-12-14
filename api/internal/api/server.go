@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,6 +27,10 @@ type Server struct {
 	globalLimiter  *httpx.RateLimiter
 	queueLiveGroup singleflightGroup
 	queueHub       *queueHub
+
+	// Coordination evaluation throttle (in-process, single-instance model).
+	coordinationMu   sync.Mutex
+	coordinationLast time.Time
 }
 
 // New constructs the API server.
@@ -159,6 +164,14 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("GET /api/v1/push/config", s.auth(all, s.handlePushConfig))
 	mux.Handle("POST /api/v1/push/subscribe", s.auth(all, s.handlePushSubscribe))
 	mux.Handle("POST /api/v1/push/unsubscribe", s.auth(all, s.handlePushUnsubscribe))
+
+	// Coordination intelligence (coordinator/admin only)
+	mux.Handle("GET /api/v1/coordination/overview", s.auth(coordinator, s.handleCoordinationOverview))
+	mux.Handle("GET /api/v1/coordination/recommendations", s.auth(coordinator, s.handleListCoordinationRecommendations))
+	mux.Handle("GET /api/v1/coordination/recommendations/{id}", s.auth(coordinator, s.handleGetCoordinationRecommendation))
+	mux.Handle("GET /api/v1/coordination/stations/{id}/pressure", s.auth(coordinator, s.handleStationPressure))
+	mux.Handle("POST /api/v1/coordination/recommendations/{id}/dismiss", s.auth(coordinator, s.handleDismissCoordinationRecommendation))
+	mux.Handle("POST /api/v1/coordination/recommendations/{id}/resolve", s.auth(coordinator, s.handleResolveCoordinationRecommendation))
 
 	// Admin
 	mux.Handle("GET /api/v1/admin/users", s.auth(admin, s.handleAdminListUsers))

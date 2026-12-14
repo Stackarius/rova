@@ -28,7 +28,10 @@ import type {
   TransportCategory,
   TransportProvider,
   TransportService,
-  TransportServiceStatus
+  TransportServiceStatus,
+  CoordinationRecommendation,
+  CoordinationOverviewCounts,
+  StationPressure
 } from "./types";
 
 // Default to same-origin requests. The Next.js server proxies /api to the Go API
@@ -433,6 +436,52 @@ export const api = {
     list: () =>
       request<{ recommendations: Recommendation[]; generatedAt: string; disclaimer: string }>(
         "/api/v1/allocations/recommendations"
+      )
+  },
+  coordination: {
+    overview: () =>
+      request<{
+        overview: CoordinationOverviewCounts;
+        recommendations: CoordinationRecommendation[];
+        evaluatedAt: string;
+      }>("/api/v1/coordination/overview"),
+    recommendations: (params?: {
+      status?: string;
+      priority?: string;
+      type?: string;
+      stationId?: string;
+      limit?: number;
+      offset?: number;
+    }) => {
+      const q = new URLSearchParams();
+      if (params?.status) q.set("status", params.status);
+      if (params?.priority) q.set("priority", params.priority);
+      if (params?.type) q.set("type", params.type);
+      if (params?.stationId) q.set("stationId", params.stationId);
+      if (params?.limit) q.set("limit", String(params.limit));
+      if (params?.offset) q.set("offset", String(params.offset));
+      const qs = q.toString();
+      return request<{
+        recommendations: CoordinationRecommendation[];
+        total: number;
+        limit: number;
+        offset: number;
+        hasMore: boolean;
+      }>(`/api/v1/coordination/recommendations${qs ? `?${qs}` : ""}`);
+    },
+    get: (id: string) =>
+      request<{ recommendation: CoordinationRecommendation }>(`/api/v1/coordination/recommendations/${id}`),
+    stationPressure: (stationId: string) =>
+      request<{ pressure: StationPressure }>(`/api/v1/coordination/stations/${stationId}/pressure`),
+    dismiss: (id: string, note?: string) =>
+      request<{ recommendation: CoordinationRecommendation }>(
+        `/api/v1/coordination/recommendations/${id}/dismiss`,
+        { method: "POST", body: { note: note ?? "" } }
+      ),
+    resolve: (id: string, note?: string) =>
+      request<{ recommendation: CoordinationRecommendation }>(
+        `/api/v1/coordination/recommendations/${id}/resolve`,
+        { method: "POST", body: { note: note ?? "" } }
       )
   },
   deployments: {

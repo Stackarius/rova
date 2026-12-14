@@ -423,5 +423,60 @@ const deactivate = await req("PATCH", `/api/v1/provider/services/${e2eService.da
 });
 check("service deactivated", deactivate.ok && deactivate.data.service.active === false);
 
+console.log("== Coordination intelligence ==");
+const coordOverview = await req("GET", "/api/v1/coordination/overview", { token: coord.token });
+check(
+  "coordinator overview",
+  coordOverview.ok && typeof coordOverview.data.overview?.open === "number",
+  `open=${coordOverview.data.overview?.open}`
+);
+const open1 = await req("GET", "/api/v1/coordination/recommendations?status=OPEN", { token: coord.token });
+check("recommendations generated from operational data", open1.ok && open1.data.recommendations.length > 0, `total=${open1.data.total}`);
+const open2 = await req("GET", "/api/v1/coordination/recommendations?status=OPEN", { token: coord.token });
+check(
+  "no duplicate unresolved recommendations",
+  open1.ok && open2.ok &&
+    open1.data.recommendations.map((r) => r.id).sort().join(",") === open2.data.recommendations.map((r) => r.id).sort().join(",")
+);
+const studentCoord = await req("GET", "/api/v1/coordination/recommendations", { token: student.token });
+check("student blocked from coordination", !studentCoord.ok && studentCoord.status === 403, `http=${studentCoord.status}`);
+const operatorCoord = await req("GET", "/api/v1/coordination/overview", { token: operator.token });
+check("operator blocked from coordination", !operatorCoord.ok && operatorCoord.status === 403, `http=${operatorCoord.status}`);
+const recId = open1.data.recommendations[0].id;
+const recDetail = await req("GET", `/api/v1/coordination/recommendations/${recId}`, { token: coord.token });
+check(
+  "recommendation detail with evidence",
+  recDetail.ok && recDetail.data.recommendation.id === recId &&
+    Array.isArray(recDetail.data.recommendation.evidence.dataSources)
+);
+const stationRec = open1.data.recommendations.find((r) => r.affectedStationId);
+if (stationRec) {
+  const pressure = await req("GET", `/api/v1/coordination/stations/${stationRec.affectedStationId}/pressure`, {
+    token: coord.token
+  });
+  check(
+    "station pressure",
+    pressure.ok && typeof pressure.data.pressure.queueSize === "number" && typeof pressure.data.pressure.band === "string",
+    `band=${pressure.data.pressure?.band}`
+  );
+}
+const dismiss = await req("POST", `/api/v1/coordination/recommendations/${recId}/dismiss`, {
+  token: coord.token,
+  body: { note: "E2E dismiss" }
+});
+check("recommendation dismissed", dismiss.ok && dismiss.data.recommendation.status === "DISMISSED");
+const resolveAgain = await req("POST", `/api/v1/coordination/recommendations/${recId}/resolve`, {
+  token: coord.token,
+  body: {}
+});
+check("non-open recommendation cannot be resolved", !resolveAgain.ok && resolveAgain.status === 409, `http=${resolveAgain.status}`);
+const history = await req("GET", "/api/v1/coordination/recommendations?status=DISMISSED&limit=50", { token: coord.token });
+check(
+  "dismissed recommendation retained in history",
+  history.ok && history.data.recommendations.some((r) => r.id === recId)
+);
+const badFilter = await req("GET", "/api/v1/coordination/recommendations?status=BOGUS", { token: coord.token });
+check("invalid recommendation filter rejected", !badFilter.ok && badFilter.status === 400, `http=${badFilter.status}`);
+
 console.log(`== RESULT: ${pass} passed, ${fail} failed ==`);
 process.exit(fail > 0 ? 1 : 0);

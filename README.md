@@ -259,6 +259,12 @@ DELETE /api/v1/operator/assignment
 GET  /api/v1/transport/services?originStationId=&destinationStationId=&category=&providerId=
 GET  /api/v1/transport/providers
 
+GET  /api/v1/coordination/overview
+GET  /api/v1/coordination/recommendations?status=&priority=&type=&stationId=&limit=&offset=
+GET  /api/v1/coordination/recommendations/:id
+GET  /api/v1/coordination/stations/:id/pressure
+POST /api/v1/coordination/recommendations/:id/{dismiss|resolve}
+
 GET  /api/v1/provider/profile
 POST /api/v1/provider/providers        PATCH /api/v1/provider/providers/:id
 GET  /api/v1/provider/services

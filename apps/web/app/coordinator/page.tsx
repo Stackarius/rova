@@ -5,19 +5,21 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
-import type { Deployment, Recommendation, StationDemand, TransportService } from "@/lib/types";
+import type { CoordinationOverviewCounts, CoordinationRecommendation, Deployment, Recommendation, StationDemand, TransportService } from "@/lib/types";
 import { formatWait, freshnessLabel, timeAgo } from "@/lib/format";
 import { deploymentNextAction, deploymentStatus, freshnessTone } from "@/lib/status";
 import { Alert, Badge, Button, Card, CardBody, ScreenHeader, Skeleton, Stat } from "@/components/ui";
+import { RecommendationCard as IntelligenceCard } from "@/features/coordination/recommendations";
 
 export default function CoordinatorOverviewPage() {
   const { data, loading, error, reload } = useAsync(async () => {
-    const [fleet, demand, recs, deployments, transport] = await Promise.all([
+    const [fleet, demand, recs, deployments, transport, intelligence] = await Promise.all([
       api.fleet.overview(),
       api.demand.list(),
       api.allocations.list(),
       api.deployments.list(),
-      api.transport.services()
+      api.transport.services(),
+      api.coordination.overview()
     ]);
     return {
       fleet,
@@ -25,7 +27,8 @@ export default function CoordinatorOverviewPage() {
       recommendations: recs.recommendations,
       generatedAt: recs.generatedAt,
       deployments: deployments.deployments,
-      transport: transport.services
+      transport: transport.services,
+      intelligence
     };
   }, []);
 
@@ -84,6 +87,8 @@ export default function CoordinatorOverviewPage() {
           </>
         )}
       </div>
+
+      <IntelligenceSection data={data?.intelligence} loading={loading} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Attention */}
@@ -236,6 +241,54 @@ function TransportAvailability({ services, loading }: { services: TransportServi
       </div>
       {sorted.length > 6 && <p className="text-[11px] text-ink-muted">+{sorted.length - 6} more services</p>}
     </div>
+  );
+}
+
+function IntelligenceSection({
+  data,
+  loading
+}: {
+  data?: { overview: CoordinationOverviewCounts; recommendations: CoordinationRecommendation[] };
+  loading: boolean;
+}) {
+  if (loading && !data) return <Skeleton className="h-52 w-full rounded-2xl" />;
+  const counts = data?.overview;
+  const top = data?.recommendations ?? [];
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Intelligence</h2>
+        <Link href="/coordinator/recommendations" className="text-xs font-semibold underline">
+          All recommendations
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat
+          label="Open"
+          value={counts?.open ?? 0}
+          hint={`${counts?.critical ?? 0} critical · ${counts?.high ?? 0} high`}
+          tone={(counts?.critical ?? 0) > 0 ? "danger" : "default"}
+        />
+        <Stat label="Stations under pressure" value={counts?.stationsUnderPressure ?? 0} hint="Open recommendations" />
+        <Stat
+          label="Provider updates"
+          value={counts?.providerUpdates ?? 0}
+          hint="Stale or missing info"
+          tone={(counts?.providerUpdates ?? 0) > 0 ? "warn" : "default"}
+        />
+        <Stat label="Allocation reviews" value={counts?.allocationReviews ?? 0} hint="Managed fleet only" />
+      </div>
+      {top.length > 0 && (
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
+          {top.slice(0, 4).map((rec) => (
+            <IntelligenceCard key={rec.id} rec={rec} dense href="/coordinator/recommendations" />
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-[11px] text-ink-muted">
+        ROVA recommends from reported data; it never dispatches vehicles or changes provider availability.
+      </p>
+    </section>
   );
 }
 
