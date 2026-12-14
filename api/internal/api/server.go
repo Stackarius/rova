@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -26,6 +27,10 @@ type Server struct {
 	globalLimiter  *httpx.RateLimiter
 	queueLiveGroup singleflightGroup
 	queueHub       *queueHub
+
+	// Coordination evaluation throttle (in-process, single-instance model).
+	coordinationMu   sync.Mutex
+	coordinationLast time.Time
 }
 
 // New constructs the API server.
@@ -98,6 +103,19 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("GET /api/v1/queue/history", s.auth(student, s.handleQueueHistory))
 	mux.Handle("PATCH /api/v1/queue/check-ins/{id}/position", s.authLimited(student, s.handleCorrectQueuePosition))
 
+	// Transport discovery (providers, services, availability)
+	mux.Handle("GET /api/v1/transport/services", s.auth(all, s.handleListTransportServices))
+	mux.Handle("GET /api/v1/transport/providers", s.auth(all, s.handleListTransportProviders))
+
+	// Provider management (operators manage their own; coordinators/admins all)
+	mux.Handle("GET /api/v1/provider/profile", s.auth(staff, s.handleProviderProfile))
+	mux.Handle("POST /api/v1/provider/providers", s.auth(staff, s.handleCreateTransportProvider))
+	mux.Handle("PATCH /api/v1/provider/providers/{id}", s.auth(staff, s.handleUpdateTransportProvider))
+	mux.Handle("GET /api/v1/provider/services", s.auth(staff, s.handleListProviderServices))
+	mux.Handle("POST /api/v1/provider/services", s.auth(staff, s.handleCreateProviderService))
+	mux.Handle("PATCH /api/v1/provider/services/{id}", s.auth(staff, s.handleUpdateProviderService))
+	mux.Handle("PATCH /api/v1/provider/services/{id}/status", s.auth(staff, s.handleUpdateProviderServiceStatus))
+
 	// Mobility wallet (student)
 	mux.Handle("GET /api/v1/wallet", s.auth(student, s.handleGetWallet))
 	mux.Handle("GET /api/v1/wallet/transactions", s.auth(student, s.handleListWalletTransactions))
@@ -146,6 +164,14 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("GET /api/v1/push/config", s.auth(all, s.handlePushConfig))
 	mux.Handle("POST /api/v1/push/subscribe", s.auth(all, s.handlePushSubscribe))
 	mux.Handle("POST /api/v1/push/unsubscribe", s.auth(all, s.handlePushUnsubscribe))
+
+	// Coordination intelligence (coordinator/admin only)
+	mux.Handle("GET /api/v1/coordination/overview", s.auth(coordinator, s.handleCoordinationOverview))
+	mux.Handle("GET /api/v1/coordination/recommendations", s.auth(coordinator, s.handleListCoordinationRecommendations))
+	mux.Handle("GET /api/v1/coordination/recommendations/{id}", s.auth(coordinator, s.handleGetCoordinationRecommendation))
+	mux.Handle("GET /api/v1/coordination/stations/{id}/pressure", s.auth(coordinator, s.handleStationPressure))
+	mux.Handle("POST /api/v1/coordination/recommendations/{id}/dismiss", s.auth(coordinator, s.handleDismissCoordinationRecommendation))
+	mux.Handle("POST /api/v1/coordination/recommendations/{id}/resolve", s.auth(coordinator, s.handleResolveCoordinationRecommendation))
 
 	// Admin
 	mux.Handle("GET /api/v1/admin/users", s.auth(admin, s.handleAdminListUsers))

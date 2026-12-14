@@ -17,6 +17,9 @@ fleet distribution and recommended bus transfers.
 
 - **Digital ticketing (core product).** Students buy a ticket, pay (Novac-ready, mock in dev),
   receive a secure QR ticket, and redeem it by scanning.
+- **Multi-provider transport discovery.** Students browse campus buses, Town-Gboro, cabs and keke
+  by provider, with boarding station, destination, verified fares and freshness-labelled
+  availability. Providers report service status and vehicle counts from an authorised console.
 - **Operator validation.** Operators check in against a bus and station (saved server-side), scan a
   QR (or enter a code), and get high-contrast boarding / drop-off results. Every transition is
   enforced by the backend.
@@ -209,7 +212,8 @@ ticket code.
 ## Data model (highlights)
 
 `users`, `stations`, `routes`, `ticket_prices`, `payments`, `tickets`, `ticket_validations`,
-`vehicles`, `queue_observations`, `deployments`, `deployment_events`, `bus_events`, `audit_logs`.
+`vehicles`, `queue_observations`, `deployments`, `deployment_events`, `bus_events`, `audit_logs`,
+`transport_providers`, `transport_services`.
 
 Key rules:
 
@@ -251,6 +255,22 @@ GET  /api/v1/station-demand
 
 GET  /api/v1/operator/assignment  PUT /api/v1/operator/assignment
 DELETE /api/v1/operator/assignment
+
+GET  /api/v1/transport/services?originStationId=&destinationStationId=&category=&providerId=
+GET  /api/v1/transport/providers
+
+GET  /api/v1/coordination/overview
+GET  /api/v1/coordination/recommendations?status=&priority=&type=&stationId=&limit=&offset=
+GET  /api/v1/coordination/recommendations/:id
+GET  /api/v1/coordination/stations/:id/pressure
+POST /api/v1/coordination/recommendations/:id/{dismiss|resolve}
+
+GET  /api/v1/provider/profile
+POST /api/v1/provider/providers        PATCH /api/v1/provider/providers/:id
+GET  /api/v1/provider/services
+POST /api/v1/provider/services
+PATCH /api/v1/provider/services/:id
+PATCH /api/v1/provider/services/:id/status
 
 GET  /api/v1/vehicles?status=&stationId=     PATCH /api/v1/vehicles/:id/status
 GET  /api/v1/fleet/overview

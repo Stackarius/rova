@@ -66,6 +66,12 @@ func (h *queueHub) publish(stationID string) {
 	}
 }
 
+// streamWriteWindow bounds how long one SSE write may block. The HTTP server
+// keeps its 30s WriteTimeout for ordinary requests; a stream refreshes its own
+// deadline before every write instead of clearing it, so a live stream keeps
+// going while a dead connection still times out.
+const streamWriteWindow = 2 * time.Minute
+
 // handleQueueStream streams queue-change signals over server-sent events.
 // Auth uses the normal bearer header (the web client reads the stream with
 // fetch, not EventSource, so it can send it).
@@ -75,16 +81,6 @@ func (s *Server) handleQueueStream(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, httpx.BadRequest("invalid station id"))
 		return
 	}
-	flusher, ok := w.(http.Flusher)
-	if !ok {
-		httpx.Error(w, httpx.NewError(http.StatusInternalServerError, "STREAM_UNSUPPORTED", "streaming is not supported"))
-		return
-	}
-
-	w.Header().Set("Content-Type", "text/event-stream")
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("Connection", "keep-alive")
-	w.Header().Set("X-Accel-Buffering", "no")
 
 	events, unsubscribe, ok := s.queueHub.subscribe(stationID, currentUser(r).ID)
 	if !ok {
@@ -94,8 +90,30 @@ func (s *Server) handleQueueStream(w http.ResponseWriter, r *http.Request) {
 	}
 	defer unsubscribe()
 
-	fmt.Fprintf(w, "event: ready\ndata: {\"stationId\":%q}\n\n", stationID)
-	flusher.Flush()
+	// Probe without writing: a failed Flush after the first event could no
+	// longer produce a proper error response.
+	if !httpx.SupportsFlush(w) {
+		httpx.Error(w, httpx.NewError(http.StatusInternalServerError, "STREAM_UNSUPPORTED", "streaming is not supported"))
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+
+	rc := http.NewResponseController(w)
+	write := func(chunk string) bool {
+		_ = rc.SetWriteDeadline(time.Now().Add(streamWriteWindow))
+		if _, err := fmt.Fprint(w, chunk); err != nil {
+			return false
+		}
+		return rc.Flush() == nil
+	}
+
+	if !write(fmt.Sprintf("event: ready\ndata: {\"stationId\":%q}\n\n", stationID)) {
+		return
+	}
 
 	keepAlive := time.NewTicker(20 * time.Second)
 	defer keepAlive.Stop()
@@ -104,11 +122,13 @@ func (s *Server) handleQueueStream(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 		case <-events:
-			fmt.Fprintf(w, "event: queue\ndata: {\"stationId\":%q}\n\n", stationID)
-			flusher.Flush()
+			if !write(fmt.Sprintf("event: queue\ndata: {\"stationId\":%q}\n\n", stationID)) {
+				return
+			}
 		case <-keepAlive.C:
-			fmt.Fprint(w, ": ping\n\n")
-			flusher.Flush()
+			if !write(": ping\n\n") {
+				return
+			}
 		}
 	}
 }

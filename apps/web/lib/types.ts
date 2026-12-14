@@ -22,6 +22,10 @@ export type DeploymentStatus =
 export type ValidationType = "BOARDING" | "DROPOFF";
 export type Freshness = "RECENT" | "AGING" | "STALE" | "NO_DATA";
 
+export type TransportCategory = "CAMPUS_BUS" | "TOWN_GBORO" | "CAB" | "KEKE" | "OTHER";
+export type TransportAvailability = "AVAILABLE" | "LIMITED" | "UNAVAILABLE" | "UNKNOWN";
+export type TransportServiceStatus = "AVAILABLE" | "LIMITED" | "UNAVAILABLE";
+
 export interface User {
   id: string;
   name: string;
@@ -329,4 +333,179 @@ export interface AppNotification {
   priority: "LOW" | "NORMAL" | "HIGH" | "CRITICAL";
   readAt?: string;
   createdAt: string;
+}
+
+export interface TransportProvider {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  contactPhone: string;
+  active: boolean;
+  isDemo: boolean;
+  serviceCount: number;
+  categories: TransportCategory[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TransportService {
+  id: string;
+  providerId: string;
+  providerName: string;
+  providerDescription?: string;
+  providerIsDemo: boolean;
+  name: string;
+  category: TransportCategory;
+  originStationId: string;
+  originStationName?: string;
+  destinationStationId: string;
+  destinationStationName?: string;
+  routeId?: string;
+  fareKobo: number | null;
+  fareVerified: boolean;
+  capacity: number | null;
+  vehiclesAvailable: number;
+  reportedStatus: TransportServiceStatus;
+  availability: TransportAvailability;
+  statusNote: string;
+  statusUpdatedAt: string | null;
+  freshness: Freshness;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProviderProfile {
+  provider: TransportProvider | null;
+  providers: TransportProvider[];
+  canManageAll: boolean;
+}
+
+export type CoordinationType =
+  | "INCREASE_CAPACITY"
+  | "REVIEW_VEHICLE_ALLOCATION"
+  | "INVESTIGATE_SERVICE_DISRUPTION"
+  | "REVIEW_ROUTE_COVERAGE"
+  | "REQUEST_PROVIDER_UPDATE";
+export type CoordinationPriority = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
+export type CoordinationStatus = "OPEN" | "DISMISSED" | "RESOLVED" | "EXPIRED";
+export type CoordinationConfidence = "HIGH" | "MEDIUM" | "LOW";
+
+export interface CoordinationEvidence {
+  dataSources?: string[];
+  limitations?: string[];
+  confidenceReasons?: string[];
+  queueSize?: number;
+  reportedQueueSize?: number;
+  activeCheckIns?: number;
+  queueTrend?: string;
+  waitMinutes?: number;
+  waitAvailable?: boolean;
+  arrivalsPerMinute?: number;
+  boardingsLastHour?: number;
+  availableVehicles?: number;
+  averageCapacity?: number;
+  managedCapacity?: number;
+  observationAgeMinutes?: number;
+  observationFreshness?: string;
+  observationSource?: string;
+  observationVerified?: boolean;
+  donorStationName?: string;
+  receiverWaitMinutes?: number;
+  donorWaitMinutes?: number;
+  suggestedVehicleRegistration?: string;
+  managedFleetOnly?: boolean;
+  allocationReason?: string;
+  warnings?: string[];
+  serviceName?: string;
+  providerName?: string;
+  providerIsDemo?: boolean;
+  serviceAvailability?: string;
+  serviceFreshness?: string;
+  serviceStatusUpdatedAt?: string;
+  previousStatus?: string;
+  unavailableReports?: number;
+  staleServices?: number;
+  totalServices?: number;
+  missingCapacity?: number;
+  missingStatus?: number;
+  oldestStatusUpdateAt?: string;
+  routeName?: string;
+  originQueueSize?: number;
+  destinationQueueSize?: number;
+  matchingServices?: number;
+  availableServices?: number;
+}
+
+export interface CoordinationRecommendation {
+  id: string;
+  recommendationType: CoordinationType;
+  priority: CoordinationPriority;
+  title: string;
+  description: string;
+  suggestedAction: string;
+  affectedStationId?: string;
+  affectedStationName?: string;
+  affectedRouteId?: string;
+  affectedRouteName?: string;
+  affectedProviderId?: string;
+  affectedProviderName?: string;
+  evidence: CoordinationEvidence;
+  confidence: number;
+  confidenceLevel: CoordinationConfidence;
+  status: CoordinationStatus;
+  generatedAt: string;
+  updatedAt: string;
+  expiresAt?: string;
+  resolvedAt?: string;
+  statusNote?: string;
+}
+
+export interface CoordinationOverviewCounts {
+  open: number;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  providerUpdates: number;
+  stationsUnderPressure: number;
+  allocationReviews: number;
+}
+
+export interface StationServiceSummary {
+  id: string;
+  name: string;
+  providerName: string;
+  category: TransportCategory;
+  availability: TransportAvailability;
+  freshness: Freshness;
+  vehiclesAvailable: number;
+  capacity: number | null;
+  statusUpdatedAt?: string;
+  endpoint: "ORIGIN" | "DESTINATION" | "BOTH";
+}
+
+export interface StationPressure {
+  stationId: string;
+  stationName: string;
+  queueSize: number;
+  reportedQueueSize: number;
+  hasObservation: boolean;
+  activeCheckIns: number;
+  freshness: Freshness;
+  ageMinutes: number;
+  activity: "GROWING" | "STABLE" | "SHRINKING";
+  waitEstimate: WaitEstimate;
+  confidenceLevel: CoordinationConfidence;
+  confidenceScore: number;
+  confidenceReasons: string[];
+  availableManagedVehicles: number;
+  averageCapacity: number;
+  managedCapacity: number;
+  arrivalsPerMinute: number;
+  boardingsLastHour: number;
+  band: "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
+  limitations: string[];
+  services: StationServiceSummary[];
 }

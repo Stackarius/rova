@@ -23,7 +23,15 @@ import type {
   Role,
   Wallet,
   WalletTransaction,
-  AppNotification
+  AppNotification,
+  ProviderProfile,
+  TransportCategory,
+  TransportProvider,
+  TransportService,
+  TransportServiceStatus,
+  CoordinationRecommendation,
+  CoordinationOverviewCounts,
+  StationPressure
 } from "./types";
 
 // Default to same-origin requests. The Next.js server proxies /api to the Go API
@@ -247,6 +255,72 @@ export const api = {
   },  routes: {
     list: () => request<{ routes: Route[] }>("/api/v1/routes")
   },
+  transport: {
+    services: (params?: {
+      originStationId?: string;
+      destinationStationId?: string;
+      category?: TransportCategory | "";
+      providerId?: string;
+    }) => {
+      const q = new URLSearchParams();
+      if (params?.originStationId) q.set("originStationId", params.originStationId);
+      if (params?.destinationStationId) q.set("destinationStationId", params.destinationStationId);
+      if (params?.category) q.set("category", params.category);
+      if (params?.providerId) q.set("providerId", params.providerId);
+      const qs = q.toString();
+      return request<{ services: TransportService[]; generatedAt: string }>(
+        `/api/v1/transport/services${qs ? `?${qs}` : ""}`
+      );
+    },
+    providers: () => request<{ providers: TransportProvider[] }>("/api/v1/transport/providers")
+  },
+  provider: {
+    profile: () => request<ProviderProfile>("/api/v1/provider/profile"),
+    createProvider: (body: { name: string; description?: string; contactPhone?: string }) =>
+      request<{ provider: TransportProvider }>("/api/v1/provider/providers", { method: "POST", body }),
+    updateProvider: (
+      id: string,
+      body: { name?: string; description?: string; contactPhone?: string; active?: boolean }
+    ) =>
+      request<{ provider: TransportProvider }>(`/api/v1/provider/providers/${id}`, {
+        method: "PATCH",
+        body
+      }),
+    services: () => request<{ services: TransportService[] }>("/api/v1/provider/services"),
+    createService: (body: {
+      providerId?: string;
+      name: string;
+      category: TransportCategory;
+      originStationId: string;
+      destinationStationId: string;
+      routeId?: string;
+      fareKobo?: number;
+      capacity?: number;
+    }) => request<{ service: TransportService }>("/api/v1/provider/services", { method: "POST", body }),
+    updateService: (
+      id: string,
+      body: {
+        name?: string;
+        category?: TransportCategory;
+        originStationId?: string;
+        destinationStationId?: string;
+        routeId?: string;
+        fareKobo?: number;
+        clearFare?: boolean;
+        capacity?: number;
+        active?: boolean;
+        fareVerified?: boolean;
+      }
+    ) => request<{ service: TransportService }>(`/api/v1/provider/services/${id}`, { method: "PATCH", body }),
+    updateStatus: (
+      id: string,
+      body: { vehiclesAvailable?: number; serviceStatus?: TransportServiceStatus; capacity?: number; statusNote?: string }
+    ) =>
+      request<{ service: TransportService }>(`/api/v1/provider/services/${id}/status`, {
+        method: "PATCH",
+        body
+      })
+  },
   operator: {
     getAssignment: () =>
       request<{ assignment: OperatorAssignment | null }>("/api/v1/operator/assignment"),
@@ -362,6 +436,52 @@ export const api = {
     list: () =>
       request<{ recommendations: Recommendation[]; generatedAt: string; disclaimer: string }>(
         "/api/v1/allocations/recommendations"
+      )
+  },
+  coordination: {
+    overview: () =>
+      request<{
+        overview: CoordinationOverviewCounts;
+        recommendations: CoordinationRecommendation[];
+        evaluatedAt: string;
+      }>("/api/v1/coordination/overview"),
+    recommendations: (params?: {
+      status?: string;
+      priority?: string;
+      type?: string;
+      stationId?: string;
+      limit?: number;
+      offset?: number;
+    }) => {
+      const q = new URLSearchParams();
+      if (params?.status) q.set("status", params.status);
+      if (params?.priority) q.set("priority", params.priority);
+      if (params?.type) q.set("type", params.type);
+      if (params?.stationId) q.set("stationId", params.stationId);
+      if (params?.limit) q.set("limit", String(params.limit));
+      if (params?.offset) q.set("offset", String(params.offset));
+      const qs = q.toString();
+      return request<{
+        recommendations: CoordinationRecommendation[];
+        total: number;
+        limit: number;
+        offset: number;
+        hasMore: boolean;
+      }>(`/api/v1/coordination/recommendations${qs ? `?${qs}` : ""}`);
+    },
+    get: (id: string) =>
+      request<{ recommendation: CoordinationRecommendation }>(`/api/v1/coordination/recommendations/${id}`),
+    stationPressure: (stationId: string) =>
+      request<{ pressure: StationPressure }>(`/api/v1/coordination/stations/${stationId}/pressure`),
+    dismiss: (id: string, note?: string) =>
+      request<{ recommendation: CoordinationRecommendation }>(
+        `/api/v1/coordination/recommendations/${id}/dismiss`,
+        { method: "POST", body: { note: note ?? "" } }
+      ),
+    resolve: (id: string, note?: string) =>
+      request<{ recommendation: CoordinationRecommendation }>(
+        `/api/v1/coordination/recommendations/${id}/resolve`,
+        { method: "POST", body: { note: note ?? "" } }
       )
   },
   deployments: {

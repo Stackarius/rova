@@ -94,6 +94,7 @@ type User struct {
 	Email        string    `json:"email"`
 	Role         Role      `json:"role"`
 	StudentID    string    `json:"studentId,omitempty"`
+	ProviderID   string    `json:"providerId,omitempty"`
 	PasswordHash string    `json:"-"`
 	CreatedAt    time.Time `json:"createdAt"`
 }

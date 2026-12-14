@@ -5,25 +5,30 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
-import type { Deployment, Recommendation, StationDemand } from "@/lib/types";
+import type { CoordinationOverviewCounts, CoordinationRecommendation, Deployment, Recommendation, StationDemand, TransportService } from "@/lib/types";
 import { formatWait, freshnessLabel, timeAgo } from "@/lib/format";
 import { deploymentNextAction, deploymentStatus, freshnessTone } from "@/lib/status";
 import { Alert, Badge, Button, Card, CardBody, ScreenHeader, Skeleton, Stat } from "@/components/ui";
+import { RecommendationCard as IntelligenceCard } from "@/features/coordination/recommendations";
 
 export default function CoordinatorOverviewPage() {
   const { data, loading, error, reload } = useAsync(async () => {
-    const [fleet, demand, recs, deployments] = await Promise.all([
+    const [fleet, demand, recs, deployments, transport, intelligence] = await Promise.all([
       api.fleet.overview(),
       api.demand.list(),
       api.allocations.list(),
-      api.deployments.list()
+      api.deployments.list(),
+      api.transport.services(),
+      api.coordination.overview()
     ]);
     return {
       fleet,
       demand: demand.stations,
       recommendations: recs.recommendations,
       generatedAt: recs.generatedAt,
-      deployments: deployments.deployments
+      deployments: deployments.deployments,
+      transport: transport.services,
+      intelligence
     };
   }, []);
 
@@ -83,6 +88,8 @@ export default function CoordinatorOverviewPage() {
         )}
       </div>
 
+      <IntelligenceSection data={data?.intelligence} loading={loading} />
+
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Attention */}
         <section>
@@ -131,6 +138,17 @@ export default function CoordinatorOverviewPage() {
         </section>
       </div>
 
+      {/* Transport availability */}
+      <section>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Transport availability</h2>
+          <Link href="/coordinator/transport" className="text-xs font-semibold underline">
+            Manage providers
+          </Link>
+        </div>
+        <TransportAvailability services={data?.transport ?? []} loading={loading} />
+      </section>
+
       {/* Recommendations */}
       <section>
         <div className="mb-3 flex items-center justify-between">
@@ -162,8 +180,119 @@ export default function CoordinatorOverviewPage() {
   );
 }
 
-function AttentionRow({ station }: { station: StationDemand }) {
-  const w = station.waitEstimate;
+const AVAILABILITY_ORDER: Record<string, number> = { UNKNOWN: 0, UNAVAILABLE: 1, LIMITED: 2, AVAILABLE: 3 };
+
+function TransportAvailability({ services, loading }: { services: TransportService[]; loading: boolean }) {
+  if (loading) return <Skeleton className="h-40 w-full rounded-2xl" />;
+  if (services.length === 0) {
+    return (
+      <div className="rounded-2xl border border-line bg-white p-6 text-sm text-ink-muted">
+        No transport providers have listed services yet.
+      </div>
+    );
+  }
+  const counts = services.reduce<Record<string, number>>((acc, s) => {
+    acc[s.availability] = (acc[s.availability] ?? 0) + 1;
+    return acc;
+  }, {});
+  const sorted = [...services].sort(
+    (a, b) =>
+      (AVAILABILITY_ORDER[a.availability] ?? 9) - (AVAILABILITY_ORDER[b.availability] ?? 9) ||
+      a.providerName.localeCompare(b.providerName)
+  );
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <Badge tone="success">{counts.AVAILABLE ?? 0} available</Badge>
+        <Badge tone="warn">{counts.LIMITED ?? 0} limited</Badge>
+        <Badge tone="danger">{counts.UNAVAILABLE ?? 0} unavailable</Badge>
+        <Badge tone="outline">{counts.UNKNOWN ?? 0} stale / unknown</Badge>
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-line bg-white">
+        {sorted.slice(0, 6).map((s) => (
+          <div key={s.id} className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-2.5 last:border-b-0">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">
+                {s.providerName} · {s.name}
+              </p>
+              <p className="truncate text-xs text-ink-muted">
+                {s.originStationName} → {s.destinationStationName} · {s.vehiclesAvailable} vehicle
+                {s.vehiclesAvailable === 1 ? "" : "s"} · {timeAgo(s.statusUpdatedAt)}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {s.providerIsDemo && <Badge tone="outline">Demo</Badge>}
+              <Badge
+                tone={
+                  s.availability === "AVAILABLE"
+                    ? "success"
+                    : s.availability === "LIMITED"
+                      ? "warn"
+                      : s.availability === "UNAVAILABLE"
+                        ? "danger"
+                        : "outline"
+                }
+              >
+                {s.availability === "UNKNOWN" ? "Stale" : s.availability.charAt(0) + s.availability.slice(1).toLowerCase()}
+              </Badge>
+            </div>
+          </div>
+        ))}
+      </div>
+      {sorted.length > 6 && <p className="text-[11px] text-ink-muted">+{sorted.length - 6} more services</p>}
+    </div>
+  );
+}
+
+function IntelligenceSection({
+  data,
+  loading
+}: {
+  data?: { overview: CoordinationOverviewCounts; recommendations: CoordinationRecommendation[] };
+  loading: boolean;
+}) {
+  if (loading && !data) return <Skeleton className="h-52 w-full rounded-2xl" />;
+  const counts = data?.overview;
+  const top = data?.recommendations ?? [];
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Intelligence</h2>
+        <Link href="/coordinator/recommendations" className="text-xs font-semibold underline">
+          All recommendations
+        </Link>
+      </div>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat
+          label="Open"
+          value={counts?.open ?? 0}
+          hint={`${counts?.critical ?? 0} critical · ${counts?.high ?? 0} high`}
+          tone={(counts?.critical ?? 0) > 0 ? "danger" : "default"}
+        />
+        <Stat label="Stations under pressure" value={counts?.stationsUnderPressure ?? 0} hint="Open recommendations" />
+        <Stat
+          label="Provider updates"
+          value={counts?.providerUpdates ?? 0}
+          hint="Stale or missing info"
+          tone={(counts?.providerUpdates ?? 0) > 0 ? "warn" : "default"}
+        />
+        <Stat label="Allocation reviews" value={counts?.allocationReviews ?? 0} hint="Managed fleet only" />
+      </div>
+      {top.length > 0 && (
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
+          {top.slice(0, 4).map((rec) => (
+            <IntelligenceCard key={rec.id} rec={rec} dense href="/coordinator/recommendations" />
+          ))}
+        </div>
+      )}
+      <p className="mt-2 text-[11px] text-ink-muted">
+        ROVA recommends from reported data; it never dispatches vehicles or changes provider availability.
+      </p>
+    </section>
+  );
+}
+
+function AttentionRow({ station }: { station: StationDemand }) {  const w = station.waitEstimate;
   const high = w.pointMinutes >= 20 || station.freshness === "STALE";
   return (
     <div className="flex items-center justify-between rounded-xl border border-line bg-white px-3.5 py-3">
