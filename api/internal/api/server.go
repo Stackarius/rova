@@ -95,6 +95,7 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("GET /api/v1/stations/{id}/queue/live", s.auth(all, s.handleQueueLive))
 	mux.Handle("GET /api/v1/stations/{id}/queue/stream", s.auth(all, s.handleQueueStream))
 	mux.Handle("GET /api/v1/stations/{id}/queue/me", s.auth(student, s.handleQueueMe))
+	mux.Handle("GET /api/v1/queue/history", s.auth(student, s.handleQueueHistory))
 	mux.Handle("PATCH /api/v1/queue/check-ins/{id}/position", s.authLimited(student, s.handleCorrectQueuePosition))
 
 	// Mobility wallet (student)

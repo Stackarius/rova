@@ -543,6 +543,51 @@ func (s *Server) handleQueueMe(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, http.StatusOK, map[string]any{"me": me})
 }
 
+// handleQueueHistory returns the student's ended check-ins (left, boarded or
+// expired) so the queue card can still be created after the queue is over.
+func (s *Server) handleQueueHistory(w http.ResponseWriter, r *http.Request) {
+	u := currentUser(r)
+	limit := queryInt(r, "limit", 10, 1, 50)
+
+	rows, err := s.pool.Query(r.Context(),
+		`SELECT c.id, c.queue_session_id, c.station_id, st.name, c.status,
+		        c.sort_key::int, c.joined_at,
+		        GREATEST(c.sort_key, COALESCE((
+		          SELECT MAX(e.new_position) FROM queue_position_events e
+		          WHERE e.check_in_id=c.id AND e.event_type='JOINED'), 0))::int,
+		        COALESCE((
+		          SELECT MAX(e.created_at) FROM queue_position_events e
+		          WHERE e.check_in_id=c.id AND e.event_type IN ('LEFT','BOARDED','EXPIRED')),
+		          c.updated_at)
+		   FROM queue_check_ins c
+		   JOIN stations st ON st.id=c.station_id
+		  WHERE c.user_id=$1 AND c.status<>'ACTIVE'
+		  ORDER BY c.joined_at DESC
+		  LIMIT $2`,
+		u.ID, limit)
+	if err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	defer rows.Close()
+
+	history := []domain.QueueHistoryEntry{}
+	for rows.Next() {
+		var entry domain.QueueHistoryEntry
+		if err := rows.Scan(&entry.CheckInID, &entry.SessionID, &entry.StationID, &entry.StationName,
+			&entry.Status, &entry.Position, &entry.JoinedAt, &entry.QueueSize, &entry.EndedAt); err != nil {
+			httpx.Error(w, err)
+			return
+		}
+		history = append(history, entry)
+	}
+	if err := rows.Err(); err != nil {
+		httpx.Error(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"history": history})
+}
+
 func activeQueueSession(ctx context.Context, tx pgx.Tx, stationID string) (string, error) {
 	var sessionID string
 	err := tx.QueryRow(ctx,
