@@ -30,7 +30,9 @@ func IsStale(age time.Duration) bool {
 }
 
 // EstimateQueueDistance returns a deliberately approximate range. It is based
-// only on estimated queue position and configurable person spacing.
+// only on estimated queue position and configurable person spacing. The default
+// spacing of 0.8 m is roughly one footstep between riders; the range widens
+// because a line bunches up when it moves and spreads out when it stalls.
 func EstimateQueueDistance(position int, spacingMetres float64) (float64, float64) {
 	if position < 1 {
 		return 0, 0
@@ -51,11 +53,18 @@ const (
 	spacingSensitivity              = 0.3
 	spacingMultiplierFloor          = 0.7
 	spacingMultiplierCeiling        = 1.3
+	// calibrationTrustBoardings is the count at which a calibration adjustment
+	// is fully trusted. Below it the adjustment is shrunk toward the base
+	// spacing, because a handful of boardings cannot distinguish a fast line
+	// from a lucky minute.
+	calibrationTrustBoardings = 12.0
 )
 
 // CalibrateSpacing adjusts the assumed distance between riders using observed
-// boarding throughput. A fast-moving line is denser; a slow one spreads out.
-// It returns the base spacing unchanged when there is not enough recent data.
+// boarding throughput. Riders stand about a footstep apart, but a fast-moving
+// line closes ranks while a slow one spreads out, so the spacing follows the
+// observed speed. It returns the base spacing unchanged when there is not
+// enough recent data.
 func CalibrateSpacing(baseMetres float64, boardings int, windowMinutes, baselinePerHour float64) (float64, bool) {
 	if baseMetres <= 0 {
 		baseMetres = 0.8
@@ -67,7 +76,8 @@ func CalibrateSpacing(baseMetres float64, boardings int, windowMinutes, baseline
 		return baseMetres, false
 	}
 	observedPerHour := float64(boardings) / windowMinutes * 60
-	multiplier := 1 - spacingSensitivity*(observedPerHour/baselinePerHour-1)
+	trust := math.Min(1, float64(boardings)/calibrationTrustBoardings)
+	multiplier := 1 - spacingSensitivity*(observedPerHour/baselinePerHour-1)*trust
 	if multiplier < spacingMultiplierFloor {
 		multiplier = spacingMultiplierFloor
 	}

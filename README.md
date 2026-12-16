@@ -347,13 +347,22 @@ the full deployment lifecycle and role enforcement. It runs in CI against a Post
   coverage lives in `scripts/e2e.mjs`.
 
 Queue position intelligence: students can join, leave, renew and correct their estimated
-position at a station, and a boarding scan removes their check-in. Queue length starts from
-`QUEUE_SPACING_METRES` (default 0.8 m) and is calibrated from boardings observed in the last
-hour relative to `QUEUE_BASELINE_BOARDINGS_PER_HOUR` (default 40): a faster-moving line is
-treated as denser. Confidence is a 0-100 score combining observation freshness and
-verification, live check-ins, calibration data and agreement between reported and checked-in
-sizes, exposed as HIGH/MEDIUM/LOW with reasons. It remains a heuristic estimate, not exact
-physical tracking.
+position at a station, and a boarding scan removes their check-in. The live queue estimate is
+now produced by the `internal/queueest` estimator: a Kalman state fuses the latest human count
+(verified counts trusted more than student counts) with tracked check-ins as a floor, subtracts
+boardings recorded after that count exactly, adds untracked arrivals at the observed join rate
+and folds the drift between successive counts back in. The wait is a discrete bus simulation
+(rider boards the first bus whose carried load reaches them) whose service rate is learned from
+boardings over both a one-hour and a 20-minute window, so a line that suddenly speeds up or
+stalls is followed sooner; when buses are available their capacity is blended in. Queue length
+starts from `QUEUE_SPACING_METRES` (default 0.8 m, about one footstep) and is calibrated from
+boarding throughput relative to `QUEUE_BASELINE_BOARDINGS_PER_HOUR` (default 40) - a
+faster-moving line closes ranks, a slow one spreads out - with the adjustment shrunk toward the
+base spacing while boardings are few. Confidence is a 0-100 score combining observation
+freshness and verification, live check-ins, calibration data and agreement between reported and
+checked-in sizes, exposed as HIGH/MEDIUM/LOW with reasons. The estimator is rebuilt per request
+from current rows and recent events (no state is persisted between polls, so drift learning
+does not carry over), and it remains a heuristic estimate, not exact physical tracking.
 
 Housekeeping runs in the background while the API is up: ACTIVE tickets past their validity
 window become EXPIRED and stuck PENDING checkouts become ABANDONED (every 5 minutes, plus

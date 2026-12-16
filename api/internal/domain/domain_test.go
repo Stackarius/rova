@@ -119,6 +119,16 @@ func TestCalibrateSpacing(t *testing.T) {
 	if slow <= 0.8 || slow > 0.8*1.3 {
 		t.Fatalf("expected wider capped spacing for slow boarding, got %.2f", slow)
 	}
+	// Four boardings are weak evidence: the adjustment is shrunk toward the
+	// base spacing instead of swinging the full amount.
+	if slow > 0.95 {
+		t.Fatalf("expected a shrunk adjustment for few boardings, got %.2f", slow)
+	}
+	// With plenty of boardings the same rate moves spacing further.
+	many, _ := CalibrateSpacing(0.8, 40, 60, 400)
+	if many <= slow {
+		t.Fatalf("more evidence should adjust further: many=%.2f slow=%.2f", many, slow)
+	}
 }
 
 func TestScoreQueueConfidence(t *testing.T) {

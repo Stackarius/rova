@@ -629,7 +629,6 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		return domain.QueueLive{}, err
 	}
 	activeCount := line.ActiveCount
-	queueSize := line.size()
 
 	ageMinutes := 999999
 	freshness := "NO_DATA"
@@ -648,23 +647,15 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		RecentBoardings: boardings,
 	})
 
+	signals := loadQueueSignals(ctx, tx, stationID)
+
 	activity := "STABLE"
-	rows, err := tx.Query(ctx,
-		`SELECT queue_size FROM queue_observations
-		 WHERE station_id=$1 ORDER BY observed_at DESC LIMIT 2`,
-		stationID)
-	if err == nil {
-		sizes := []int{}
-		for rows.Next() {
-			var size int
-			if rows.Scan(&size) == nil {
-				sizes = append(sizes, size)
-			}
-		}
-		rows.Close()
-		if len(sizes) >= 2 {
-			activity = domain.QueueActivity(sizes)
-		}
+	sizes := make([]int, 0, len(signals.Points))
+	for _, point := range signals.Points {
+		sizes = append(sizes, point.Size)
+	}
+	if len(sizes) >= 2 {
+		activity = domain.QueueActivity(sizes)
 	}
 
 	var availableBuses, avgCapacity int
@@ -673,7 +664,16 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		 WHERE current_station_id=$1 AND active_deployment_id IS NULL
 		   AND status IN ('AT_HOME_STATION','BOARDING','FULL')`,
 		stationID).Scan(&availableBuses, &avgCapacity)
-	wait := domain.EstimateWait(queueSize, availableBuses, avgCapacity, boardings)
+	estimate := estimateLiveQueue(queueEstimateInput{
+		Now:            time.Now(),
+		Line:           line,
+		Signals:        signals,
+		AvailableBuses: availableBuses,
+		AvgCapacity:    avgCapacity,
+		Params:         s.queueEstimateParams(),
+	})
+	queueSize := estimate.Size
+	wait := estimate.Wait
 
 	participantRows, err := tx.Query(ctx,
 		`SELECT id, sort_key::int, joined_at, user_id
@@ -714,8 +714,8 @@ func (s *Server) buildQueueLive(ctx context.Context, tx pgx.Tx, sessionID, stati
 		StationID:          stationID,
 		StationName:        stationName,
 		EstimatedQueueSize: queueSize,
-		QueueLengthMinM:    roundQueueMetres(float64(queueSize) * spacing * 0.75),
-		QueueLengthMaxM:    roundQueueMetres(float64(queueSize) * spacing * 1.25),
+		QueueLengthMinM:    roundQueueMetres(estimate.MinSize * spacing),
+		QueueLengthMaxM:    roundQueueMetres(estimate.MaxSize * spacing),
 		SpacingMetres:      spacing,
 		SpacingCalibrated:  calibrated,
 		BoardingsLastHour:  boardings,
