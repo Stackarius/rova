@@ -164,7 +164,8 @@ func (s *Server) handleGetWalletTransaction(w http.ResponseWriter, r *http.Reque
 }
 
 type fundWalletRequest struct {
-	AmountKobo int64 `json:"amountKobo"`
+	AmountKobo int64  `json:"amountKobo"`
+	Passcode   string `json:"passcode"`
 }
 
 func (s *Server) handleFundWallet(w http.ResponseWriter, r *http.Request) {
@@ -178,6 +179,9 @@ func (s *Server) handleFundWallet(w http.ResponseWriter, r *http.Request) {
 	if req.AmountKobo < min || req.AmountKobo > max {
 		httpx.Error(w, httpx.BadRequest(fmt.Sprintf(
 			"amount must be between ₦%.0f and ₦%.0f", float64(min)/100, float64(max)/100)))
+		return
+	}
+	if !s.requireTransactionPasscode(w, r, req.Passcode) {
 		return
 	}
 
@@ -342,6 +346,7 @@ func (s *Server) handleMockConfirmWalletFunding(w http.ResponseWriter, r *http.R
 type walletTicketPurchaseRequest struct {
 	TicketPriceID  string `json:"ticketPriceId"`
 	IdempotencyKey string `json:"idempotencyKey"`
+	Passcode       string `json:"passcode"`
 }
 
 func (s *Server) handleWalletTicketPurchase(w http.ResponseWriter, r *http.Request) {
@@ -357,6 +362,9 @@ func (s *Server) handleWalletTicketPurchase(w http.ResponseWriter, r *http.Reque
 	}
 	if len(req.IdempotencyKey) > 128 {
 		httpx.Error(w, httpx.BadRequest("idempotencyKey is too long"))
+		return
+	}
+	if !s.requireTransactionPasscode(w, r, req.Passcode) {
 		return
 	}
 

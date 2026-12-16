@@ -24,7 +24,11 @@ fleet distribution and recommended bus transfers.
   QR (or enter a code), and get high-contrast boarding / drop-off results. Every transition is
   enforced by the backend.
 - **Stations & queue intelligence.** Manually reported queue observations with explicit source and
-  freshness (Recent / Aging / Stale), plus an explainable wait-time estimate.
+  freshness (Recent / Aging / Stale), a live per-station line estimate fused from reports and
+  check-ins, and an explainable wait-time estimate from a discrete bus simulation.
+- **Transaction passcode.** A short PIN (bcrypt-hashed, with a brief lockout after repeated wrong
+  entries) authorizes wallet funding, wallet ticket purchases and checkout initialization. It is
+  set or changed from Profile & settings.
 - **Fleet management.** Buses have a permanent **home station** and a **current station**, separate
   operational status, and temporary deployments that always return home.
 - **Allocation recommendations.** A transparent, rule-based engine recommends transfers. It never
@@ -188,6 +192,9 @@ ticket code.
 ## Security model
 
 - Passwords hashed with **bcrypt**.
+- **Transaction passcode** (bcrypt-hashed, 4-6 digits) required for wallet funding, wallet ticket
+  purchases and checkout initialization; five wrong entries lock it for five minutes. Setting the
+  first passcode (or resetting one) requires the account password.
 - JWT (HS256) bearer tokens with configurable TTL.
 - **Role-based authorization enforced on the backend** for every protected route.
 - SQL access via **pgx parameterised queries** (no string interpolation of user input).
@@ -231,6 +238,8 @@ Key rules:
 GET  /health
 
 POST /api/v1/auth/register        POST /api/v1/auth/login        GET /api/v1/auth/me
+POST /api/v1/auth/change-password
+GET  /api/v1/auth/transaction-passcode   POST /api/v1/auth/transaction-passcode
 
 GET  /api/v1/ticket-prices
 GET  /api/v1/stations

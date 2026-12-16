@@ -7,7 +7,8 @@ import { useState } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError } from "@/lib/api";
 import { formatNaira } from "@/lib/format";
-import { Alert, Spinner } from "@/components/ui";
+import { Spinner } from "@/components/ui";
+import { PasscodeSheet } from "@/features/auth/passcode-sheet";
 
 const QUICK_AMOUNTS = [20000, 50000, 100000, 200000]; // kobo
 
@@ -16,19 +17,17 @@ export default function FundWalletPage() {
   const { data, loading } = useAsync(() => api.wallet.get(), [], { cacheKey: "wallet" });
   const [amount, setAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
+  const [passcodeOpen, setPasscodeOpen] = useState(false);
 
   const min = data?.limits.minFundingKobo ?? 10000;
   const max = data?.limits.maxFundingKobo ?? 5000000;
   const amountKobo = Math.round(Number(amount || "0") * 100);
   const valid = Number.isFinite(amountKobo) && amountKobo >= min && amountKobo <= max;
 
-  async function submit() {
-    if (!valid) return;
+  async function fundWithPasscode(passcode: string) {
     setSubmitting(true);
-    setError("");
     try {
-      const res = await api.wallet.fund(amountKobo);
+      const res = await api.wallet.fund(amountKobo, passcode);
       if (res.isMock) {
         router.push(`/app/wallet/fund/result?reference=${encodeURIComponent(res.transaction.reference)}`);
       } else if (res.checkoutUrl) {
@@ -37,7 +36,9 @@ export default function FundWalletPage() {
         router.push(`/app/wallet/fund/result?reference=${encodeURIComponent(res.transaction.reference)}`);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not start funding.");
+      // Rethrown so the passcode sheet can show the reason and stay open.
+      throw err instanceof ApiError ? err : new Error("Could not start funding.");
+    } finally {
       setSubmitting(false);
     }
   }
@@ -106,7 +107,7 @@ export default function FundWalletPage() {
 
         <button
           type="button"
-          onClick={submit}
+          onClick={() => setPasscodeOpen(true)}
           disabled={!valid || submitting}
           className="mt-5 flex h-[52px] w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white disabled:bg-[#647067]"
         >
@@ -118,7 +119,13 @@ export default function FundWalletPage() {
         </button>
       </div>
 
-      {error && <Alert tone="danger">{error}</Alert>}
+      <PasscodeSheet
+        open={passcodeOpen}
+        onClose={() => setPasscodeOpen(false)}
+        onSubmit={fundWithPasscode}
+        title="Fund your wallet"
+        description={`Authorize the ${formatNaira(amountKobo)} top-up.`}
+      />
 
       <p className="px-2 text-center text-[10px] leading-relaxed text-[#647067]">
         You are only credited after the payment is verified server-side with the provider.
