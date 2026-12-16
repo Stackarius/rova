@@ -13,36 +13,23 @@ import {
   Share2,
   TrendingDown,
   TrendingUp,
-  User,
   X
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useAsync } from "@/hooks/use-async";
 import { api, ApiError, streamQueueEvents } from "@/lib/api";
 import type { QueueHistoryEntry, QueueLive, QueueMe, QueueObservation, StationDemand } from "@/lib/types";
 import { formatWait, freshnessLabel, timeAgo } from "@/lib/format";
-import { Alert, Button, Input, Skeleton, cn } from "@/components/ui";
-import { MotionBar, Reveal } from "@/components/motion";
-import { motion } from "framer-motion";
+import { Alert, Input, Skeleton, cn } from "@/components/ui";
 import { QueueCardSheet } from "@/features/queue-card/queue-card";
 import { useEscapeKey } from "@/hooks/use-escape-key";
 
-type QueueLevel = "LOW" | "MODERATE" | "HIGH" | "UNKNOWN";
 type QueueTrend = "increasing" | "improving" | "steady";
 
 interface StationMeta {
-  level: QueueLevel;
   trend: QueueTrend;
   source: string;
-  waitLabel: string;
 }
-
-const JOURNEY_STEPS = [
-  { title: "Active", detail: "Heading to station" },
-  { title: "Next", detail: "Waiting" },
-  { title: "QR scan", detail: "Boarded" },
-  { title: "QR scan", detail: "Arrived" }
-];
 
 const SOURCE_LABELS: Record<string, string> = {
   STUDENT: "Student-reported",
@@ -51,20 +38,21 @@ const SOURCE_LABELS: Record<string, string> = {
   ADMIN: "Admin report"
 };
 
+// Shared type scale for this screen: 11px labels, 13-14px body, one big number.
+const LABEL = "text-[11px] font-semibold uppercase tracking-[0.08em] text-[#647067]";
+const CARD = "rounded-2xl border border-[#D9E3D8] bg-white";
+const PRIMARY =
+  "h-11 rounded-full bg-[#176B52] text-sm font-semibold text-white disabled:bg-[#9AA79F]";
+const SECONDARY =
+  "h-11 rounded-full border border-[#D9E3D8] bg-white text-sm font-semibold text-[#202923]";
+
 export default function StationsPage() {
   const { data, loading, error, reload } = useAsync(async () => {
-    const [demand, stations, observations, tickets] = await Promise.all([
+    const [demand, observations] = await Promise.all([
       api.demand.list(),
-      api.stations.list(),
-      api.queues.list({ limit: 100 }),
-      api.tickets.list(10)
+      api.queues.list({ limit: 100 })
     ]);
-    return {
-      demand: demand.stations,
-      stations: stations.stations,
-      observations: observations.observations,
-      tickets: tickets.tickets
-    };
+    return { demand: demand.stations, observations: observations.observations };
   }, [], { cacheKey: "stations" });
 
   const [selectedId, setSelectedId] = useState("");
@@ -72,10 +60,12 @@ export default function StationsPage() {
 
   const demand = data?.demand ?? [];
   const obsByStation = groupObservations(data?.observations ?? []);
-  const sortedStations = [...demand].sort((a, b) => b.queueSize - a.queueSize);
-  const maxQueue = Math.max(1, ...demand.map((s) => s.queueSize));
-  const selectedStation = demand.find((s) => s.stationId === selectedId) ?? sortedStations[0];
-  const selectedMeta = selectedStation ? stationMeta(selectedStation, obsByStation) : undefined;
+  const byBusiest = [...demand].sort((a, b) => b.queueSize - a.queueSize);
+  const selectedStation = demand.find((s) => s.stationId === selectedId) ?? byBusiest[0];
+  const selectedSource = selectedStation
+    ? stationMeta(selectedStation.stationId, obsByStation).source
+    : "";
+
   const [queueLive, setQueueLive] = useState<QueueLive | null>(null);
   const [queueMe, setQueueMe] = useState<QueueMe | null>(null);
   const [joinConfirm, setJoinConfirm] = useState(false);
@@ -176,7 +166,6 @@ export default function StationsPage() {
         api.queues.live(selectedStation.stationId),
         api.queues.me(selectedStation.stationId)
       ]);
-      // Poll/SSE refreshes only re-render when something actually changed.
       setQueueLive((prev) => (JSON.stringify(prev) === JSON.stringify(live.queue) ? prev : live.queue));
       setQueueMe((prev) => (JSON.stringify(prev) === JSON.stringify(me.me) ? prev : me.me));
     } catch (err) {
@@ -217,29 +206,16 @@ export default function StationsPage() {
     }
   }
 
-  const tickets = data?.tickets ?? [];
-  const activeTicket = tickets.find((t) => t.status === "ACTIVE" || t.status === "IN_USE");
-  const completedTicket = tickets.find((t) => t.status === "REDEEMED");
-  const journeyStep =
-    activeTicket?.status === "IN_USE" ? 3 : activeTicket ? 1 : completedTicket ? 4 : 0;
-
   const alerts = buildAlerts(demand, obsByStation);
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="mt-1 text-[26px] font-bold tracking-[-0.04em] text-[#202923]">Queue intelligence</h1>
-        </div>
-        <button
-          type="button"
-          className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-[#176B52] px-4 text-sm font-bold text-white disabled:bg-[#647067]"
-          disabled={!selectedStation}
-          onClick={() => selectedStation && setReporting(selectedStation)}
-        >
-          <Send className="h-4 w-4" /> Report
-        </button>
-      </div>
+    <div className="space-y-4">
+      <header>
+        <h1 className="text-[26px] font-bold tracking-[-0.04em] text-[#202923]">Queue</h1>
+        <p className="mt-1 max-w-[520px] text-sm leading-relaxed text-[#647067]">
+          Live line estimates per station, built from reports and check-ins.
+        </p>
+      </header>
 
       {error && (
         <Alert tone="danger" title="Couldn’t load queue data">
@@ -251,62 +227,59 @@ export default function StationsPage() {
       )}
 
       {loading ? (
-        <Skeleton className="h-[150px] w-full rounded-[22px]" />
-      ) : selectedStation && selectedMeta ? (
-        <Reveal>
-          <QueueHero
-            station={selectedStation}
-            meta={selectedMeta}
-            journeyStep={journeyStep}
-            hasJourney={Boolean(activeTicket || completedTicket)}
-            onReport={() => setReporting(selectedStation)}
-            stations={sortedStations}
-            onStationChange={setSelectedId}
-          />
-        </Reveal>
+        <div className="space-y-3">
+          <Skeleton className="h-[260px] w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+        </div>
+      ) : selectedStation ? (
+        <QueuePanel
+          station={selectedStation}
+          source={selectedSource}
+          stations={byBusiest}
+          onStationChange={setSelectedId}
+          live={queueLive}
+          me={queueMe}
+          loading={queueActionLoading}
+          error={queueActionError}
+          onJoin={() => setJoinConfirm(true)}
+          onLeave={leaveQueue}
+          onRenew={renewQueue}
+          onCorrect={() => setCorrectionOpen(true)}
+          onReport={() => setReporting(selectedStation)}
+          onShare={() => {
+            setCardHistory(null);
+            setCardOpen(true);
+          }}
+          updatedAt={lastUpdated}
+          streaming={streaming}
+          onRefresh={refreshQueue}
+        />
       ) : (
-        <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
-          <p className="font-semibold">No stations available</p>
-          <p className="mt-1 text-sm text-ink-muted">
+        <div className={cn(CARD, "px-6 py-10 text-center")}>
+          <Bus className="mx-auto h-6 w-6 text-[#647067]" aria-hidden />
+          <p className="mt-3 text-sm font-semibold text-[#202923]">No stations available</p>
+          <p className="mt-1 text-sm text-[#647067]">
             An administrator needs to add stations before queues can be reported.
           </p>
         </div>
       )}
 
-      {selectedStation && (
-        <Reveal delay={0.04}>
-          <QueuePositionPanel
-            station={selectedStation}
-            live={queueLive}
-            me={queueMe}
-            loading={queueActionLoading}
-            error={queueActionError}
-            onJoin={() => setJoinConfirm(true)}
-            onLeave={leaveQueue}
-            onRenew={renewQueue}
-            onCorrect={() => setCorrectionOpen(true)}
-            onShare={() => {
-              setCardHistory(null);
-              setCardOpen(true);
-            }}
-            updatedAt={lastUpdated}
-            streaming={streaming}
-            onRefresh={refreshQueue}
-          />
-        </Reveal>
-      )}
+      {!loading && demand.length > 0 && <QueueAlerts alerts={alerts} />}
 
       {queueHistory.length > 0 && (
-        <Reveal delay={0.06}>
-          <QueueHistoryPanel
-            entries={queueHistory}
-            onShare={(entry) => {
-              setCardHistory(entry);
-              setCardOpen(true);
-            }}
-          />
-        </Reveal>
+        <QueueHistoryPanel
+          entries={queueHistory}
+          onShare={(entry) => {
+            setCardHistory(entry);
+            setCardOpen(true);
+          }}
+        />
       )}
+
+      <p className="pb-2 text-xs leading-relaxed text-[#647067]">
+        Positions are estimates from check-ins and reports, not physical tracking. Confirm at the
+        boarding point.
+      </p>
 
       {(selectedStation || cardHistory) && (
         <QueueCardSheet
@@ -322,56 +295,6 @@ export default function StationsPage() {
           queueUrl={queueLink(cardHistory?.stationId ?? selectedStation?.stationId)}
         />
       )}
-
-      <Reveal delay={0.08}>
-        <section>
-          <div className="flex items-end justify-between gap-2">
-            <div>
-              <h2 className="mt-1 text-lg font-bold tracking-[-0.03em] text-[#202923]">Queue alerts</h2>
-            </div>
-            {alerts.length > 0 && (
-              <span className="rounded-full bg-[#FCEAEA] px-2.5 py-1 text-[9px] font-bold text-[#C43D3D]">
-                {alerts.length} active
-              </span>
-            )}
-          </div>
-
-          <div className="mt-3 space-y-2">
-            {alerts.length === 0 ? (
-              <div className="rounded-[18px] border border-[#E8F5EC] bg-[#E8F5EC] p-4">
-                <p className="text-sm font-bold text-[#16804A]">Conditions look steady</p>
-                <p className="mt-1 text-xs text-[#647067]">No urgent station alerts right now.</p>
-              </div>
-            ) : (
-              alerts.slice(0, 4).map((alert, i) => (
-                <div
-                  key={`${alert.title}-${i}`}
-                  className={cn(
-                    "flex gap-3 rounded-[18px] border p-4",
-                    i === 0
-                      ? "border-[#176B52] bg-[#202923] text-white"
-                      : "border-[#D9E3D8] bg-white text-[#202923]"
-                  )}
-                >
-                  <span className={cn(
-                    "grid h-9 w-9 shrink-0 place-items-center rounded-[10px]",
-                    i === 0 ? "bg-[#176B52] text-white" : "bg-[#EAF2ED] text-[#176B52]"
-                  )}>
-                    <alert.icon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold">{alert.title}</p>
-                    <p className={cn("mt-1 text-xs leading-relaxed", i === 0 ? "text-white/58" : "text-[#647067]")}>
-                      {alert.body}
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
-
-      </Reveal>
 
       {joinConfirm && selectedStation && (
         <JoinQueueModal
@@ -414,10 +337,13 @@ export default function StationsPage() {
   );
 }
 
-/* --------------------------------- Hero ---------------------------------- */
+/* ------------------------------ Live queue ------------------------------- */
 
-function QueuePositionPanel({
+function QueuePanel({
   station,
+  source,
+  stations,
+  onStationChange,
   live,
   me,
   loading,
@@ -426,12 +352,16 @@ function QueuePositionPanel({
   onLeave,
   onRenew,
   onCorrect,
+  onReport,
   onShare,
   updatedAt,
   streaming,
   onRefresh
 }: {
   station: StationDemand;
+  source: string;
+  stations: StationDemand[];
+  onStationChange: (stationId: string) => void;
   live: QueueLive | null;
   me: QueueMe | null;
   loading: boolean;
@@ -440,6 +370,7 @@ function QueuePositionPanel({
   onLeave: () => void;
   onRenew: () => void;
   onCorrect: () => void;
+  onReport: () => void;
   onShare: () => void;
   updatedAt: number | null;
   streaming: boolean;
@@ -447,172 +378,224 @@ function QueuePositionPanel({
 }) {
   const queueSize = live?.estimatedQueueSize ?? station.queueSize;
   const activity = live?.activity ?? "STABLE";
-  const confidence = live?.confidence ?? "LOW";
   const wait = live?.waitEstimate ?? station.waitEstimate;
   const lengthMin = live?.queueLengthMinMetres;
   const lengthMax = live?.queueLengthMaxMetres;
   const currentPosition = me?.active ? me.estimatedPosition : undefined;
   const peopleAhead = me?.active ? me.peopleAhead : undefined;
-  const markerCount = Math.min(10, Math.max(1, queueSize));
-  const tailCount = Math.max(0, queueSize - markerCount);
-  const youBeyondMarkers = currentPosition != null && currentPosition > markerCount;
   const expiresInMin =
     me?.active && me.expiresAt
       ? Math.round((new Date(me.expiresAt).getTime() - Date.now()) / 60000)
       : null;
   const expiringSoon = expiresInMin != null && expiresInMin <= 5;
 
+  const trendLabel = activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Steady";
+  const TrendIcon = activity === "GROWING" ? TrendingUp : activity === "SHRINKING" ? TrendingDown : Minus;
+  const waitLabel = wait.available ? formatWait(wait.minMinutes, wait.maxMinutes) : "Not enough data";
+
   return (
-    <section className="overflow-hidden rounded-[22px] border border-[#D9E3D8] bg-white">
-      <div className="flex items-center justify-between gap-2 border-b border-[#D9E3D8] px-4 py-3 sm:px-5">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">
-            <span className={cn("h-1.5 w-1.5 rounded-full", streaming ? "bg-[#16804A]" : "bg-[#A9650B]")} />
-            Live position
-          </p>
-          <p className="mt-0.5 truncate text-sm font-bold text-[#202923]">{station.stationName}</p>
-          <p className="mt-0.5 text-[9px] text-[#647067]">
-            {streaming ? "Live updates on" : "Reconnecting…"} · {updatedLabel(updatedAt)}
-          </p>
+    <section className={cn(CARD, "overflow-hidden")}>
+      <div className="border-b border-[#E9EDE5] px-4 py-3 sm:px-5">
+        <div className="flex items-center justify-between gap-3">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Station</span>
+            <select
+              value={station.stationId}
+              onChange={(event) => onStationChange(event.target.value)}
+              className="w-full cursor-pointer appearance-none truncate border-0 bg-transparent py-0 pl-0 pr-7 text-base font-semibold text-[#202923] outline-none"
+            >
+              {stations.map((item) => (
+                <option key={item.stationId} value={item.stationId}>
+                  {item.stationName}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-[#647067]"
+              aria-hidden
+            />
+          </label>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="flex items-center gap-1.5 text-[11px] font-medium text-[#647067]">
+              <span className={cn("h-1.5 w-1.5 rounded-full", streaming ? "bg-[#16804A]" : "bg-[#A9650B]")} />
+              {streaming ? "Live" : "Reconnecting"}
+            </span>
+            <button
+              type="button"
+              onClick={onRefresh}
+              aria-label="Refresh queue"
+              className="grid h-9 w-9 place-items-center rounded-full border border-[#D9E3D8] text-[#647067] transition-colors hover:border-[#B8D96B] hover:text-[#176B52]"
+            >
+              <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} aria-hidden />
+            </button>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span
-            title={live?.confidenceReasons?.join(" · ")}
-            className={cn(
-              "rounded-full px-2.5 py-1 text-[8px] font-bold uppercase",
-              confidence === "HIGH" ? "bg-[#E8F5EC] text-[#16804A]" : confidence === "MEDIUM" ? "bg-[#FFF3D9] text-[#8A5209]" : "bg-[#E9EDE5] text-[#647067]"
-            )}
-          >
-            {confidence} confidence{live ? ` · ${live.confidenceScore}` : ""}
-          </span>
-          <button
-            type="button"
-            onClick={onRefresh}
-            aria-label="Refresh queue position"
-            className="grid h-8 w-8 place-items-center rounded-full border border-[#D9E3D8] text-[#647067] transition-colors hover:border-[#B8D96B] hover:text-[#176B52]"
-          >
-            <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
-          </button>
-        </div>
+        <p className="mt-1 text-xs text-[#647067]">
+          {station.hasObservation ? `${sourceLabel(source)} · ${ageLabel(station.ageMinutes)}` : "No recent reports"}
+          {" · "}
+          {updatedLabel(updatedAt)}
+        </p>
       </div>
 
-      <div className="grid lg:grid-cols-[1.25fr_0.75fr]">
-        <div className="relative min-h-[300px] overflow-hidden bg-[#F4F2E9] p-4 sm:p-5">
-          <div className="absolute left-1/2 top-5 h-[1px] w-[78%] -translate-x-1/2 bg-[#D9E3D8]" />
-          <div className="relative z-10 mx-auto flex h-16 w-28 items-center justify-center rounded-[12px] border-[3px] border-white bg-[#176B52] text-white shadow-[0_12px_30px_rgba(23,107,82,0.18)]">
-            <Bus className="h-7 w-7" />
-            <span className="absolute -bottom-2 h-3 w-3 rounded-full border-2 border-[#F4F2E9] bg-[#B8D96B]" />
+      <div className="px-4 py-4 sm:px-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className={LABEL}>In line now</p>
+            <p className="mt-1 text-4xl font-bold leading-none tracking-[-0.04em] text-[#202923] tabular-nums">
+              {queueSize}
+            </p>
+            <p className="mt-1 text-xs text-[#647067]">
+              {queueSize === 0 ? "Queue is empty" : `${queueSize === 1 ? "person" : "people"} waiting`}
+            </p>
           </div>
-
-          <div className="absolute left-1/2 top-[92px] h-[15px] w-[15px] -translate-x-1/2 rounded-full bg-[#176B52]">
-            <span className="absolute left-1/2 top-full h-[72px] w-px -translate-x-1/2 border-l border-dashed border-[#647067]" />
+          <div className="text-right">
+            <p className={LABEL}>Est. wait</p>
+            <p className="mt-1 text-lg font-semibold text-[#202923]">{waitLabel}</p>
+            <p className="mt-0.5 text-xs text-[#647067]">
+              {wait.available ? `${wait.confidence} confidence` : "Waiting for data"}
+            </p>
           </div>
-
-          <div className="absolute inset-x-4 bottom-10 flex items-end justify-center gap-1.5 sm:gap-3" aria-hidden>
-            {(youBeyondMarkers
-              ? [...Array.from({ length: markerCount }, (_, index) => index + 1), currentPosition as number]
-              : Array.from({ length: markerCount }, (_, index) => index + 1)
-            ).map((positionFromFront, index) => {
-              const isCurrent = currentPosition === positionFromFront;
-              const isLastVisible = index === markerCount - 1;
-              const showsTail = isLastVisible && tailCount > 0 && !youBeyondMarkers;
-              const isCompressedYou = youBeyondMarkers && index === markerCount;
-              return (
-                <div key={`${positionFromFront}-${index}`} className="relative flex flex-col items-center">
-                  {(showsTail || isCompressedYou) && (
-                    <span className="absolute -top-6 whitespace-nowrap text-[8px] font-bold text-[#647067]">
-                      {isCompressedYou ? `+${(currentPosition as number) - markerCount} ahead` : `+${tailCount}`}
-                    </span>
-                  )}
-                  <motion.span
-                    initial={{ opacity: 0, y: -8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.04 }}
-                    className={cn(
-                      "grid h-8 w-8 place-items-center rounded-full border-[3px] border-white text-[9px] font-bold shadow-sm sm:h-9 sm:w-9",
-                      isCurrent ? "h-10 w-10 bg-[#176B52] text-white sm:h-11 sm:w-11" : "bg-[#E4EFD0] text-[#125640]"
-                    )}
-                  >
-                    {isCurrent ? "YOU" : positionFromFront}
-                  </motion.span>
-                </div>
-              );
-            })}
-          </div>
-          <p className="absolute bottom-4 left-0 right-0 text-center text-[8px] font-bold uppercase tracking-[0.14em] text-[#647067]">
-            End of estimated queue
-          </p>
         </div>
 
-        <div className="border-t border-[#D9E3D8] p-4 lg:border-l lg:border-t-0 lg:p-5">
-          {me?.active ? (
-            <>
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">Your estimate</p>
-              <div className="mt-3 grid grid-cols-2 gap-2" aria-live="polite">
-                <Metric label="Position" value={`#${currentPosition} of ~${queueSize}`} />
-                <Metric label="Ahead" value={`${peopleAhead ?? 0}`} />
-                <Metric
-                  label="To front"
-                  value={me.distanceMinMetres != null ? `~${me.distanceMinMetres.toFixed(1)}–${me.distanceMaxMetres?.toFixed(1)}m` : "Estimating"}
-                />
-                <Metric label="Activity" value={activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Stable"} />
-              </div>
-              <div className="mt-3">
-                <Metric label="Queue length" value={lengthMin != null ? `~${lengthMin.toFixed(1)}–${lengthMax?.toFixed(1)}m` : "Estimating"} />
-              </div>
-              <p className="mt-3 text-[10px] leading-relaxed text-[#647067]">
-                Estimated with approximately {(me?.spacingMetres ?? live?.spacingMetres ?? 0.8).toFixed(1)} metres of spacing
-                {live?.spacingCalibrated ? `, calibrated from ${live.boardingsLastHour} recent boardings` : ""}. This is not exact physical tracking.
-              </p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Fact
+            label="Queue length"
+            value={lengthMin != null ? `~${lengthMin.toFixed(1)}–${(lengthMax ?? lengthMin).toFixed(1)} m` : "Estimating"}
+          />
+          <Fact label="Trend" value={trendLabel} icon={<TrendIcon className="h-3.5 w-3.5" aria-hidden />} />
+        </div>
+
+        {me?.active ? (
+          <div className="mt-4 rounded-xl bg-[#F4F2E9] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <p className={LABEL}>Your spot</p>
               {expiresInMin != null && (
-                <p className={cn("mt-3 text-[10px] font-semibold", expiringSoon ? "text-[#A9650B]" : "text-[#647067]")}>
-                  {expiresInMin > 0
-                    ? `Your spot expires in ${expiresInMin} min${expiringSoon ? " - renew to keep it." : "."}`
-                    : "Your spot has expired - renew or rejoin."}
+                <p className={cn("text-xs font-medium", expiringSoon ? "text-[#A9650B]" : "text-[#647067]")}>
+                  {expiresInMin > 0 ? `Expires in ${expiresInMin} min` : "Expired - renew or rejoin"}
                 </p>
               )}
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                <button type="button" onClick={onRenew} disabled={loading} className="h-10 rounded-full border border-[#D9E3D8] text-xs font-bold text-[#202923]">Renew</button>
-                <button type="button" onClick={onCorrect} className="h-10 rounded-full border border-[#E4EFD0] text-xs font-bold text-[#176B52]">Correct</button>
-                <button type="button" onClick={onLeave} disabled={loading} className="h-10 rounded-full border border-[#EFC2C2] text-xs font-bold text-[#C43D3D]">Leave</button>
-              </div>
-              <button type="button" onClick={onShare} className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full bg-[#EAF2ED] text-xs font-bold text-[#176B52]">
-                <Share2 className="h-3.5 w-3.5" /> Share queue card
+            </div>
+            <p className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[#202923]">
+              #{currentPosition} <span className="text-sm font-medium text-[#647067]">of ~{queueSize}</span>
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Fact label="Ahead of you" value={`${peopleAhead ?? 0}`} />
+              <Fact
+                label="To the front"
+                value={
+                  me.distanceMinMetres != null
+                    ? `~${me.distanceMinMetres.toFixed(1)}–${(me.distanceMaxMetres ?? me.distanceMinMetres).toFixed(1)} m`
+                    : "Estimating"
+                }
+              />
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <button type="button" onClick={onRenew} disabled={loading} className={SECONDARY}>
+                Renew
               </button>
-            </>
-          ) : (
-            <>
-              <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">Before you join</p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Metric
-                  label="Est. wait"
-                  value={wait.available ? `${wait.minMinutes}–${wait.maxMinutes} min` : "Not enough data"}
-                />
-                <Metric label="Queue length" value={lengthMin != null ? `~${lengthMin.toFixed(1)}–${lengthMax?.toFixed(1)}m` : "Estimating"} />
-                <Metric label="Activity" value={activity === "GROWING" ? "Growing" : activity === "SHRINKING" ? "Shrinking" : "Stable"} />
-              </div>
-              {wait.available && (
-                <p className="mt-2 text-[9px] leading-relaxed text-[#647067]">
-                  {wait.basis} · {wait.confidence} confidence
-                </p>
-              )}
-              <button type="button" onClick={onJoin} className="mt-4 flex h-12 w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white">
-                {queueSize > 0 ? "Join this queue" : "Start this queue"} <ArrowRight className="h-4 w-4" />
+              <button type="button" onClick={onCorrect} className={SECONDARY}>
+                Correct
               </button>
-              <p className="mt-3 text-[10px] leading-relaxed text-[#647067]">
-                Only join if you are physically at this station and joining the line.
-                {queueSize === 0 ? " Starting opens the queue and puts you first." : ""}
-              </p>
-            </>
-          )}
-          {error && <p className="mt-3 text-xs font-medium text-[#C43D3D]">{error}</p>}
-        </div>
+              <button
+                type="button"
+                onClick={onLeave}
+                disabled={loading}
+                className="h-11 rounded-full border border-[#EFC2C2] bg-white text-sm font-semibold text-[#C43D3D]"
+              >
+                Leave
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onShare}
+              className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#EAF2ED] text-sm font-semibold text-[#176B52]"
+            >
+              <Share2 className="h-4 w-4" aria-hidden /> Share queue card
+            </button>
+            <p className="mt-3 text-xs leading-relaxed text-[#647067]">
+              About {(me.spacingMetres ?? live?.spacingMetres ?? 0.8).toFixed(1)} m between riders
+              {live?.spacingCalibrated ? `, from ${live.boardingsLastHour} recent boardings` : ""}.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4">
+            <button type="button" onClick={onJoin} className={cn(PRIMARY, "flex w-full items-center justify-between px-5")}>
+              {queueSize > 0 ? "Join this queue" : "Start this queue"}
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </button>
+            <p className="mt-2 text-xs leading-relaxed text-[#647067]">
+              Only join if you are physically at this station and in the line.
+              {queueSize === 0 ? " Starting opens the queue and puts you first." : ""}
+            </p>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={onReport}
+          className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-full border border-[#D9E3D8] text-xs font-semibold text-[#176B52] transition-colors hover:border-[#B8D96B] hover:bg-[#EAF2ED]"
+        >
+          <Send className="h-3.5 w-3.5" aria-hidden /> Report what you see
+        </button>
+
+        {error && <p className="mt-3 text-sm font-medium text-[#C43D3D]">{error}</p>}
       </div>
     </section>
   );
 }
 
-/* ----------------------------- Queue history ----------------------------- */
+function Fact({ label, value, icon }: { label: string; value: string; icon?: ReactNode }) {
+  return (
+    <div className="rounded-xl border border-[#E9EDE5] bg-white px-3 py-2">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#647067]">{label}</p>
+      <p className="mt-0.5 flex items-center gap-1 text-[13px] font-semibold text-[#202923]">
+        {icon}
+        {value}
+      </p>
+    </div>
+  );
+}
+
+/* -------------------------------- Alerts --------------------------------- */
+
+function QueueAlerts({
+  alerts
+}: {
+  alerts: Array<{ icon: typeof TrendingUp; title: string; body: string }>;
+}) {
+  return (
+    <section>
+      <h2 className="text-sm font-semibold text-[#202923]">Alerts</h2>
+      <div className="mt-2 space-y-2">
+        {alerts.length === 0 ? (
+          <div className={cn(CARD, "flex items-center gap-3 px-4 py-3")}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#E8F5EC] text-[#16804A]">
+              <Check className="h-4 w-4" aria-hidden />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-[#202923]">Conditions look steady</p>
+              <p className="text-xs text-[#647067]">No urgent station alerts right now.</p>
+            </div>
+          </div>
+        ) : (
+          alerts.slice(0, 3).map((alert, index) => (
+            <div key={`${alert.title}-${index}`} className={cn(CARD, "flex gap-3 px-4 py-3")}>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#EAF2ED] text-[#176B52]">
+                <alert.icon className="h-4 w-4" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-[#202923]">{alert.title}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#647067]">{alert.body}</p>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------- History -------------------------------- */
 
 const HISTORY_STATUS: Record<string, { label: string; tone: string }> = {
   LEFT: { label: "Left", tone: "bg-[#E9EDE5] text-[#647067]" },
@@ -642,13 +625,12 @@ function QueueHistoryPanel({
   }
 
   return (
-    <section className="overflow-hidden rounded-[22px] border border-[#D9E3D8] bg-white">
-      <div className="border-b border-[#D9E3D8] px-4 py-3 sm:px-5">
-        <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#176B52]">History</p>
-        <p className="mt-0.5 text-sm font-bold text-[#202923]">Your last queues</p>
-        <p className="mt-0.5 text-[10px] text-[#647067]">Share the card or send the queue link, even after you leave.</p>
+    <section className={cn(CARD, "overflow-hidden")}>
+      <div className="border-b border-[#E9EDE5] px-4 py-3 sm:px-5">
+        <h2 className="text-sm font-semibold text-[#202923]">Your last queues</h2>
+        <p className="mt-0.5 text-xs text-[#647067]">Share the card or link, even after you leave.</p>
       </div>
-      <ul className="divide-y divide-[#D9E3D8]">
+      <ul className="divide-y divide-[#E9EDE5]">
         {entries.map((entry) => {
           const status = HISTORY_STATUS[entry.status] ?? HISTORY_STATUS.LEFT;
           const minutes = Math.max(
@@ -658,14 +640,14 @@ function QueueHistoryPanel({
           return (
             <li key={entry.checkInId} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
               <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 text-sm font-bold text-[#202923]">
+                <p className="flex items-center gap-2 text-sm font-semibold text-[#202923]">
                   <span className="truncate">{entry.stationName}</span>
-                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[8px] font-bold uppercase", status.tone)}>
+                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold", status.tone)}>
                     {status.label}
                   </span>
                 </p>
-                <p className="mt-0.5 text-[10px] text-[#647067]">
-                  {timeAgo(entry.endedAt)} · {minutes} min in line · Position #{entry.position} of ~{entry.queueSize}
+                <p className="mt-0.5 text-xs text-[#647067]">
+                  {timeAgo(entry.endedAt)} · {minutes} min in line · #{entry.position} of ~{entry.queueSize}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1.5">
@@ -673,17 +655,17 @@ function QueueHistoryPanel({
                   type="button"
                   onClick={() => onShare(entry)}
                   aria-label={`Share queue card for ${entry.stationName}`}
-                  className="flex h-8 items-center gap-1 rounded-full bg-[#EAF2ED] px-3 text-[10px] font-bold text-[#176B52]"
+                  className="flex h-9 items-center gap-1.5 rounded-full bg-[#EAF2ED] px-3 text-xs font-semibold text-[#176B52]"
                 >
-                  <Share2 className="h-3 w-3" /> Card
+                  <Share2 className="h-3.5 w-3.5" aria-hidden /> Card
                 </button>
                 <button
                   type="button"
                   onClick={() => copyLink(entry)}
                   aria-label={`Copy queue link for ${entry.stationName}`}
-                  className="flex h-8 items-center gap-1 rounded-full border border-[#D9E3D8] px-3 text-[10px] font-bold text-[#647067]"
+                  className="flex h-9 items-center gap-1.5 rounded-full border border-[#D9E3D8] px-3 text-xs font-semibold text-[#647067]"
                 >
-                  {copiedId === entry.checkInId ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedId === entry.checkInId ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
                   {copiedId === entry.checkInId ? "Copied" : "Link"}
                 </button>
               </div>
@@ -695,24 +677,32 @@ function QueueHistoryPanel({
   );
 }
 
-function queueLink(stationId?: string): string | undefined {
-  if (!stationId || typeof window === "undefined") return undefined;
-  return `${window.location.origin}/app/stations?station=${stationId}`;
-}
+/* -------------------------------- Modals --------------------------------- */
 
-function updatedLabel(updatedAt: number | null): string {
-  if (!updatedAt) return "waiting for data";
-  const seconds = Math.round((Date.now() - updatedAt) / 1000);
-  if (seconds < 30) return "updated just now";
-  if (seconds < 3600) return `updated ${Math.round(seconds / 60)}m ago`;
-  return `updated ${Math.round(seconds / 3600)}h ago`;
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
+function ModalShell({
+  label,
+  onClose,
+  children
+}: {
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  useEscapeKey(onClose);
   return (
-    <div className="rounded-[12px] border border-[#D9E3D8] bg-[#F4F2E9] p-3">
-      <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#647067]">{label}</p>
-      <p className="mt-1 text-sm font-bold text-[#202923]">{value}</p>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#202923]/50 sm:items-center sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white px-5 pb-[calc(var(--safe-bottom)+20px)] pt-3 sm:rounded-[28px] sm:pb-5">
+        <div className="mx-auto h-1 w-10 rounded-full bg-[#D9E3D8]" />
+        {children}
+      </div>
     </div>
   );
 }
@@ -730,45 +720,36 @@ function JoinQueueModal({
   onClose: () => void;
   onConfirm: () => void;
 }) {
-  useEscapeKey(onClose);
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#202923]/50 sm:items-center sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Confirm queue join"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-md rounded-t-[28px] bg-white px-5 pb-[calc(var(--safe-bottom)+20px)] pt-3 sm:rounded-[28px] sm:pb-5">
-        <div className="mx-auto h-1 w-10 rounded-full bg-[#D9E3D8]" />
-        <div className="mt-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#202923]">
-              {starting ? `Start the queue at ${stationName}?` : `Join ${stationName}?`}
-            </h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#E9EDE5] text-[#647067]">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <p className="mt-4 text-sm leading-relaxed text-[#647067]">
-          {starting
-            ? "No one is checked in yet. Confirm that you are physically at this station - you will be first in line and others can join behind you."
-            : "Confirm that you are physically at this station and joining the physical line. Your position is an estimate, not exact tracking."}
-        </p>
+    <ModalShell label="Confirm queue join" onClose={onClose}>
+      <div className="mt-4 flex items-start justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-[-0.03em] text-[#202923]">
+          {starting ? `Start the queue at ${stationName}?` : `Join ${stationName}?`}
+        </h2>
         <button
           type="button"
-          onClick={onConfirm}
-          disabled={loading}
-          className="mt-5 flex h-12 w-full items-center justify-between rounded-full bg-[#176B52] px-5 text-sm font-bold text-white disabled:bg-[#647067]"
+          onClick={onClose}
+          aria-label="Close"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#E9EDE5] text-[#647067]"
         >
-          {loading ? "Joining…" : starting ? "I am starting this queue" : "I am joining this queue"}
-          <ArrowRight className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
-    </div>
+      <p className="mt-3 text-sm leading-relaxed text-[#647067]">
+        {starting
+          ? "No one is checked in yet. Confirm you are physically at this station - you will be first and others can join behind you."
+          : "Confirm you are physically at this station and joining the line. Your position is an estimate, not exact tracking."}
+      </p>
+      <button
+        type="button"
+        onClick={onConfirm}
+        disabled={loading}
+        className={cn(PRIMARY, "mt-5 flex w-full items-center justify-between px-5")}
+      >
+        {loading ? "Joining…" : starting ? "I am starting this queue" : "I am joining this queue"}
+        <ArrowRight className="h-4 w-4" aria-hidden />
+      </button>
+    </ModalShell>
   );
 }
 
@@ -805,216 +786,46 @@ function PositionCorrectionModal({
     }
   }
 
-  useEscapeKey(onClose);
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#202923]/50 sm:items-center sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Correct queue position"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-md rounded-t-[28px] bg-white px-5 pb-[calc(var(--safe-bottom)+20px)] pt-3 sm:rounded-[28px] sm:pb-5">
-        <div className="mx-auto h-1 w-10 rounded-full bg-[#D9E3D8]" />
-        <div className="mt-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="mt-1 text-xl font-bold text-[#202923]">Where are you in line?</h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-[#E9EDE5] text-[#647067]"><X className="h-4 w-4" /></button>
-        </div>
-        <p className="mt-3 text-xs leading-relaxed text-[#647067]">
-          Adjust your estimated place at {stationName}. This changes only your queue estimate and is limited to the active queue.
-        </p>
-        <label className="mt-5 block">
-          <span className="mb-2 block text-xs font-bold text-[#202923]">Estimated position</span>
-          <Input
-            name="queuePosition"
-            type="number"
-            min={1}
-            max={count}
-            value={String(position)}
-            onChange={(event) => setPosition(Math.max(1, Math.min(count, Number(event.target.value) || 1)))}
-          />
-        </label>
-        {error && <p className="mt-3 text-xs font-medium text-[#C43D3D]">{error}</p>}
-        <button type="button" onClick={submit} disabled={submitting} className="mt-5 flex h-12 w-full items-center justify-center rounded-full bg-[#176B52] text-sm font-bold text-white disabled:bg-[#647067]">
-          {submitting ? "Updating…" : "Update estimated position"}
+    <ModalShell label="Correct queue position" onClose={onClose}>
+      <div className="mt-4 flex items-start justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-[-0.03em] text-[#202923]">Where are you in line?</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#E9EDE5] text-[#647067]"
+        >
+          <X className="h-4 w-4" aria-hidden />
         </button>
       </div>
-    </div>
+      <p className="mt-3 text-sm leading-relaxed text-[#647067]">
+        Adjust your estimated place at {stationName}. This only changes your estimate and is limited
+        to the active queue.
+      </p>
+      <label className="mt-5 block">
+        <span className="mb-1.5 block text-xs font-semibold text-[#202923]">Estimated position</span>
+        <Input
+          name="queuePosition"
+          type="number"
+          min={1}
+          max={count}
+          value={String(position)}
+          onChange={(event) => setPosition(Math.max(1, Math.min(count, Number(event.target.value) || 1)))}
+        />
+      </label>
+      {error && <p className="mt-3 text-sm font-medium text-[#C43D3D]">{error}</p>}
+      <button
+        type="button"
+        onClick={submit}
+        disabled={submitting}
+        className={cn(PRIMARY, "mt-5 w-full")}
+      >
+        {submitting ? "Updating…" : "Update estimated position"}
+      </button>
+    </ModalShell>
   );
 }
-
-function QueueHero({
-  station,
-  meta,
-  journeyStep,
-  hasJourney,
-  onReport,
-  stations,
-  onStationChange
-}: {
-  station: StationDemand;
-  meta: StationMeta;
-  journeyStep: number;
-  hasJourney: boolean;
-  onReport: () => void;
-  stations: StationDemand[];
-  onStationChange: (stationId: string) => void;
-}) {
-  const TrendIcon =
-    meta.trend === "increasing" ? TrendingUp : meta.trend === "improving" ? TrendingDown : Minus;
-  const [stationMenuOpen, setStationMenuOpen] = useState(false);
-
-  return (
-    <div className="grid gap-3 rounded-[22px] bg-[#202923] p-4 text-white sm:grid-cols-[1fr_auto] sm:items-center sm:px-5">
-      <div className="min-w-0">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[11px] bg-[#176B52]">
-            <Bus className="h-4 w-4" />
-          </span>
-          <div className="relative min-w-0 flex-1">
-            <span className="mb-1 block text-[8px] font-bold uppercase tracking-[0.14em] text-white/60">Selected station</span>
-            <button
-              type="button"
-              onClick={() => setStationMenuOpen((open) => !open)}
-              aria-haspopup="listbox"
-              aria-expanded={stationMenuOpen}
-              className="flex h-9 w-full max-w-[280px] items-center justify-between gap-2 rounded-[10px] border border-white/10 bg-white/[0.08] px-3 text-left text-sm font-bold text-white outline-none"
-            >
-              <span className="truncate">{station.stationName}</span>
-              <ChevronDown className={cn("h-4 w-4 shrink-0 text-white/55 transition-transform", stationMenuOpen && "rotate-180")} />
-            </button>
-
-            {stationMenuOpen && (
-              <div
-                role="listbox"
-                aria-label="Switch station"
-                className="absolute left-0 top-[54px] z-50 max-h-[280px] w-full max-w-[280px] overflow-y-auto rounded-[14px] border border-white/10 bg-white p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.28)]"
-              >
-                {stations.map((item) => {
-                  const selected = item.stationId === station.stationId;
-                  return (
-                    <button
-                      key={item.stationId}
-                      type="button"
-                      role="option"
-                      aria-selected={selected}
-                      onClick={() => {
-                        onStationChange(item.stationId);
-                        setStationMenuOpen(false);
-                      }}
-                      className={cn(
-                        "flex w-full items-center justify-between rounded-[9px] px-3 py-2.5 text-left text-xs font-bold",
-                        selected ? "bg-[#EAF2ED] text-[#176B52]" : "text-[#202923] hover:bg-[#F4F2E9]"
-                      )}
-                    >
-                      <span className="truncate">{item.stationName}</span>
-                      {selected && <span className="ml-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#176B52]" />}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-        <p className="mt-2 text-[10px] text-white/60">
-          {station.hasObservation ? `${sourceLabel(meta.source)} • ${timeAgo(stationAge(station.ageMinutes))}` : "No recent reports"}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-3 divide-x divide-white/10 rounded-[14px] border border-white/10">
-        <div className="px-3 py-2 text-center sm:px-5">
-          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/60">Queue</p>
-          <p className="mt-1 text-sm font-bold">{station.queueSize}</p>
-        </div>
-        <div className="px-3 py-2 text-center sm:px-5">
-          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-white/60">Wait</p>
-          <p className="mt-1 whitespace-nowrap text-sm font-bold">{meta.waitLabel}</p>
-        </div>
-        <button type="button" onClick={onReport} className="px-3 py-2 text-center sm:px-5">
-          <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-[#B8D96B]">Update</p>
-          <p className="mt-1 flex items-center justify-center text-sm font-bold"><TrendIcon className="mr-1 h-3.5 w-3.5" /> Report</p>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function WaveChip({ label, active }: { label: string; active?: boolean }) {
-  return (
-    <div
-      className={cn(
-        "flex items-center gap-2 rounded-md border px-2.5 py-1.5",
-        active ? "border-white/60 bg-white/5" : "border-white/10 bg-white/[0.02]"
-      )}
-    >
-      <span className="flex items-center gap-0.5 text-white/70">
-        {[0, 1, 2, 3].map((i) => (
-          <User key={i} className="h-3 w-3" />
-        ))}
-      </span>
-      <span className="text-[8px] font-semibold uppercase tracking-wide text-white/50">
-        {label}
-      </span>
-    </div>
-  );
-}
-
-/* ----------------------------- Station cards ----------------------------- */
-
-function QueueStationCard({
-  station,
-  meta,
-  maxQueue,
-  selected,
-  onSelect
-}: {
-  station: StationDemand;
-  meta: StationMeta;
-  maxQueue: number;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const barPct = Math.round((station.queueSize / maxQueue) * 100);
-  const stale = station.freshness === "STALE" || station.freshness === "NO_DATA";
-
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={cn(
-        "min-h-[82px] rounded-[16px] border bg-white p-3.5 text-left transition",
-        selected
-          ? "border-[#176B52] shadow-[0_8px_24px_rgba(23,107,82,0.08)]"
-          : "border-[#D9E3D8] hover:border-[#E4EFD0]"
-      )}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="truncate text-sm font-bold text-[#202923]">{station.stationName}</p>
-        <span className={cn(
-          "shrink-0 rounded-full px-2 py-0.5 text-[8px] font-bold uppercase",
-          meta.level === "HIGH" ? "bg-[#FCEAEA] text-[#C43D3D]" : meta.level === "MODERATE" ? "bg-[#FFF3D9] text-[#A9650B]" : "bg-[#EAF2ED] text-[#176B52]"
-        )}>
-          {meta.level}
-        </span>
-      </div>
-
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <p className="text-xs text-[#647067]">
-          {stale ? "Needs update" : `${station.queueSize} waiting`}
-        </p>
-        <p className="text-[10px] font-bold text-[#176B52]">
-          {stale ? freshnessLabel(station.freshness) : meta.waitLabel}
-        </p>
-      </div>
-    </button>
-  );
-}
-
-/* ------------------------------ Report modal ----------------------------- */
 
 function QueueReportModal({
   station,
@@ -1057,34 +868,28 @@ function QueueReportModal({
     }
   }
 
-  useEscapeKey(onClose);
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-6"
-      role="dialog"
-      aria-modal="true"
-    >
-      <form onSubmit={submit} className="w-full max-w-md rounded-t-[32px] bg-white p-6 sm:rounded-[32px]">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="mt-1 text-2xl font-bold">Report queue</h2>
-          </div>
+    <ModalShell label="Report queue" onClose={onClose}>
+      <form onSubmit={submit}>
+        <div className="mt-4 flex items-center justify-between">
+          <h2 className="text-xl font-bold tracking-[-0.03em] text-[#202923]">Report queue</h2>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-secondary"
             aria-label="Close"
+            className="grid h-9 w-9 place-items-center rounded-full bg-[#E9EDE5] text-[#647067]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
+        <p className="mt-1 text-sm text-[#647067]">What you see at the station helps everyone behind you.</p>
 
-        <label className="mt-6 block">
-          <span className="mb-2 block text-sm font-semibold">Station</span>
+        <label className="mt-5 block">
+          <span className="mb-1.5 block text-xs font-semibold text-[#202923]">Station</span>
           <select
             value={stationId}
             onChange={(event) => setStationId(event.target.value)}
-            className="h-12 w-full rounded-xl border border-line bg-white px-3 text-[15px]"
+            className="h-12 w-full rounded-xl border border-[#D9E3D8] bg-white px-3 text-sm text-[#202923]"
           >
             {stations.map((item) => (
               <option key={item.stationId} value={item.stationId}>
@@ -1116,16 +921,29 @@ function QueueReportModal({
             placeholder="e.g. two buses loading"
           />
         </div>
-        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-        <Button type="submit" fullWidth loading={submitting} className="mt-5">
-          <Send className="h-4 w-4" /> Submit report
-        </Button>
+        {error && <p className="mt-3 text-sm font-medium text-[#C43D3D]">{error}</p>}
+        <button type="submit" disabled={submitting} className={cn(PRIMARY, "mt-5 flex w-full items-center justify-center gap-2")}>
+          <Send className="h-4 w-4" aria-hidden /> {submitting ? "Submitting…" : "Submit report"}
+        </button>
       </form>
-    </div>
+    </ModalShell>
   );
 }
 
 /* -------------------------------- Helpers -------------------------------- */
+
+function queueLink(stationId?: string): string | undefined {
+  if (!stationId || typeof window === "undefined") return undefined;
+  return `${window.location.origin}/app/stations?station=${stationId}`;
+}
+
+function updatedLabel(updatedAt: number | null): string {
+  if (!updatedAt) return "waiting for data";
+  const seconds = Math.round((Date.now() - updatedAt) / 1000);
+  if (seconds < 30) return "updated just now";
+  if (seconds < 3600) return `updated ${Math.round(seconds / 60)}m ago`;
+  return `updated ${Math.round(seconds / 3600)}h ago`;
+}
 
 function groupObservations(list: QueueObservation[]): Map<string, QueueObservation[]> {
   const map = new Map<string, QueueObservation[]>();
@@ -1141,10 +959,10 @@ function groupObservations(list: QueueObservation[]): Map<string, QueueObservati
 }
 
 function stationMeta(
-  station: StationDemand,
+  stationId: string,
   obsByStation: Map<string, QueueObservation[]>
 ): StationMeta {
-  const obs = obsByStation.get(station.stationId) ?? [];
+  const obs = obsByStation.get(stationId) ?? [];
   const latest = obs[0];
   const previous = obs[1];
 
@@ -1154,33 +972,11 @@ function stationMeta(
     else if (previous.queueSize - latest.queueSize > 2) trend = "improving";
   }
 
-  const level: QueueLevel = !station.hasObservation
-    ? "UNKNOWN"
-    : station.queueSize >= 25
-      ? "HIGH"
-      : station.queueSize >= 12
-        ? "MODERATE"
-        : "LOW";
-
-  return {
-    level,
-    trend,
-    source: latest?.source ?? "",
-    waitLabel: station.waitEstimate.available
-      ? formatWait(station.waitEstimate.minMinutes, station.waitEstimate.maxMinutes)
-      : "No estimate"
-  };
+  return { trend, source: latest?.source ?? "" };
 }
 
 function sourceLabel(source: string): string {
   return SOURCE_LABELS[source] ?? "Rider-reported";
-}
-
-function freshnessBadge(freshness: string, dark = false): string {
-  if (freshness === "RECENT") return "bg-primary text-white";
-  if (freshness === "AGING")
-    return dark ? "bg-white/10 text-white/60" : "bg-surface-secondary text-ink-muted";
-  return dark ? "border border-white/20 text-white/50" : "border border-line text-ink-muted";
 }
 
 function buildAlerts(
@@ -1188,24 +984,25 @@ function buildAlerts(
   obsByStation: Map<string, QueueObservation[]>
 ): Array<{ icon: typeof TrendingUp; title: string; body: string }> {
   const alerts: Array<{ icon: typeof TrendingUp; title: string; body: string }> = [];
-  const sorted = [...demand]
-    .filter((s) => s.hasObservation)
-    .sort((a, b) => b.queueSize - a.queueSize);
+  const sorted = [...demand].filter((s) => s.hasObservation).sort((a, b) => b.queueSize - a.queueSize);
 
   for (const station of sorted) {
     if (alerts.length >= 2) break;
-    const meta = stationMeta(station, obsByStation);
+    const meta = stationMeta(station.stationId, obsByStation);
+    const waitLabel = station.waitEstimate.available
+      ? formatWait(station.waitEstimate.minMinutes, station.waitEstimate.maxMinutes)
+      : "no estimate";
     if (meta.trend === "increasing") {
       alerts.push({
         icon: TrendingUp,
-        title: "Increasing Queue",
-        body: `${station.stationName} estimate rose to ${station.queueSize} waiting (${sourceLabel(meta.source)}, ${timeAgo(stationAge(station.ageMinutes))}).`
+        title: "Queue growing",
+        body: `${station.stationName} rose to ${station.queueSize} waiting (${sourceLabel(meta.source)}, ${ageLabel(station.ageMinutes)}).`
       });
     } else if (meta.trend === "improving") {
       alerts.push({
         icon: TrendingDown,
-        title: "Improving Conditions",
-        body: `${station.stationName} wait is easing after the latest report. Now ${meta.waitLabel}.`
+        title: "Queue easing",
+        body: `${station.stationName} is improving after the latest report. Now ${waitLabel}.`
       });
     }
   }
@@ -1214,16 +1011,20 @@ function buildAlerts(
   if (outdated && alerts.length < 3) {
     alerts.push({
       icon: Clock,
-      title: "Outdated Report",
+      title: "Outdated report",
       body: outdated.hasObservation
-        ? `${outdated.stationName} data is ${freshnessLabel(outdated.freshness).toLowerCase()} (${outdated.ageMinutes}m old). Submit a report when arriving.`
-        : `${outdated.stationName} has no recent reports. Submit one when arriving.`
+        ? `${outdated.stationName} data is ${freshnessLabel(outdated.freshness).toLowerCase()} (${outdated.ageMinutes}m old). Report when you arrive.`
+        : `${outdated.stationName} has no recent reports. Submit one when you arrive.`
     });
   }
 
   return alerts;
 }
 
-function stationAge(minutes: number): string {
-  return new Date(Date.now() - minutes * 60000).toISOString();
+function ageLabel(minutes: number): string {
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
 }
