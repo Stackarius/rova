@@ -167,6 +167,15 @@ export const api = {
       request<{ changed: boolean }>("/api/v1/auth/change-password", {
         method: "POST",
         body: { currentPassword, newPassword }
+      }),
+    passcodeStatus: () =>
+      request<{ set: boolean; updatedAt?: string; lockedUntil?: string }>(
+        "/api/v1/auth/transaction-passcode"
+      ),
+    setPasscode: (body: { newPasscode: string; currentPasscode?: string; password?: string }) =>
+      request<{ set: boolean }>("/api/v1/auth/transaction-passcode", {
+        method: "POST",
+        body
       })
   },
   ticketPrices: {
@@ -180,10 +189,10 @@ export const api = {
     get: (id: string) => request<{ ticket: Ticket }>(`/api/v1/tickets/${id}`)
   },
   payments: {
-    initialize: (ticketPriceId: string) =>
+    initialize: (ticketPriceId: string, passcode: string) =>
       request<{ payment: Payment; checkout: CheckoutInfo; checkoutUrl: string }>(
         "/api/v1/payments/initialize",
-        { method: "POST", body: { ticketPriceId } }
+        { method: "POST", body: { ticketPriceId, passcode } }
       ),
     verify: (reference: string) =>
       request<{ payment: Payment; ticket: Ticket | null; mock: boolean }>(
@@ -224,10 +233,10 @@ export const api = {
       request<{ transaction: WalletTransaction; ticketCode?: string }>(
         `/api/v1/wallet/transactions/${id}`
       ),
-    fund: (amountKobo: number) =>
+    fund: (amountKobo: number, passcode: string) =>
       request<{ transaction: WalletTransaction; checkoutUrl: string; isMock: boolean }>(
         "/api/v1/wallet/fund",
-        { method: "POST", body: { amountKobo } }
+        { method: "POST", body: { amountKobo, passcode } }
       ),
     verifyFunding: (reference: string) =>
       request<{ transaction: WalletTransaction; providerStatus: string; mock: boolean }>(
@@ -239,7 +248,7 @@ export const api = {
         "/api/v1/wallet/mock-confirm-funding",
         { method: "POST", body: { reference } }
       ),
-    purchaseTicket: (ticketPriceId: string, idempotencyKey: string) =>
+    purchaseTicket: (ticketPriceId: string, idempotencyKey: string, passcode: string) =>
       request<{
         transaction: WalletTransaction;
         ticket: Ticket;
@@ -247,7 +256,7 @@ export const api = {
         replayed?: boolean;
       }>("/api/v1/wallet/ticket-purchase", {
         method: "POST",
-        body: { ticketPriceId, idempotencyKey }
+        body: { ticketPriceId, idempotencyKey, passcode }
       })
   },
   stations: {

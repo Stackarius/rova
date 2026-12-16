@@ -45,6 +45,7 @@ func clientIP(r *http.Request) string {
 
 type initializePaymentRequest struct {
 	TicketPriceID string `json:"ticketPriceId"`
+	Passcode      string `json:"passcode"`
 }
 
 func (s *Server) handleInitializePayment(w http.ResponseWriter, r *http.Request) {
@@ -56,6 +57,9 @@ func (s *Server) handleInitializePayment(w http.ResponseWriter, r *http.Request)
 	}
 	if !validUUID(req.TicketPriceID) {
 		httpx.Error(w, httpx.BadRequest("valid ticketPriceId is required"))
+		return
+	}
+	if !s.requireTransactionPasscode(w, r, req.Passcode) {
 		return
 	}
 

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileText,
   HelpCircle,
+  KeyRound,
   Lock,
   LogOut,
   Shield,
@@ -15,14 +16,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/auth-context";
 import { enablePushNotifications } from "@/features/notifications/push";
 import { useInstallPrompt } from "@/hooks/use-install-prompt";
 import { api, ApiError } from "@/lib/api";
 import { Alert, Input } from "@/components/ui";
 
-type Panel = "personal" | "password" | "notifications" | "install" | "help" | "privacy" | "terms" | null;
+type Panel = "personal" | "password" | "passcode" | "notifications" | "install" | "help" | "privacy" | "terms" | null;
 
 export default function ProfilePage() {
   const { user, logout } = useAuth();
@@ -89,6 +90,9 @@ export default function ProfilePage() {
         </SettingRow>
         <SettingRow icon={Lock} label="Change password" open={open === "password"} onClick={() => toggle("password")}>
           <ChangePasswordPanel />
+        </SettingRow>
+        <SettingRow icon={KeyRound} label="Transaction passcode" open={open === "passcode"} onClick={() => toggle("passcode")}>
+          <TransactionPasscodePanel />
         </SettingRow>
         <SettingRow icon={Bell} label="Notification preferences" open={open === "notifications"} onClick={() => toggle("notifications")}>
           <NotificationPanel />
@@ -181,6 +185,98 @@ function ChangePasswordPanel() {
         className="flex h-11 w-full items-center justify-center rounded-full bg-[#176B52] text-sm font-bold text-white disabled:bg-[#647067]"
       >
         {busy ? "Updating…" : "Update password"}
+      </button>
+    </div>
+  );
+}
+
+function TransactionPasscodePanel() {
+  const [hasPasscode, setHasPasscode] = useState<boolean | null>(null);
+  const [lockedUntil, setLockedUntil] = useState<string | undefined>();
+  const [current, setCurrent] = useState("");
+  const [password, setPassword] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+
+  useEffect(() => {
+    api.auth
+      .passcodeStatus()
+      .then((res) => {
+        setHasPasscode(res.set);
+        setLockedUntil(res.lockedUntil);
+      })
+      .catch(() => setHasPasscode(false));
+  }, []);
+
+  async function submit() {
+    setError("");
+    setDone("");
+    if (next !== confirm) {
+      setError("Passcodes do not match.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.auth.setPasscode({
+        newPasscode: next,
+        currentPasscode: hasPasscode ? current : undefined,
+        password: password || undefined
+      });
+      setDone(hasPasscode ? "Passcode changed." : "Passcode set. You will enter it for wallet funding and ticket purchases.");
+      setHasPasscode(true);
+      setLockedUntil(undefined);
+      setCurrent("");
+      setPassword("");
+      setNext("");
+      setConfirm("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not update the passcode.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3 px-4 pb-4">
+      <p className="text-xs leading-relaxed text-[#647067]">
+        {hasPasscode === null
+          ? "Checking…"
+          : hasPasscode
+            ? "A 4-6 digit passcode is required before funding your wallet or buying tickets."
+            : "No passcode yet. Set one to authorize wallet funding and ticket purchases."}
+      </p>
+      {lockedUntil && new Date(lockedUntil).getTime() > Date.now() && (
+        <p className="text-xs font-medium text-[#A9650B]">
+          Too many wrong attempts. Try again after {new Date(lockedUntil).toLocaleTimeString()}.
+        </p>
+      )}
+      {hasPasscode ? (
+        <Input label="Current passcode" name="currentPasscode" type="password" inputMode="numeric" value={current} onChange={(e) => setCurrent(e.target.value.replace(/\D/g, ""))} placeholder="••••" />
+      ) : null}
+      <Input
+        label={hasPasscode ? "Account password (if you forgot the passcode)" : "Account password"}
+        name="accountPassword"
+        type="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        placeholder="Your sign-in password"
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <Input label="New passcode" name="newPasscode" type="password" inputMode="numeric" value={next} onChange={(e) => setNext(e.target.value.replace(/\D/g, ""))} placeholder="4-6 digits" />
+        <Input label="Confirm" name="confirmPasscode" type="password" inputMode="numeric" value={confirm} onChange={(e) => setConfirm(e.target.value.replace(/\D/g, ""))} placeholder="Repeat it" />
+      </div>
+      {error && <p className="text-xs font-medium text-[#C43D3D]">{error}</p>}
+      {done && <p className="text-xs font-medium text-[#16804A]">{done}</p>}
+      <button
+        type="button"
+        onClick={submit}
+        disabled={busy || next.length < 4 || !confirm || (hasPasscode ? !current && !password : !password)}
+        className="flex h-11 w-full items-center justify-center rounded-full bg-[#176B52] text-sm font-bold text-white disabled:bg-[#647067]"
+      >
+        {busy ? "Updating…" : hasPasscode ? "Change passcode" : "Set passcode"}
       </button>
     </div>
   );

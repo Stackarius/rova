@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
 import type { TicketPrice } from "@/lib/types";
 import { formatNaira } from "@/lib/format";
 import { Alert, Skeleton, cn } from "@/components/ui";
+import { PasscodeSheet } from "@/features/auth/passcode-sheet";
 
 type PaymentMethod = "wallet" | "checkout";
 
@@ -20,7 +21,7 @@ export default function BuyPage() {
   const [selected, setSelected] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("wallet");
   const [submitting, setSubmitting] = useState(false);
-  const [payError, setPayError] = useState("");
+  const [passcodeFor, setPasscodeFor] = useState<null | PaymentMethod>(null);
   // One idempotency key per price so a retried purchase cannot debit twice.
   const idempotencyKeys = useRef<Record<string, string>>({});
 
@@ -30,44 +31,36 @@ export default function BuyPage() {
   const canPayWithWallet = selectedPrice ? balance >= selectedPrice.amountKobo : false;
   const unusedTickets = (ticketsInfo.data?.tickets ?? []).filter((t) => t.status === "ACTIVE").length;
 
-  async function onContinue() {
+  async function startCheckout(passcode: string) {
     if (!selected) return;
     setSubmitting(true);
-    setPayError("");
     try {
-      const res = await api.payments.initialize(selected);
+      const res = await api.payments.initialize(selected, passcode);
       if (res.checkout.isMock) router.push(`/app/checkout/${res.payment.reference}`);
       else if (res.checkoutUrl) window.location.href = res.checkoutUrl;
       else router.push(`/app/checkout/${res.payment.reference}`);
     } catch (err) {
-      setPayError(err instanceof ApiError ? err.message : "Could not start payment.");
+      throw err instanceof ApiError ? err : new Error("Could not start payment.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  async function onPayWithWallet() {
+  async function payWithWallet(passcode: string) {
     if (!selectedPrice) return;
-    if (!canPayWithWallet) {
-      router.push("/app/wallet/fund");
-      return;
-    }
     setSubmitting(true);
-    setPayError("");
     try {
       // crypto.randomUUID needs a secure context (HTTPS/localhost); the app is
       // also used over plain http on a LAN, so fall back to getRandomValues.
       const key =
         idempotencyKeys.current[selectedPrice.id] ??
         (idempotencyKeys.current[selectedPrice.id] = newIdempotencyKey());
-      const res = await api.wallet.purchaseTicket(selectedPrice.id, key);
+      const res = await api.wallet.purchaseTicket(selectedPrice.id, key, passcode);
       delete idempotencyKeys.current[selectedPrice.id];
       if (res.ticket) router.push(`/app/ticket/${res.ticket.id}`);
       else router.push("/app/tickets");
     } catch (err) {
-      setPayError(
-        err instanceof ApiError ? err.message : err instanceof Error ? err.message : "Could not complete the wallet purchase."
-      );
+      throw err instanceof ApiError ? err : new Error("Could not complete the wallet purchase.");
     } finally {
       setSubmitting(false);
     }
@@ -75,8 +68,12 @@ export default function BuyPage() {
 
   const primaryAction =
     method === "wallet"
-      ? { label: canPayWithWallet ? "Pay with wallet" : "Fund wallet to pay", onClick: onPayWithWallet, icon: WalletIcon }
-      : { label: "Continue to payment", onClick: onContinue, icon: CreditCard };
+      ? {
+          label: canPayWithWallet ? "Pay with wallet" : "Fund wallet to pay",
+          onClick: () => (canPayWithWallet ? setPasscodeFor("wallet") : router.push("/app/wallet/fund")),
+          icon: WalletIcon
+        }
+      : { label: "Continue to payment", onClick: () => setPasscodeFor("checkout"), icon: CreditCard };
 
   return (
     <div className="space-y-5">
@@ -193,7 +190,13 @@ export default function BuyPage() {
         </div>
       )}
 
-      {payError && <Alert tone="danger">{payError}</Alert>}
+      <PasscodeSheet
+        open={passcodeFor !== null}
+        onClose={() => setPasscodeFor(null)}
+        onSubmit={passcodeFor === "checkout" ? startCheckout : payWithWallet}
+        title={passcodeFor === "checkout" ? "Confirm payment" : "Confirm ticket purchase"}
+        description={selectedPrice ? `${selectedPrice.name} · ${formatNaira(selectedPrice.amountKobo)}` : undefined}
+      />
 
       {data && data.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#D9E3D8] bg-white/95 px-4 py-3 safe-bottom backdrop-blur">

@@ -62,6 +62,11 @@ line size does not shrink below the last reported observation, and the
 remaining riders keep their original sort keys. Nobody is renumbered; the line
 is only "recalculated" implicitly by these aggregates.
 
+`line.size()` still governs where a join or correction is placed, so stored
+positions stay consistent with the furthest claimed place. The live queue
+payload's displayed size comes from the estimator (section 6), floored by
+`MaxSortKey` and `ActiveCount` for the same reason.
+
 Your estimated position is your `sort_key`; people ahead is `position - 1`.
 
 ## 4. Distance and queue length
@@ -73,8 +78,10 @@ point = (position - 1) * spacing
 range = point * 0.75  ..  point * 1.25
 ```
 
-Queue length shown for the whole line uses the same spread around
-`size * spacing`, rounded to 0.1 m. Spacing defaults to 0.8 m (configurable).
+For a student's own distance the same spread applies. The live payload's
+queue length is the estimator's 80% size interval multiplied by spacing,
+rounded to 0.1 m. Spacing defaults to 0.8 m (configurable), about one
+footstep between riders.
 
 ## 5. Spacing calibration
 
@@ -83,12 +90,15 @@ minutes (count of `BOARDED` events):
 
 - Requires at least 3 boardings, otherwise base spacing is returned unchanged.
 - `observedPerHour = boardings / 60 * 60`
-- `multiplier = 1 - 0.3 * (observedPerHour / baseline - 1)`
+- `trust = min(1, boardings / 12)`
+- `multiplier = 1 - 0.3 * (observedPerHour / baseline - 1) * trust`
   where baseline defaults to 40 boardings/hour.
 - Multiplier is clamped to `0.7 .. 1.3`, result rounded to 1 cm.
 
-Interpretation: a faster-moving line is treated as denser (smaller spacing), a
-slow line as more spread out.
+Interpretation: riders stand about one footstep (0.8 m) apart; a faster-moving
+line closes ranks (smaller spacing), a slow line spreads out. The `trust`
+factor keeps a handful of boardings from swinging the spacing - a few
+boardings cannot tell a fast line from a lucky minute.
 
 ## 6. Wait estimate
 
@@ -107,8 +117,26 @@ slow line as more spread out.
   either does; otherwise LOW.
 
 The station list (`/station-demand`) uses the same function but passes 0
-observed boardings, so it is purely the bus-capacity prior there. The live
-queue endpoint blends in the real boarding count.
+observed boardings, so it is purely the bus-capacity prior there.
+
+The live queue endpoint (`/stations/{id}/queue/live`) now uses the
+`internal/queueest` estimator instead:
+
+- **Line size** - a scalar Kalman state. The latest human count is fused in
+  (verified counts with small noise, student counts with large noise), tracked
+  check-ins are a floor (`ClampTracked`), boardings recorded after the count
+  are subtracted exactly (`Boarded`), untracked arrivals are added at the
+  observed join rate, and the drift between the last two counts is folded back
+  into the arrival rate (`DriftGain`). The 80% interval feeds the queue length
+  range.
+- **Wait** - `SimulateWait` runs a discrete bus simulation: each bus carries
+  `capacity * load` riders and a rider boards the first bus whose cumulative
+  load covers the riders ahead. The service rate comes from
+  `ServiceFromBoardings` over 1 hour and 20 minutes (60/40 blend when both are
+  calibrated); available bus capacity is blended in when vehicles are present.
+  P10/P50/P90 map to min/point/max minutes. The sampling is deterministic
+  (fixed seed), so identical inputs give identical output and ETags stay
+  stable.
 
 Note: this estimates time **to board**, not time until the queue empties.
 
@@ -171,12 +199,18 @@ queue is over.
 
 ## 13. Where the error comes from (accuracy limits)
 
-- The line size mixes a stale human observation with self-reported positions;
-  the max of the three inputs can over- or under-count.
-- Spacing is a single global assumption, only loosely calibrated from boarding
-  counts; no per-station or per-time-of-day learning.
-- Wait estimates use a crude bus-capacity prior and do not model bus arrival
-  gaps, loading time per rider, or walk-up rate.
+- The estimator is rebuilt on every request from current rows and recent
+  events; nothing is persisted between polls, so the learned arrival profile
+  and drift do not carry over (the drift is inferred from the last two counts
+  only). A persisted per-station state would make it converge further.
+- The count is a human estimate and check-in adoption is partial; the tracked
+  count is a floor, not the true size, and absolute sort keys still bound the
+  displayed size from below.
+- Spacing is a single global assumption, calibrated only from boarding counts;
+  no per-station or per-time-of-day learning, and the source of the boarding
+  rate (fast vs slow stretches) is averaged out.
+- Wait uses a simplified bus model (exponential headways, uniform load) with
+  no per-bus ETAs, loading time per rider or walking time to the stop.
 - Expiry is only enforced when a queue endpoint is hit for that station, so
   stale `ACTIVE` rows can linger between visits.
 - Sessions never close, so session-scoped aggregates can drift over long

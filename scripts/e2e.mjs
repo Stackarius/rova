@@ -66,13 +66,26 @@ check("operator login", operator.user.role === "OPERATOR");
 check("coordinator login", coord.user.role === "COORDINATOR");
 check("admin login", admin.user.role === "ADMIN");
 
+console.log("== Transaction passcode ==");
+const passcode = "246810";
+const setPasscode = await req("POST", "/api/v1/auth/transaction-passcode", {
+  token: student.token,
+  body: { password: "Student123!", newPasscode: passcode }
+});
+check("transaction passcode set", setPasscode.ok && setPasscode.data.set === true);
+const wrongPasscode = await req("POST", "/api/v1/wallet/fund", {
+  token: student.token,
+  body: { amountKobo: 100000, passcode: "999999" }
+});
+check("wrong passcode rejected", !wrongPasscode.ok && wrongPasscode.status === 401, `http=${wrongPasscode.status}`);
+
 console.log("== Ticketing + mock payment ==");
 const prices = (await req("GET", "/api/v1/ticket-prices", { token: student.token })).data;
 const price = prices.ticketPrices.find((p) => p.active);
 check("ticket price available", Boolean(price), `price=${price?.name}`);
 const init = await req("POST", "/api/v1/payments/initialize", {
   token: student.token,
-  body: { ticketPriceId: price.id }
+  body: { ticketPriceId: price.id, passcode }
 });
 const ref = init.data.payment.reference;
 check("payment initialized", init.data.payment.status === "PENDING", `ref=${ref}`);
@@ -135,7 +148,7 @@ check("assignment cleared", clearAssign.ok && clearAssign.data.assignment === nu
 console.log("== Ticket cancellation ==");
 const init2 = await req("POST", "/api/v1/payments/initialize", {
   token: student.token,
-  body: { ticketPriceId: price.id }
+  body: { ticketPriceId: price.id, passcode }
 });
 const ref2 = init2.data.payment.reference;
 const ticket2 = (await req("POST", `/api/v1/payments/${ref2}/mock-confirm`, { token: student.token, body: {} })).data.ticket;
@@ -231,7 +244,7 @@ const join2 = await req("POST", `/api/v1/stations/${qStation}/queue/join`, {
 check("student rejoined queue", join2.ok);
 const init3 = await req("POST", "/api/v1/payments/initialize", {
   token: student.token,
-  body: { ticketPriceId: price.id }
+  body: { ticketPriceId: price.id, passcode }
 });
 const ticket3 = (
   await req("POST", `/api/v1/payments/${init3.data.payment.reference}/mock-confirm`, {
@@ -264,7 +277,7 @@ const startingBalance = w0.data.wallet.balanceKobo;
 const fundAmount = 100000; // ₦1,000
 const fund = await req("POST", "/api/v1/wallet/fund", {
   token: student.token,
-  body: { amountKobo: fundAmount }
+  body: { amountKobo: fundAmount, passcode }
 });
 const fundRef = fund.data.transaction.reference;
 check("wallet funding initialized", fund.ok && fund.data.transaction.status === "PENDING", `ref=${fundRef}`);
@@ -290,12 +303,12 @@ check("duplicate funding confirmation is a no-op", confirmAgain.ok);
 const idemKey = `e2e-wallet-${Date.now()}`;
 const purchase = await req("POST", "/api/v1/wallet/ticket-purchase", {
   token: student.token,
-  body: { ticketPriceId: price.id, idempotencyKey: idemKey }
+  body: { ticketPriceId: price.id, idempotencyKey: idemKey, passcode }
 });
 check("wallet ticket purchased", purchase.ok && purchase.data.ticket?.status === "ACTIVE", `code=${purchase.data.ticket?.ticketCode}`);
 const purchaseReplay = await req("POST", "/api/v1/wallet/ticket-purchase", {
   token: student.token,
-  body: { ticketPriceId: price.id, idempotencyKey: idemKey }
+  body: { ticketPriceId: price.id, idempotencyKey: idemKey, passcode }
 });
 check(
   "duplicate purchase request replayed",

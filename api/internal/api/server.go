@@ -85,6 +85,8 @@ func (s *Server) Routes() http.Handler {
 	mux.Handle("POST /api/v1/auth/login", s.public(s.handleLogin, s.limiter.Middleware))
 	mux.Handle("GET /api/v1/auth/me", s.auth(all, s.handleMe))
 	mux.Handle("POST /api/v1/auth/change-password", s.authLimited(all, s.handleChangePassword))
+	mux.Handle("GET /api/v1/auth/transaction-passcode", s.auth(all, s.handleGetTransactionPasscode))
+	mux.Handle("POST /api/v1/auth/transaction-passcode", s.authLimited(all, s.handleSetTransactionPasscode))
 
 	// Reference data
 	mux.Handle("GET /api/v1/ticket-prices", s.auth(all, s.handleListTicketPrices))
